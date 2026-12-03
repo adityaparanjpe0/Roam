@@ -3,11 +3,11 @@
 Current update (2026-12-03): local `main` includes PR #12 merge `941433d`.
 Older milestone forecasts below are historical, not the current branch status.
 PR #13 now proceeds on `feat/google-places-integration`, one reviewed milestone
-at a time. Milestones 1–2 add contracts, safe settings, fictional offline
-discovery and a bounded Google HTTP adapter with mocked transport tests. No
-route or automatic application wiring exists yet; real data remains unverified.
-Next: authenticated search and simple in-process request guard, then
-runbook/final verification. No live call,
+at a time. Milestones 1–3 add contracts, safe settings, fictional offline
+discovery, a bounded Google adapter and authenticated/CSRF-protected
+`POST /api/v1/places/search` with a small process-local guard. Mock mode is the
+default; real data remains unverified. Next: Milestone 4 runbook/final verification
+and separately approved live evaluation. No live call,
 billing setup, provider persistence, frontend, LLM or routing work is included.
 Acceptance requires zero live CI/test calls, preserved attribution/provenance,
 bounded requests, and separate approval/evidence for real-data evaluation.

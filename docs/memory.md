@@ -8,6 +8,56 @@
 
 ### Verified facts
 
+- 2026-12-03 PR #13 Milestone 3, owner: user with Codex assistance. Started
+  on clean `feat/google-places-integration` at human-committed Milestone 2
+  `e9dd3fd`. This supersedes the prior awaiting-review/Milestone-3-not-started
+  snapshot below. No commit, push, merge, dependency install or real provider call.
+- Registered synchronous authenticated `POST /api/v1/places/search`. Reuses
+  existing session and unsafe-method CSRF cookie/header + trusted Origin/Referer
+  dependency without auth changes. A small service loads settings and chooses
+  fake/Google; default remains mock. Invalid input/configuration does not consume
+  allowance; provider attempts reserve before I/O and failures are not refunded.
+  No owner ID is accepted. No provider payload is stored or trip mutated.
+- Added one process-initialized, thread-safe limiter: five searches per user per
+  fixed 60-second window, fifty live attempts per UTC day/process, at most 1024
+  active-user counters with expiry/fail-closed capacity behavior. No network I/O
+  under its lock, no background cleanup, Redis, extra database table or custom
+  concurrency gate. Mock uses user limits but not live allowance. Restart/multiple
+  workers reset counters; boundary bursts are possible with fixed windows. This
+  is local prototype abuse control, not production quota or financial protection.
+- Success returns typed no-store JSON. Public errors map safely to 422 input,
+  429 quota, 502 invalid upstream, 503 unavailable/configuration and 504 timeout;
+  existing 401/403/auth-database 503 behavior remains. Local quota errors include
+  a conservative retry_after_seconds detail. Shared UUID request-ID/error handling
+  is reused; allowlisted validation fields now include category/keyword/bounds.
+  No upstream error body, credential, user email or destination is logged by the
+  added code. OpenAPI contract tests cover the new endpoint; no checked-in client
+  generator/snapshot exists, and no Places frontend consumer is introduced.
+- New tests cover actual route/session-cookie parsing and CSRF security code
+  with fake session persistence; service/default adapter selection; safe errors
+  and validation without input echo; invalid/config/auth failures before provider
+  work; user/global quotas, UTC rollover, expired-state reclamation, bounded
+  capacity, concurrent admission and failed-attempt accounting. A fake SQLAlchemy
+  session context exercises the actual authentication service and proves its
+  transaction/session exit before the actual Google adapter's MockTransport call.
+  This is boundary evidence with synthetic persistence, not a PostgreSQL claim.
+- Initial focused run: **43 passed, 1 failed** because pytest captured WARNING
+  while existing 429 handling correctly logs INFO. Fixed the test capture level,
+  not production logging. Corrected new-file import/format findings and injected
+  clocks/dates for quota tests. Final backend commands:
+  `./.venv/bin/python -m pytest -q` **614 passed, 136 skipped, 1 warning**
+  (5.73s), including **44 new tests**. Database tests were not opted in; existing
+  Starlette/httpx deprecation warning remains. Ruff lint passed, Ruff format
+  **92 files already formatted**, mypy **48 source files, no issues**, editor
+  diagnostics clean for all eight changed Python files, Git whitespace passed.
+  Existing live HTTP denial stayed active; no live provider calls or DB operations.
+- Updated DESIGN/ADR/instructions/handoff and environment-example comments for
+  the implemented endpoint and guard. No real `.env`, frontend, migration,
+  authentication implementation, dependency or CI changes. Milestone 3 awaits
+  human review/commit. Milestone 4 runbook/final verification and separately
+  approved real-data evaluation have not started; real Demo/account/$0 evidence
+  and the AI/persistence/PDF licensing gate remain outstanding.
+
 - 2026-12-03 PR #13 Milestone 2, owner: user with Codex assistance. Started
   on clean `feat/google-places-integration` at human-committed Milestone 1
   `5e13003`. This supersedes the prior awaiting-review/Milestone-2-not-started

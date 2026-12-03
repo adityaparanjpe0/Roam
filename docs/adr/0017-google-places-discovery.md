@@ -1,7 +1,7 @@
 # ADR 0017: Offline-first Google Places discovery and licensing boundaries
 
 - Date: 2026-12-03
-- Status: decision approved; Milestone 1 human-committed; Milestone 2 local review
+- Status: decision approved; Milestones 1–2 human-committed; Milestone 3 local review
 - Owner: user with Codex assistance
 - Supersedes: the earlier conversational Geoapify recommendation and the broader
   PR #13 limiter proposal; neither was implemented in the repository
@@ -62,7 +62,56 @@ evidence still require the separately approved evaluation in Milestone 4.
 
 ## Contracts and offline behavior
 
-The later endpoint is proposed as authenticated, CSRF-protected
+### Milestone 3 implementation (2026-12-03)
+
+Milestone 2 was human-committed as `e9dd3fd`. The synchronous search route now
+reuses `get_current_user`; its existing unsafe-method dependency checks the
+session, CSRF cookie/header and trusted Origin/Referer. No OAuth change or CORS
+relaxation. Authentication's transaction exits before the Places service runs;
+the service opens no database transaction and stores no provider content.
+
+The service loads validated settings, builds either the fake or Google adapter,
+reserves allowance, and calls the provider exactly once. Mock mode remains the
+default. Configuring a key alone cannot activate Google. Invalid configuration
+or requests never reserve allowance; provider failures do not refund it.
+
+The single process-local guard uses fixed 60-second windows beginning at each
+user's first admitted search and a global live counter resetting on a newer UTC
+date. Reserve both atomically under a lock, releasing it before provider I/O.
+Track at most 1024 active users, remove expired windows and fail closed rather
+than evict an active user's counter to admit a new identity. There is no shared
+state, background cleanup, network queue or custom concurrency gate. Fixed
+windows allow boundary bursts, and restarts/multiple workers reset allowances;
+this is an explainable local guard, not production/distributed quota or a dollar
+cap. Mock calls use the user guard but not the live counter.
+
+Success returns 200 with no-store JSON, including empty collections. Existing
+401/403/session-database 503 errors are unchanged. Pydantic failures return the
+shared safe 422 `VALIDATION_FAILED`; the error-field allowlist now includes
+category, keyword and bounds. Other public errors are:
+
+| Status | Code | Condition |
+| --- | --- | --- |
+| 429 | PLACES_RATE_LIMITED | Local guard or provider quota |
+| 502 | PLACES_INVALID_RESPONSE | Unusable provider response |
+| 503 | PLACES_NOT_CONFIGURED | Missing/invalid settings or provider credentials |
+| 503 | PLACES_UNAVAILABLE | Network or upstream service failure |
+| 504 | PLACES_TIMEOUT | Provider phase/deadline timeout |
+
+Errors include the shared UUID request ID and no-store headers. Local 429
+details include a conservative retry_after_seconds hint (up to 24 hours for the
+daily allowance); no retry is automatic. POST is used because discovery consumes
+allowance and should require CSRF. It is not a saved mutation, generation or
+replan; it requires no base_version/idempotency key and repeated calls count
+again. Future generation/replan keeps its separate mandatory idempotency rules.
+
+The endpoint and actual generated-in-memory OpenAPI are covered by tests. No
+checked-in OpenAPI snapshot or frontend client generator currently exists;
+there is no Places frontend consumer and no client scaffolding added in this
+backend-only slice. Milestone 4 owns the complete developer runbook and final
+verification, including any separately approved live experiment.
+
+The implemented endpoint is authenticated, CSRF-protected
 `POST /api/v1/places/search`. Request fields:
 
 - `destination_label`: trimmed 2–200 characters; qualify ambiguous cities.
@@ -124,7 +173,7 @@ has 5,000 free monthly events and then $32/1,000 at the first paid tier. This is
 research context, not permission to use billing. No pagination, details fan-out,
 wildcard masks or retries are planned. One search causes at most one request.
 
-Milestone 3 will add one small thread-safe in-memory guard: five requests per
+Milestone 3 adds one small thread-safe in-memory guard: five requests per
 minute per authenticated user and fifty outbound live attempts/day/process,
 including failed attempts. Expire inactive user counters and bound state. No
 separate user/day allowance, custom concurrency gate, Redis or quota table.
@@ -181,9 +230,11 @@ fictional deterministic results, empty results, and no credential requirement.
 The existing autouse HTTPX transport denial remains in force for all tests.
 Tests, fixtures and ordinary CI must make zero live provider calls.
 
-Milestone 2: bounded Google adapter and mocked transport/normalization tests.
-Milestone 3: authenticated endpoint, existing CSRF checks and simple limiter.
-Milestone 4: runbook, complete quality checks and separately approved real-data
+Milestone 2 implemented the bounded Google adapter with mocked transport tests.
+Milestone 3 now adds the authenticated endpoint, existing CSRF checks and simple
+limiter; fake-persistence tests also verify the auth transaction closes before
+the actual adapter's mocked HTTP call. These are not real PostgreSQL assertions.
+Remaining Milestone 4: runbook, complete quality checks and separately approved real-data
 evaluation (at most four requests, five results each; no automatic extra calls).
 Record counts, correctness observations, latency, missing/duplicate counts and
 Demo/$0 evidence without committing raw vendor responses. Real functionality is

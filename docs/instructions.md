@@ -5,15 +5,19 @@
 
 ## 1. Working agreement
 
-PR #13 Milestones 1–2 add Places contracts/settings, fictional offline fixtures
-and a Google adapter tested with HTTPX MockTransport. No route or automatic
-application wiring exists yet. Keep `PLACES_MODE=mock`; a key alone does not
-enable external access.
+PR #13 Milestones 1–3 add Places contracts/settings, offline fixtures, the Google
+adapter and authenticated `POST /api/v1/places/search`. Keep `PLACES_MODE=mock`;
+a key alone does not enable external access. Search requires the existing
+session, CSRF cookie/header and trusted Origin or Referer, even in mock mode.
+The form is not connected to this endpoint. Search limits are fixed-window,
+process-local prototype controls: restart/multiple workers reset allowances.
 Do not configure a real key, attach billing or run live calls without separate
 human approval. All automated tests retain the existing HTTPX network denial;
-no live provider calls belong in ordinary CI. No search endpoint exists yet.
+no live provider calls belong in ordinary CI. Use HTTPX MockTransport for the
+Google adapter and synthetic session persistence for database-free HTTP tests;
+do not override auth/CSRF merely to claim those protections were tested.
 See [ADR 0017](adr/0017-google-places-discovery.md) for Demo restrictions,
-planned limiter scope and the unresolved Google-to-LLM/persistence/PDF gate.
+limiter scope and the unresolved Google-to-LLM/persistence/PDF gate.
 
 Use [Saved trips](SAVED_TRIPS.md) for the current implemented dashboard/details
 architecture, local launch and end-to-end checklist. Keep real-service evidence
