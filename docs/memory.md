@@ -8,6 +8,52 @@
 
 ### Verified facts
 
+- 2026-12-03 PR #13 Milestone 2, owner: user with Codex assistance. Started
+  on clean `feat/google-places-integration` at human-committed Milestone 1
+  `5e13003`. This supersedes the prior awaiting-review/Milestone-2-not-started
+  snapshot below. No commits, pushes, merges, dependency installs or live calls.
+- Added `GooglePlacesProvider` using the existing synchronous HTTPX dependency:
+  one fixed Google Text Search POST, approved Pro mask, strict category filtering,
+  optional rectangle restriction, explicit page size and no pagination/retries/
+  redirects/proxy inheritance. Input is revalidated before I/O. Five-second
+  phase timeouts plus deadline checks between decoded chunks/at completion;
+  retained decoded body capped at 64 KiB, provider list capped at twenty and
+  normalized results capped at the request limit (maximum ten). A read can last
+  until its phase timeout; not a preemptive five-second wall-clock guarantee.
+- Normalization maps Google's providerUri to the safe internal attribution URI,
+  preserves unknown optional data, rejects unusable coordinates/names/IDs/
+  attribution and known category mismatches, deduplicates stable provider IDs,
+  and emits incomplete/duplicate/geography warnings. Nonempty all-unusable
+  responses fail; genuine empty protobuf responses remain empty. No coordinates
+  are inferred, destination resolved, opening hours/cost invented or content
+  persisted. Bounds are caller-supplied provider restrictions, not a claim that
+  Roam verified destination geography.
+- Added fixed provider-neutral error codes/messages for configuration, quota,
+  timeout, unavailable and malformed-response failures. No upstream body,
+  secret, private destination or raw network exception is exposed/logged by the
+  adapter. Constructor requires approved development demo settings; settings
+  still cannot independently verify Google's billing tier. No route, factory,
+  automatic application wiring or limiter is implemented yet.
+- New synthetic transport tests cover exact request/mask, attribution, missing
+  data, invalid/mixed candidates, duplicates/result bounds, empty/invalid JSON,
+  invalid envelopes, credential/HTTP errors, no redirect/retry, network failures,
+  retained decompressed-body limits, elapsed stream deadline/cleanup and invalid
+  internal inputs before I/O. Initial focused adapter run **55 passed** (0.56s);
+  then added a known-category-mismatch case. Corrected new-test Ruff import/
+  formatting findings. Final full backend run includes **56 new adapter cases**:
+  `./.venv/bin/python -m pytest -q` **570 passed, 136 skipped, 1 warning**
+  (5.16s). PostgreSQL tests were not opted in; existing Starlette/httpx warning.
+  Ruff check passed, Ruff format **86 files already formatted**, mypy **45 source
+  files with no issues**, editor diagnostics clean for all three changed Python
+  files, and Git whitespace check passed. Existing live HTTP denial stayed active.
+- Updated DESIGN/ADR/instructions/handoff and placeholder comments to distinguish
+  implemented adapter from pending endpoint/live verification. Corrected the
+  older planned GOOGLE_MAPS_API_KEY documentation to the actual
+  GOOGLE_PLACES_API_KEY/PLACES settings; no real `.env` was read or changed.
+  No database/frontend/auth/CI changes. Milestone 2 awaits human review/commit;
+  Milestone 3 has not started. Demo real-data/account/$0 evidence remains pending
+  the separately approved evaluation; AI/persistence/PDF licensing gate unchanged.
+
 - 2026-12-03 PR #13 Milestone 1, owner: user with Codex assistance. Verified
   clean `main` at `941433d` (PR #12 merge), then created
   `feat/google-places-integration`. This supersedes older current-branch/stale-main

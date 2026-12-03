@@ -1,7 +1,7 @@
 # ADR 0017: Offline-first Google Places discovery and licensing boundaries
 
 - Date: 2026-12-03
-- Status: decision approved; PR #13 Milestone 1 implemented locally for review
+- Status: decision approved; Milestone 1 human-committed; Milestone 2 local review
 - Owner: user with Codex assistance
 - Supersedes: the earlier conversational Geoapify recommendation and the broader
   PR #13 limiter proposal; neither was implemented in the repository
@@ -23,6 +23,42 @@ explicit configuration and a deterministic fake. It registers no endpoint and
 contains no Google HTTP adapter. Its dataclasses have no HTTP/database/vendor
 dependencies. The schema validates external values before conversion to domain
 values; type annotations alone are not runtime validation.
+
+### Milestone 2 implementation (2026-12-03)
+
+Milestone 1 was human-committed as `5e13003`. Milestone 2 adds
+`GooglePlacesProvider`, implementing the existing protocol. No endpoint,
+application wiring, limiter or live evaluation is included in this milestone.
+The constructor rejects offline/unapproved settings and takes an optional HTTPX
+transport so tests use synthetic responses without credentials or network.
+
+One fixed-host POST uses the approved field mask, `pageSize`, strict type
+filtering, English output and no pure service-area businesses. Optional bounds
+become Google's rectangular `locationRestriction`; no hidden geocoding call or
+local polygon analysis is added. No-bounds results warn `GEOGRAPHY_UNVERIFIED`.
+Caller-supplied bounds are not evidence that the destination was resolved.
+
+Provider `providerUri` attribution maps to the internal `uri` field. Preserve
+usable attribution, unknown address/category information and first-seen ID order.
+Discard invalid candidates (including malformed/unsafe attribution or a known
+category mismatch) with `INCOMPLETE_RESULTS`; warn `DUPLICATE_RESULTS_REMOVED`
+for duplicate IDs. If every candidate is unusable, fail rather than claiming a
+valid empty search. Empty protobuf JSON `{}` and `places: []` are valid empty
+results. Inspect at most twenty provider candidates and return at most the
+validated request limit (ten maximum). Do not follow a next-page token.
+
+Each HTTP phase has a five-second timeout. Check an elapsed deadline between
+decoded chunks and after completion, and cap retained decoded content at 64 KiB.
+This follows the OAuth adapter's bounded-I/O approach without refactoring auth.
+It is not a preemptive hard wall-clock timeout: an in-progress read can last
+until its phase timeout. No redirects, retries, proxy/certificate environment
+inheritance, raw upstream logs or error-body parsing. Provider errors expose only
+fixed safe messages and codes: configuration, timeout, rate-limited, unavailable
+or invalid response. HTTP status/envelope mapping belongs to Milestone 3.
+
+The implementation is exercised exclusively through mocked HTTP. Real Demo
+eligibility, response behavior, latency/geographic relevance and $0 account
+evidence still require the separately approved evaluation in Milestone 4.
 
 ## Contracts and offline behavior
 

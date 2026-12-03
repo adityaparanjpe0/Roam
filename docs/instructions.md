@@ -5,8 +5,10 @@
 
 ## 1. Working agreement
 
-PR #13 Milestone 1 adds only Places contracts/settings and fictional offline
-fixtures. Keep `PLACES_MODE=mock`; a key alone does not enable external access.
+PR #13 Milestones 1–2 add Places contracts/settings, fictional offline fixtures
+and a Google adapter tested with HTTPX MockTransport. No route or automatic
+application wiring exists yet. Keep `PLACES_MODE=mock`; a key alone does not
+enable external access.
 Do not configure a real key, attach billing or run live calls without separate
 human approval. All automated tests retain the existing HTTPX network denial;
 no live provider calls belong in ordinary CI. No search endpoint exists yet.
@@ -221,7 +223,9 @@ Commit `.env.example` with placeholders and descriptions. Never commit `.env` or
 | `GOOGLE_OIDC_CLIENT_ID` | Google sign-in client ID | Treat as config |
 | `GOOGLE_OIDC_CLIENT_SECRET` | Google sign-in client secret | Yes |
 | `GOOGLE_OIDC_REDIRECT_URI` | Exact registered callback; local target `http://127.0.0.1:5173/auth/google/callback` | No |
-| `GOOGLE_MAPS_API_KEY` | Server-restricted Places/Routes key | Yes |
+| `PLACES_MODE` | `mock` default; `google_demo` only for approved development | No |
+| `PLACES_LIVE_ACCESS_APPROVED` | Exact `true`/`false`; default false; never set from a request | No |
+| `GOOGLE_PLACES_API_KEY` | Backend-only unbilled Demo Key for separately approved testing; replaces the earlier planned GOOGLE_MAPS_API_KEY name for Places | Yes |
 | `VITE_GOOGLE_MAPS_BROWSER_KEY` | Browser-restricted map key if JavaScript map is enabled | Exposed by design; restrict by origin/API |
 | `LLM_PROVIDER` | Adapter selection such as `fake` or approved vendor | No |
 | `LLM_MODEL` | Exact configured model identifier | No |

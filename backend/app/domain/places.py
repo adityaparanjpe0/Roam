@@ -6,7 +6,34 @@ from typing import Literal, Protocol
 PlaceCategory = Literal["restaurant", "museum", "tourist_attraction", "park"]
 PlacesMode = Literal["mock", "live"]
 PlacesProviderName = Literal["mock", "google_places"]
-PlacesWarning = Literal["SIMULATED_RESULTS", "GEOGRAPHY_UNVERIFIED"]
+PlacesWarning = Literal[
+    "SIMULATED_RESULTS",
+    "GEOGRAPHY_UNVERIFIED",
+    "INCOMPLETE_RESULTS",
+    "DUPLICATE_RESULTS_REMOVED",
+]
+PlacesErrorCode = Literal[
+    "PROVIDER_CONFIGURATION",
+    "PROVIDER_TIMEOUT",
+    "PROVIDER_RATE_LIMITED",
+    "PROVIDER_UNAVAILABLE",
+    "PROVIDER_INVALID_RESPONSE",
+]
+
+
+class PlacesProviderError(Exception):
+    """Provider-neutral failure with fixed messages, never upstream content."""
+
+    def __init__(self, code: PlacesErrorCode) -> None:
+        self.code = code
+        messages = {
+            "PROVIDER_CONFIGURATION": "Place search is not configured correctly.",
+            "PROVIDER_TIMEOUT": "Place search timed out. Try again later.",
+            "PROVIDER_RATE_LIMITED": "Place search allowance is exhausted.",
+            "PROVIDER_UNAVAILABLE": "Place search is temporarily unavailable.",
+            "PROVIDER_INVALID_RESPONSE": "Place search returned an unusable response.",
+        }
+        super().__init__(messages[code])
 
 
 @dataclass(frozen=True)

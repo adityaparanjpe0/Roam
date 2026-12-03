@@ -27,14 +27,26 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
-PR #13 Milestone 1 (2026-12-03) adds offline Places contracts, explicit settings
-and fictional fixtures only; no search route, Google adapter or provider storage
-exists yet. Google Text Search (New) is selected for later structured discovery,
+PR #13 Milestones 1–2 (2026-12-03) add offline Places contracts, explicit settings,
+fictional fixtures and a synchronous Google Text Search (New) adapter, verified
+with synthetic HTTP responses. No search route, application wiring or provider
+storage exists yet. Real search functionality has not been live-verified.
+Google Text Search (New) is selected for structured discovery,
 with mock mode as default and separately approved unbilled Demo access only.
 The human's **$0 actual external API charge requirement** supersedes the broader
 development budget target below; no spending or live calls are authorized.
 See [ADR 0017](adr/0017-google-places-discovery.md) for contracts, field mask,
 the simplified planned limiter and the four approved milestone boundaries.
+
+The adapter uses one fixed-host POST, a fixed Pro mask, strict category filtering,
+optional provider-side rectangle restriction and at most ten normalized results.
+It preserves source attribution, removes duplicate IDs, warns on incomplete
+results and fails on unusable nonempty responses. HTTP phases time out at five
+seconds; an elapsed deadline is checked between decoded chunks and at completion.
+The retained decoded body is capped at 64 KiB. There are no retries, redirects,
+automatic pagination, proxy inheritance or database transactions. A blocking read
+can last until its phase timeout; this is not a preemptive five-second wall-clock
+guarantee. Bounds are supplied by the caller, not resolved/verified by Roam.
 
 **Future AI/PDF licensing gate:** the candidate-to-LLM, provider-reference cache,
 editable itinerary and PDF sections below are targets, not established permission
