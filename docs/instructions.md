@@ -5,6 +5,14 @@
 
 ## 1. Working agreement
 
+PR #13 Milestone 1 adds only Places contracts/settings and fictional offline
+fixtures. Keep `PLACES_MODE=mock`; a key alone does not enable external access.
+Do not configure a real key, attach billing or run live calls without separate
+human approval. All automated tests retain the existing HTTPX network denial;
+no live provider calls belong in ordinary CI. No search endpoint exists yet.
+See [ADR 0017](adr/0017-google-places-discovery.md) for Demo restrictions,
+planned limiter scope and the unresolved Google-to-LLM/persistence/PDF gate.
+
 Use [Saved trips](SAVED_TRIPS.md) for the current implemented dashboard/details
 architecture, local launch and end-to-end checklist. Keep real-service evidence
 separate from intercepted browser HTTP fixtures and database-free tests. Never

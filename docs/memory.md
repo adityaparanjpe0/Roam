@@ -1,12 +1,52 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-11-24
+> Last updated: 2026-12-03
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-03 PR #13 Milestone 1, owner: user with Codex assistance. Verified
+  clean `main` at `941433d` (PR #12 merge), then created
+  `feat/google-places-integration`. This supersedes older current-branch/stale-main
+  snapshots below; historical test results remain historical. No commit, push,
+  merge, pull request or package installation was performed.
+- Added provider-neutral immutable Places values and a small synchronous provider
+  protocol, Pydantic request/response contracts, explicit environment settings,
+  and one fictional offline sample/category. Fake IDs use `mock:`; responses
+  explicitly mark simulation, preserve unknown addresses, and do not claim real
+  destination matching. Runtime validation bounds text/results/coordinates,
+  rejects extra fields and controls, checks rectangle extent and provenance,
+  and allows only credential-free HTTPS attribution links.
+- Offline is default; ambient keys cannot activate live mode. Future demo mode
+  requires development, explicit opt-in and a secret key; production/test demo
+  use and unknown modes fail closed. Settings serialization omits the key.
+  Configuration cannot detect a Google project upgraded outside Roam. Added
+  placeholders only to `.env.example`; did not read or modify the real `.env`.
+- [ADR 0017](adr/0017-google-places-discovery.md) records the approved Google
+  choice, mandatory $0 charge target, Demo-only approved future testing,
+  planned Pro mask and simplified future in-process limiter. Agent Tools is a
+  separate future grounded-response contract. Ordinary Places-to-LLM, persistent
+  Google-derived activity data and PDF export remain gated on clarified rights
+  or independently licensed data; no implied license from normalizing content.
+- Python 3.12 existing venv: focused
+  `./.venv/bin/python -m pytest tests/test_places_config.py tests/test_places_schemas.py tests/test_fake_places.py -q`
+  **80 passed** (0.60s). Initial Ruff found three new-file formatting/import
+  issues; corrected those files only. Final full checks from `backend/`:
+  `./.venv/bin/python -m pytest -q` **514 passed, 136 skipped, 1 warning**
+  (6.03s); skips are explicitly opted-in PostgreSQL tests, not executed here.
+  Existing Starlette/httpx deprecation warning remains. Ruff check passed,
+  Ruff format check **84 files already formatted**, mypy **44 source files,
+  no issues**, and editor diagnostics reported no errors in the seven new
+  Python files. Git whitespace check passed.
+- Initial sandbox execution hid Git's developer tools and blocked the venv
+  executable; approved elevated execution of the existing tools succeeded.
+  Existing autouse HTTPX transport denial remained active. No real provider
+  request, billing change, database test, schema change, frontend change or live
+  functionality claim. No Google client or search route is implemented yet.
+  Milestone 1 awaits human review/commit; Milestone 2 has not started.
 
 - 2026-11-24 PR #12 Milestone 10 final review/preparation, owner: user with Codex
   assistance. Product head `58ca1b9` includes the human-committed Milestone 9;

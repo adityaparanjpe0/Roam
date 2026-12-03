@@ -1,5 +1,18 @@
 # Roam MVP handoff
 
+Current update (2026-12-03): local `main` includes PR #12 merge `941433d`.
+Older milestone forecasts below are historical, not the current branch status.
+PR #13 now proceeds on `feat/google-places-integration`, one reviewed milestone
+at a time. Milestone 1 adds contracts, safe settings and fictional offline
+discovery only. Next: mocked Google HTTP adapter, then authenticated search and
+simple in-process request guard, then runbook/final verification. No live call,
+billing setup, provider persistence, frontend, LLM or routing work is included.
+Acceptance requires zero live CI/test calls, preserved attribution/provenance,
+bounded requests, and separate approval/evidence for real-data evaluation.
+Future AI, saved Google-derived activity data and PDF export remain gated on
+license clarification or independently licensed data; see
+[ADR 0017](adr/0017-google-places-discovery.md) and [memory](memory.md).
+
 PR #12 Milestone 9 locally polishes detail fact grouping/wrapping, back-link
 target, card keyboard focus and atomic detail errors, and adds the current
 [Saved trips guide](SAVED_TRIPS.md). Milestone 8 is human-reviewed/committed as

@@ -27,6 +27,24 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #13 Milestone 1 (2026-12-03) adds offline Places contracts, explicit settings
+and fictional fixtures only; no search route, Google adapter or provider storage
+exists yet. Google Text Search (New) is selected for later structured discovery,
+with mock mode as default and separately approved unbilled Demo access only.
+The human's **$0 actual external API charge requirement** supersedes the broader
+development budget target below; no spending or live calls are authorized.
+See [ADR 0017](adr/0017-google-places-discovery.md) for contracts, field mask,
+the simplified planned limiter and the four approved milestone boundaries.
+
+**Future AI/PDF licensing gate:** the candidate-to-LLM, provider-reference cache,
+editable itinerary and PDF sections below are targets, not established permission
+to process/store/export Google content. Agent Tools has a separate grounding
+exception and narrow storage rights, not unrestricted saved-trip/PDF rights.
+Resolve the exact workflow's rights or use independently licensed data before
+implementing it. Preserve provider provenance and attribution; do not flatten
+future grounded summaries into unrestricted place DTOs. No LLM/routing/export
+work is part of PR #13.
+
 PR #12 Milestone 9 polishes existing detail fact grouping, long-text wrapping,
 back-link touch target, card keyboard outline and atomic detail error feedback.
 No API/schema/auth/dependency changes. The [Saved trips guide](SAVED_TRIPS.md)
