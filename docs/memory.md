@@ -8,6 +8,52 @@
 
 ### Verified facts
 
+- 2026-12-03 PR #13 Milestone 4 offline/documentation work, owner: user with
+  Codex assistance. Started on clean `feat/google-places-integration` at
+  human-committed Milestone 3 `6492c7e`; this supersedes the prior awaiting-review/
+  Milestone-4-not-started snapshot below. No commit, push, merge, dependency
+  install, key setup, real provider call or billing change was performed.
+- Added [Places development runbook](runbooks/place-discovery.md): actual API,
+  data flow and schema, offline and authenticated-browser checks, existing CSRF
+  requirements, bounded errors/timeouts/limits, troubleshooting and acceptance.
+  Updated backend README and architecture/workflow/handoff/ADR. Corrected the
+  README's stale claim that Trip CRUD remains planned; actual routes already exist.
+- Added explicit `backend/scripts/evaluate_places.py` developer command outside
+  automatic pytest collection. Default always uses the fake, even with ambient
+  live settings. Live requires separate approval, three CLI switches, validated
+  development Demo settings, and no CI/GITHUB_ACTIONS environment. Switches do
+  not prove approval or verify Google billing status. Four fixed searches with
+  five requested results each; stops on first failure, no retries/fallback.
+- Reports aggregate measurements only: adapter attempt counts, per-call latency,
+  result/retained optional-field missing counts and incomplete/duplicate flags.
+  Prints no raw provider IDs/names/addresses/coordinates/credentials. Geographic
+  correctness, category relevance and actual live billing stay explicitly pending;
+  discarded/raw counts are not invented. Runbook documents same-response debugger
+  review after latency capture without extra calls or vendor dumps. Direct adapter
+  evaluation is not authentication/HTTP/PostgreSQL evidence; it uses a fresh guard,
+  not the running API process's counters. Do not rerun live without renewed approval.
+- Focused evaluator safeguards: **11 passed** (0.30s), entirely with fakes.
+  Initial lint found three formatting issues; corrected new files only.
+  Final Python 3.12 checks from backend/:
+  `./.venv/bin/python -m pytest -q` **625 passed, 136 skipped, 1 warning**
+  (6.98s). PostgreSQL tests were not opted in; existing Starlette/httpx warning.
+  Ruff lint passed, Ruff format **95 files already formatted**, strict mypy
+  `app scripts` **50 source files, no issues**, editor diagnostics clean for
+  the three added Python files, new runbook local-link check passed, and Git
+  whitespace check passed. Existing autouse HTTPX live transport denial remained.
+- Actual CLI smoke check `./.venv/bin/python -m scripts.evaluate_places` exited 0:
+  mock mode, **4 searches / 0 outbound attempts**, result counts **1/0/1/1**;
+  empty Toronto Italian case is intentional fixture behavior. These are synthetic
+  results, not real-world relevance or latency measurements. No database or
+  authenticated-browser/manual Google verification was executed for Milestone 4.
+- No runtime application, frontend, schema/migration, dependency, real `.env` or
+  CI changes in this milestone. Offline deliverables await human review/commit.
+  The separately approved four-call Demo experiment remains unexecuted; actual
+  Demo quota/account/$0 evidence and useful real-data geography/relevance are
+  not verified. Hosted CI/teammate review remain merge gates. The future
+  Google-to-LLM/persistence/PDF license gate is unchanged. Do not describe PR #13
+  as completely live-verified or production-ready from these offline checks.
+
 - 2026-12-03 PR #13 Milestone 3, owner: user with Codex assistance. Started
   on clean `feat/google-places-integration` at human-committed Milestone 2
   `e9dd3fd`. This supersedes the prior awaiting-review/Milestone-3-not-started

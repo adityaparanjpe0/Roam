@@ -1,7 +1,7 @@
 # ADR 0017: Offline-first Google Places discovery and licensing boundaries
 
 - Date: 2026-12-03
-- Status: decision approved; Milestones 1–2 human-committed; Milestone 3 local review
+- Status: Milestones 1–3 human-committed; Milestone 4 offline work local review; live verification pending
 - Owner: user with Codex assistance
 - Supersedes: the earlier conversational Geoapify recommendation and the broader
   PR #13 limiter proposal; neither was implemented in the repository
@@ -234,8 +234,25 @@ Milestone 2 implemented the bounded Google adapter with mocked transport tests.
 Milestone 3 now adds the authenticated endpoint, existing CSRF checks and simple
 limiter; fake-persistence tests also verify the auth transaction closes before
 the actual adapter's mocked HTTP call. These are not real PostgreSQL assertions.
-Remaining Milestone 4: runbook, complete quality checks and separately approved real-data
-evaluation (at most four requests, five results each; no automatic extra calls).
+Milestone 4 adds the [runbook](../runbooks/place-discovery.md), backend README and
+explicit `scripts.evaluate_places` developer command outside automatic pytest
+collection. Its default ignores live environment settings and uses fictional
+data. Live mode is blocked if CI/GITHUB_ACTIONS is set and requires two explicit
+acknowledgment flags plus validated development Demo settings. These are operator
+acknowledgments, not verification of permission or the Google billing account.
+The tool uses the provider directly, not REST auth, and a fresh local guard;
+it does not replace endpoint verification or share the API's process counters.
+Four fixed requests, five results each, no retries or continuation after failure.
+
+The tool prints only aggregate metrics and fixed test destinations, never vendor
+result data or credentials. Attempts are adapter invocations, not proof of Google
+receipt/billing. Missing optional-field counts and incomplete/duplicate flags
+come from normalized results; discarded-field/raw duplicate counts cannot be
+recovered. Geography/category/billing stay manual-review-pending. The runbook
+explains in-memory debugger review of the same responses, after latency capture,
+without more calls or committing vendor data. All tests use fakes.
+
+The separately approved real-data evaluation remains unexecuted.
 Record counts, correctness observations, latency, missing/duplicate counts and
 Demo/$0 evidence without committing raw vendor responses. Real functionality is
 not verified until the approved evaluation runs. Stop after every milestone.

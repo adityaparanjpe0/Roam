@@ -19,6 +19,15 @@ do not override auth/CSRF merely to claim those protections were tested.
 See [ADR 0017](adr/0017-google-places-discovery.md) for Demo restrictions,
 limiter scope and the unresolved Google-to-LLM/persistence/PDF gate.
 
+Milestone 4 adds the [Places runbook](runbooks/place-discovery.md) and the explicit
+developer command `uv run --locked python -m scripts.evaluate_places` from
+`backend/`. This defaults to fake data regardless of ambient live settings and
+prints only aggregate measurements. Live mode is forbidden in CI and requires
+separate human approval, verified unbilled Demo status, acknowledgment flags and
+approved development settings. Never add the live command to test/CI workflows
+or rerun it automatically. The four-call experiment and billing/geography/
+relevance evidence remain pending until explicitly approved and performed.
+
 Use [Saved trips](SAVED_TRIPS.md) for the current implemented dashboard/details
 architecture, local launch and end-to-end checklist. Keep real-service evidence
 separate from intercepted browser HTTP fixtures and database-free tests. Never

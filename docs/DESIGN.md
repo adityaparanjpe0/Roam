@@ -27,10 +27,18 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
-PR #13 Milestones 1–3 (2026-12-03) add offline Places contracts, explicit settings,
+PR #13 Milestones 1–4 (2026-12-03) add offline Places contracts, explicit settings,
 fictional fixtures, a synchronous Google adapter and authenticated, CSRF-protected
 `POST /api/v1/places/search`. It defaults to mock results and returns no-store
 JSON; no provider content is persisted. Real search has not been live-verified.
+Milestone 4 adds the [development runbook](runbooks/place-discovery.md), backend
+README instructions and `python -m scripts.evaluate_places` developer command
+from `backend/`. The command always defaults to fake data, rejects live mode in
+CI, and requires explicit four-call/unbilled-Demo acknowledgments plus approved
+development settings for real access. Flags do not grant permission or verify
+Google billing. It reports aggregate measurements only, leaves geography,
+relevance and live billing verification pending, and stops on first failure.
+No real provider calls were authorized or executed by this implementation.
 Google Text Search (New) is selected for structured discovery,
 with mock mode as default and separately approved unbilled Demo access only.
 The human's **$0 actual external API charge requirement** supersedes the broader

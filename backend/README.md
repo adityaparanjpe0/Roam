@@ -7,6 +7,21 @@ settings and a migrated local database. See [AUTH](../docs/AUTH.md) for actual
 contracts, private local environment setup, startup and troubleshooting, and the
 [manual checklist](../docs/auth-manual-checklist.md) for live verification.
 
+## Places discovery — PR #13
+
+Authenticated `POST /api/v1/places/search` discovers normalized place candidates.
+It requires the existing Roam session and CSRF cookie/header plus trusted origin.
+Default `PLACES_MODE=mock` returns explicitly fictional results with zero provider
+calls; the React form is not connected to this endpoint. No provider data is
+stored. Google Text Search uses the existing HTTPX dependency and is available
+only through separately approved development Demo configuration.
+
+See the [Places runbook](../docs/runbooks/place-discovery.md) for the exact API,
+offline CLI, authenticated manual check, tests, error recovery, prototype limits
+and four-call live-evaluation approval gates. No key, billing setup or live call
+is required for ordinary development/tests. AI/persistence/PDF licensing and real
+Google/account billing verification remain unresolved gates, not completed work.
+
 ## Prerequisites
 
 - Use Python **3.12** for development, as selected by `.python-version`.
@@ -173,7 +188,7 @@ future design options; neither is implemented in this PR.
 
 The connection/session foundation and Milestone 2's four ORM models and initial
 Alembic migration exist. Authentication/session APIs now use PostgreSQL;
-trip business endpoints remain planned. Revision `0002` adds login sessions.
+trip CRUD endpoints now use that foundation. Revision `0002` adds login sessions.
 `/health` stays independent of database configuration and availability.
 
 Start the existing database using the [PostgreSQL runbook](../docs/runbooks/local-postgres.md).

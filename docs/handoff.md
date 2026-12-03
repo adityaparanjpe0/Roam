@@ -6,8 +6,11 @@ PR #13 now proceeds on `feat/google-places-integration`, one reviewed milestone
 at a time. Milestones 1–3 add contracts, safe settings, fictional offline
 discovery, a bounded Google adapter and authenticated/CSRF-protected
 `POST /api/v1/places/search` with a small process-local guard. Mock mode is the
-default; real data remains unverified. Next: Milestone 4 runbook/final verification
-and separately approved live evaluation. No live call,
+default; real data remains unverified. Milestone 4 adds the
+[runbook](runbooks/place-discovery.md), backend README and offline-default
+four-case evaluation tool with mocked safety tests. The live experiment remains
+pending separate human approval; no claim of complete real-data verification.
+No live call,
 billing setup, provider persistence, frontend, LLM or routing work is included.
 Acceptance requires zero live CI/test calls, preserved attribution/provenance,
 bounded requests, and separate approval/evidence for real-data evaluation.
