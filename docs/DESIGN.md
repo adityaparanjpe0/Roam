@@ -27,10 +27,11 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
-PR #14 Milestone 1 (2026-12-04) adds directed routing domain/Pydantic contracts,
-offline-default settings and explicit asymmetric synthetic fixtures. No route
-endpoint, Google routing adapter, matrix, scheduling engine, persistence or
-frontend is implemented yet. Walking and traffic-unaware driving are the initial
+PR #14 Milestones 1–2 (2026-12-04) add directed routing domain/Pydantic contracts,
+offline-default settings, asymmetric synthetic fixtures and a Google Compute
+Routes adapter tested exclusively with mocked HTTP. No endpoint, application
+wiring, matrix, scheduling engine, persistence or frontend is implemented yet.
+Real routing is not live-verified. Walking and traffic-unaware driving are the initial
 contract; missing/unavailable measurements remain null, never implicit zero.
 Reject identical coordinates or IDs before provider work. Reuse Places coordinate
 types without modifying those shared files during parallel PR #15 development.
@@ -39,6 +40,19 @@ fixture identities, sanity limits, zero-cost settings and later milestones.
 Google is selected only for bounded development access; persistence/optimization/
 LLM/PDF rights and production provider deployment remain gated. No live call or
 billing setup is authorized by implementation approval.
+
+The routing adapter makes one POST to a fixed Google host with only coordinates,
+explicit mode, alternatives disabled and TRAFFIC_UNAWARE for driving. Its fixed
+mask is routes.distanceMeters,routes.duration,fallbackInfo. Decimal seconds are
+bounded then rounded upward with Decimal; absent measurements are never inferred
+as zero. Empty protobuf routes produce unavailable/null, malformed responses fail.
+Fallback metadata must explicitly confirm traffic-unaware calculation and a known
+reason; accepted fallback adds a warning, while traffic-aware/unknown fallback
+fails instead of contradicting the normalized contract. No retries, redirects,
+matrix or reverse lookup. Five-second phase timeouts and elapsed checks between
+decoded chunks/at completion bound I/O; the retained decoded body is capped at
+64 KiB. An in-progress read can last until its phase timeout, so this is not a
+preemptive five-second total wall-clock guarantee. No auth or Places refactor.
 
 PR #13 Milestones 1–4 (2026-12-03) add offline Places contracts, explicit settings,
 fictional fixtures, a synchronous Google adapter and authenticated, CSRF-protected

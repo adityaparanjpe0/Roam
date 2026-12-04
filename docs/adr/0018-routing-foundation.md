@@ -1,17 +1,60 @@
 # ADR 0018: Offline-first directed routing foundation
 
 - Date: 2026-12-04
-- Status: human-approved plan; PR #14 Milestone 1 implemented locally for review
+- Status: human-approved plan; Milestone 1 human-committed, Milestone 2 local review
 - Owner: user with Codex assistance
 - Base: main `3d67dae`, PR #13 merge; branch `feat/routing-integration`
 
 ## Decision and scope
 
 Define one directed, provider-neutral route estimate and a deterministic fake
-before integrating Google Compute Routes. This milestone implements contracts,
-configuration and fake fixtures only. No Google routing adapter, service, REST
-route, scheduling, matrix, database table, frontend or live evaluation exists.
+before integrating Google Compute Routes. Milestone 1 implements contracts,
+configuration and fake fixtures. Milestone 2 now adds the Google routing adapter,
+verified only with synthetic HTTP. No service, REST route, scheduling, matrix,
+database table, frontend or live evaluation exists.
 Existing Places behavior is unchanged. No dependency is added.
+
+## Milestone 2 implementation (2026-12-04)
+
+Milestone 1 was human-committed as `806f42a`. GoogleRoutesProvider implements the
+existing RoutesProvider interface and rejects offline/unapproved settings at
+construction. It revalidates internal queries before any I/O. Tests inject
+HTTPX MockTransport and a frozen observation clock; no real key or network.
+
+One POST to https://routes.googleapis.com/directions/v2:computeRoutes contains
+only coordinate waypoints, WALK/DRIVE, computeAlternativeRoutes=false and, for
+driving only, routingPreference=TRAFFIC_UNAWARE. No IDs, source labels, user/trip
+data, addresses, intermediate waypoints, departure time or geometry requests.
+Fixed mask: routes.distanceMeters,routes.duration,fallbackInfo.
+
+Normalize at most one route. Empty routes or an empty protobuf JSON object mean
+unavailable with null measurements. Nonempty malformed/partial responses fail;
+missing duration/distance never becomes zero. Parse canonical nonnegative
+protobuf seconds with up to nine fractional digits, bound to seven days before
+rounding, then ceil with Decimal. Validate integer distance using the approved
+schema bounds. Explicit 0 meters/0s is valid. Directed IDs are retained; reverse
+requests are independent and no cache is introduced.
+
+All live results carry Google attribution, current UTC observation and estimate/
+mode limitations. Explicit fallback requires FALLBACK_TRAFFIC_UNAWARE and a known
+SERVER_ERROR/LATENCY_EXCEEDED reason; disclose PROVIDER_FALLBACK. Traffic-aware,
+unspecified or malformed fallback is rejected rather than silently claiming no
+traffic awareness. These are Google's documented FallbackInfo enum values.
+
+HTTPX uses five-second connect/read/write/pool limits, an elapsed deadline
+checked between decoded chunks and after completion, and a 64 KiB retained
+decoded-body cap. As with Places, this is not a preemptive five-second wall-clock
+guarantee; an in-progress phase can last until its timeout. Context managers
+close streams/clients. No retries, redirect following or proxy/certificate
+environment inheritance; TLS verification remains enabled. No error bodies or
+retry/redirect headers are parsed or exposed. Decoding errors map to malformed
+response; other network failures to unavailable; timeouts remain distinct.
+
+Provider-neutral fixed errors cover configuration, quota, timeout, unavailable
+and invalid response. No HTTP status dependency enters the domain. HTTP mapping,
+authentication, service selection and usage reservation belong to Milestone 3.
+The Google adapter is not registered with the running application yet, so no
+runtime route or visual feature is claimed. No live evaluation was authorized.
 
 Reuse the existing domain Coordinates and Pydantic CoordinatesInput without
 moving/refactoring those shared files while PR #15 develops in parallel. Domain
@@ -134,8 +177,8 @@ EEA-specific terms if applicable. See ADR 0017's existing related gate.
 
 ## Subsequent milestones and alternatives
 
-2. Fixed-host Google adapter with a minimal field mask, finite timeout/response
-   limits, conservative seconds conversion and mocked failure tests; no live call.
+2. Implemented locally: fixed-host Google adapter with a minimal field mask,
+   finite timeout/response limits, conservative conversion and mocked tests.
 3. Internal service and authenticated POST /api/v1/routes/estimate, existing CSRF,
    safe errors, no transaction around I/O and reuse of the existing limiter
    implementation with a routing-specific process instance. One call = one unit.
@@ -160,6 +203,8 @@ See [memory](../memory.md) for actual verification, not predicted test passes.
 - [AI Studio Demo table](https://developers.google.com/maps/ai/ai-studio)
 - [Compute Routes contract](https://developers.google.com/maps/documentation/routes/reference/rest/v2/TopLevel/computeRoutes)
 - [Modes and beta warnings](https://developers.google.com/maps/documentation/routes/reference/rest/v2/RouteTravelMode)
+- [Fallback modes/reasons](https://developers.google.com/maps/documentation/routes/reference/rest/v2/FallbackInfo)
+- [Traffic-unaware semantics](https://developers.google.com/maps/documentation/routes/reference/rest/v2/RoutingPreference)
 - [Pricing](https://developers.google.com/maps/billing-and-pricing/pricing)
 - [Billing units](https://developers.google.com/maps/documentation/routes/usage-and-billing)
 - [Routes policies](https://developers.google.com/maps/documentation/routes/policies)

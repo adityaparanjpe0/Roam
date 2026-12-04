@@ -18,6 +18,28 @@ RouteWarning = Literal[
     "NO_LIVE_TRAFFIC",
     "PROVIDER_FALLBACK",
 ]
+RoutingErrorCode = Literal[
+    "PROVIDER_CONFIGURATION",
+    "PROVIDER_TIMEOUT",
+    "PROVIDER_RATE_LIMITED",
+    "PROVIDER_UNAVAILABLE",
+    "PROVIDER_INVALID_RESPONSE",
+]
+
+
+class RoutingProviderError(Exception):
+    """Fixed safe messages; no HTTP status, secret or upstream payload escapes."""
+
+    def __init__(self, code: RoutingErrorCode) -> None:
+        self.code = code
+        messages = {
+            "PROVIDER_CONFIGURATION": "Route estimation is not configured correctly.",
+            "PROVIDER_TIMEOUT": "Route estimation timed out. Try again later.",
+            "PROVIDER_RATE_LIMITED": "Routing allowance is exhausted.",
+            "PROVIDER_UNAVAILABLE": "Route estimation is temporarily unavailable.",
+            "PROVIDER_INVALID_RESPONSE": "Routing returned an unusable response.",
+        }
+        super().__init__(messages[code])
 
 
 @dataclass(frozen=True)

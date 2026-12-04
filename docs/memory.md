@@ -8,6 +8,52 @@
 
 ### Verified facts
 
+- 2026-12-04 PR #14 Milestone 2, owner: user with Codex assistance. Started on
+  clean `feat/routing-integration` at human-committed Milestone 1 `806f42a`.
+  This supersedes the prior awaiting-review/Milestone-2-not-started snapshot
+  below. No commits, pushes, merges, installs, credential setup or live calls.
+- Added GoogleRoutesProvider using existing sync HTTPX and the approved routing
+  interface. One fixed-host POST, coordinate waypoints only, explicit WALK/DRIVE,
+  alternatives disabled, TRAFFIC_UNAWARE only for driving, and fixed mask
+  routes.distanceMeters,routes.duration,fallbackInfo. No source labels/IDs or
+  user/trip content is sent. No matrix, retries, redirects, reverse caching,
+  proxy/certificate environment inheritance or provider persistence.
+- Internal input is revalidated before I/O. Canonical nonnegative protobuf
+  seconds with up to nine fractional digits are bounded before ROUND_CEILING
+  Decimal conversion; explicit zero is valid, absent/invalid measurements fail.
+  Empty route/protobuf objects become unavailable with null metrics, never zero.
+  At most one returned route is accepted. All normalized live results carry UTC
+  observation, attribution requirement and estimate/mode limitations. Known
+  traffic-unaware fallback is warned; traffic-aware/unknown/malformed fallback
+  fails instead of mislabeling the estimate.
+- Five-second HTTP phase limits, elapsed checks between decoded chunks/after
+  completion and 64 KiB retained decoded-body cap follow existing Places patterns.
+  Not a preemptive five-second wall-clock guarantee. Safe fixed domain errors
+  distinguish configuration, timeout, quota, unavailable and invalid response.
+  Upstream body/redirect/retry headers and raw exceptions are not exposed/logged;
+  streams/clients close through context managers. HTTP/auth/service/quota wiring
+  remains Milestone 3, not silently added here.
+- Added **78 synthetic adapter tests**, focused run **78 passed** (0.45s), using
+  HTTPX MockTransport and a frozen observation clock. Covers exact request/mask,
+  walking/driving, precise rounding/bounds, explicit zero versus missing,
+  unavailable/malformed results, reverse independence, fallback, status/network/
+  timeout failures, no retry/redirect, invalid/oversized/compressed/deep JSON,
+  elapsed stream deadline/cleanup, key redaction and invalid internal inputs
+  before transport. Existing autouse live-network denial remained active.
+- Final checks from backend/: `./.venv/bin/python -m pytest -q`
+  **783 passed, 136 skipped, 1 warning** (5.38s). PostgreSQL was not opted in;
+  existing Starlette/httpx deprecation warning remains. Ruff lint passed, format
+  check **104 files already formatted**, strict mypy `app scripts` **55 source
+  files, no issues**, editor diagnostics clean for all three changed Python
+  files and Git whitespace check passed. No database operations were run.
+- Updated DESIGN/ADR/instructions/handoff and environment-example comments for
+  the adapter's actual status and I/O/fallback limits. No real .env read/modified,
+  frontend, schema/migration, existing Places/auth, dependency or CI changes.
+  Milestone 2 awaits human review/commit; Milestone 3 has not started. Real key
+  capabilities, live route quality/latency and account-side $0 evidence remain
+  separately unverified. Production and Google persistence/LLM/PDF rights gate
+  unchanged; mocked tests do not establish live functionality or permission.
+
 - 2026-12-04 PR #14 Milestone 1, owner: user with Codex assistance. Verified
   clean main/origin-main checkout at `3d67dae` (PR #13 merge), then created
   `feat/routing-integration`. PR #13's four commits are present; live Google
