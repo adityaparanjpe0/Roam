@@ -1,12 +1,60 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-03
+> Last updated: 2026-12-04
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-04 PR #14 Milestone 1, owner: user with Codex assistance. Verified
+  clean main/origin-main checkout at `3d67dae` (PR #13 merge), then created
+  `feat/routing-integration`. PR #13's four commits are present; live Google
+  evaluation remains unverified. No fetch, commit, push, merge, dependency install,
+  key setup, billing change or live provider call was performed for this work.
+- Added provider-neutral RouteLocation/RouteQuery/RouteEstimate dataclasses and
+  RoutesProvider protocol; reused existing Places Coordinates/CoordinatesInput
+  without changing shared source files. Pydantic contracts validate strict finite
+  coordinates, opaque stable IDs and declared source, walking/driving, distinct
+  points/IDs and no unknown fields. No departure time, addresses, arbitrary URLs,
+  credentials, client provider options or matrix request is accepted.
+- Available responses require both integer measurements (explicit zero allowed);
+  unavailable requires both null. Missing values never become zero. Safety bounds
+  are 20,000,000 meters/seven days. Responses enforce mock/live provider,
+  attribution, aware UTC observation and required limitation warnings; traffic-aware
+  output is rejected. Decimal vendor conversion/round-up remains Milestone 2.
+  Updated only the planned DESIGN route-leg duration target to permit explicit
+  zero/unknown semantics; no real route-leg table or migration exists.
+- FakeRoutesProvider uses four explicit fictional directed/mode entries at two
+  synthetic locations. Reverse and walking/driving values differ deliberately;
+  dictionary lookup is O(1). Query is revalidated even for internal callers.
+  Changed/unknown ID, coordinates or source returns unavailable/null, never a
+  distance-to-duration approximation. Fake output has null observation and clear
+  SIMULATED_ROUTE provenance. These fixtures are separate from Places samples.
+- Offline-default routing settings ignore ambient keys in mock mode, reject
+  unknown modes/flags, require explicit development+approval+secret for future
+  google_demo mode and reject live environment loading under CI/GITHUB_ACTIONS.
+  Keys are excluded from repr/serialization and safe config errors. Loading
+  creates no client and reads no .env. Operator flags cannot verify Google's
+  billing tier or grant permission; standard-key fallback is not implemented.
+- Added [ADR 0018](adr/0018-routing-foundation.md) for shared PR #15/#16 contracts,
+  explicit fixtures, planned Google adapter/point-to-point service, $0 rule,
+  matrix deferral and unresolved Google persistence/optimization/LLM/PDF/production
+  rights. Updated DESIGN/instructions/handoff and placeholder-only .env.example.
+  Optional docs/ROAM_FINAL_PRODUCT_HANDOFF.md is absent; no roadmap was invented.
+- Existing Python 3.12 venv, focused routing tests **80 passed** (0.44s).
+  Final commands from backend/: `./.venv/bin/python -m pytest -q`
+  **705 passed, 136 skipped, 1 warning** (10.77s). PostgreSQL was not opted in;
+  existing Starlette/httpx deprecation warning remains. Ruff check passed,
+  format check **102 files already formatted**, strict mypy `app scripts`
+  **54 source files, no issues**, editor diagnostics clean for all seven new
+  Python files, Git whitespace check passed. Existing HTTPX live-network denial
+  remained active. No database operations or new live verification performed.
+- No API, HTTP adapter, factory/service, limiter, frontend, schema/migration,
+  dependency or CI implementation change in this milestone; no real .env read
+  or modified. Milestone 1 is local and awaits human review/commit. Milestone 2
+  has not started; no runtime routing feature or visual change is claimed.
 
 - 2026-12-03 PR #13 Milestone 4 offline/documentation work, owner: user with
   Codex assistance. Started on clean `feat/google-places-integration` at

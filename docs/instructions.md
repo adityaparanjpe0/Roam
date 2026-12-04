@@ -5,6 +5,17 @@
 
 ## 1. Working agreement
 
+PR #14 Milestone 1 adds routing contracts, safe settings and synthetic fixtures
+only, on `feat/routing-integration`. Keep ROUTING_MODE=mock and
+ROUTING_LIVE_ACCESS_APPROVED=false. No endpoint/client wiring exists yet. The
+fake is not a geographic approximation; unknown pairs return unavailable with
+null measurements. Reuse coordinate models and stable IDs in future PR #15/#16;
+see [ADR 0018](adr/0018-routing-foundation.md). Do not send Google routing data
+to an LLM, persist it or export it without resolving the documented rights gate.
+All automated tests keep live HTTP blocked; no real key or database is needed
+for routing contract tests. Live settings are rejected in CI and outside explicit
+development Demo opt-in. An approval flag does not verify the Google billing tier.
+
 PR #13 Milestones 1–3 add Places contracts/settings, offline fixtures, the Google
 adapter and authenticated `POST /api/v1/places/search`. Keep `PLACES_MODE=mock`;
 a key alone does not enable external access. Search requires the existing

@@ -27,6 +27,19 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #14 Milestone 1 (2026-12-04) adds directed routing domain/Pydantic contracts,
+offline-default settings and explicit asymmetric synthetic fixtures. No route
+endpoint, Google routing adapter, matrix, scheduling engine, persistence or
+frontend is implemented yet. Walking and traffic-unaware driving are the initial
+contract; missing/unavailable measurements remain null, never implicit zero.
+Reject identical coordinates or IDs before provider work. Reuse Places coordinate
+types without modifying those shared files during parallel PR #15 development.
+See [ADR 0018](adr/0018-routing-foundation.md) for the agreed PR #15/#16 contract,
+fixture identities, sanity limits, zero-cost settings and later milestones.
+Google is selected only for bounded development access; persistence/optimization/
+LLM/PDF rights and production provider deployment remain gated. No live call or
+billing setup is authorized by implementation approval.
+
 PR #13 Milestones 1–4 (2026-12-03) add offline Places contracts, explicit settings,
 fictional fixtures, a synchronous Google adapter and authenticated, CSRF-protected
 `POST /api/v1/places/search`. It defaults to mock results and returns no-store
@@ -404,7 +417,7 @@ A locked activity protects `trip_day_id`, place identity, title, category, start
 | `trip_id` | UUID | FK, for owner/query boundary |
 | `from_activity_id`, `to_activity_id` | UUID | FKs; unique pair per trip version/snapshot strategy |
 | `mode` | text | allowlisted: walking/transit/driving/bicycling where provider supports it |
-| `duration_seconds` | integer | > 0 |
+| `duration_seconds` | integer nullable | ≥ 0 when explicitly known; null is unknown/unavailable, never default zero |
 | `distance_meters` | integer nullable | ≥ 0 |
 | `provider` | text | source |
 | `observed_at`, `expires_at` | timestamptz | freshness and retention semantics |
