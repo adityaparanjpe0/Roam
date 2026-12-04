@@ -27,6 +27,64 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #13 Milestones 1–4 (2026-12-03) add offline Places contracts, explicit settings,
+fictional fixtures, a synchronous Google adapter and authenticated, CSRF-protected
+`POST /api/v1/places/search`. It defaults to mock results and returns no-store
+JSON; no provider content is persisted. Real search has not been live-verified.
+Milestone 4 adds the [development runbook](runbooks/place-discovery.md), backend
+README instructions and `python -m scripts.evaluate_places` developer command
+from `backend/`. The command always defaults to fake data, rejects live mode in
+CI, and requires explicit four-call/unbilled-Demo acknowledgments plus approved
+development settings for real access. Flags do not grant permission or verify
+Google billing. It reports aggregate measurements only, leaves geography,
+relevance and live billing verification pending, and stops on first failure.
+No real provider calls were authorized or executed by this implementation.
+Google Text Search (New) is selected for structured discovery,
+with mock mode as default and separately approved unbilled Demo access only.
+The human's **$0 actual external API charge requirement** supersedes the broader
+development budget target below; no spending or live calls are authorized.
+See [ADR 0017](adr/0017-google-places-discovery.md) for contracts, field mask,
+the implemented small process-local limiter and four approved milestone boundaries.
+
+The service chooses the adapter only after authentication and input validation.
+The existing auth transaction closes before discovery; the search service opens
+no database transaction. A thread-safe guard reserves five searches per user per
+fixed 60-second window, with fifty live attempts per UTC day per process. Failed
+provider calls count; validation/configuration failures and rejected reservations
+do not. Mock searches use the user guard but not the live counter. Track at most
+1024 active users; expire old windows and fail closed for new users when full.
+No network call runs under the guard's lock. Restart/multiple-worker resets mean
+this is prototype abuse protection, not durable quota or financial protection.
+
+Success includes explicit mock/live provenance and attribution metadata. Existing
+session errors are reused. Public Places errors are `PLACES_NOT_CONFIGURED` (503),
+`PLACES_RATE_LIMITED` (429), `PLACES_TIMEOUT` (504), `PLACES_UNAVAILABLE` (503),
+and `PLACES_INVALID_RESPONSE` (502); input failures use `VALIDATION_FAILED` (422).
+Local 429 errors include a conservative `details.retry_after_seconds` hint.
+Errors keep safe request IDs and no-store headers; no raw provider error is sent.
+The endpoint is discovery, not a persisted trip mutation or generation/replan;
+it accepts no owner ID, trip version or idempotency key. Repeated searches count
+again. Future generation/replan retains its separate idempotency requirements.
+
+The adapter uses one fixed-host POST, a fixed Pro mask, strict category filtering,
+optional provider-side rectangle restriction and at most ten normalized results.
+It preserves source attribution, removes duplicate IDs, warns on incomplete
+results and fails on unusable nonempty responses. HTTP phases time out at five
+seconds; an elapsed deadline is checked between decoded chunks and at completion.
+The retained decoded body is capped at 64 KiB. There are no retries, redirects,
+automatic pagination, proxy inheritance or database transactions. A blocking read
+can last until its phase timeout; this is not a preemptive five-second wall-clock
+guarantee. Bounds are supplied by the caller, not resolved/verified by Roam.
+
+**Future AI/PDF licensing gate:** the candidate-to-LLM, provider-reference cache,
+editable itinerary and PDF sections below are targets, not established permission
+to process/store/export Google content. Agent Tools has a separate grounding
+exception and narrow storage rights, not unrestricted saved-trip/PDF rights.
+Resolve the exact workflow's rights or use independently licensed data before
+implementing it. Preserve provider provenance and attribution; do not flatten
+future grounded summaries into unrestricted place DTOs. No LLM/routing/export
+work is part of PR #13.
+
 PR #12 Milestone 9 polishes existing detail fact grouping, long-text wrapping,
 back-link touch target, card keyboard outline and atomic detail error feedback.
 No API/schema/auth/dependency changes. The [Saved trips guide](SAVED_TRIPS.md)

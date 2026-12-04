@@ -5,6 +5,29 @@
 
 ## 1. Working agreement
 
+PR #13 Milestones 1–3 add Places contracts/settings, offline fixtures, the Google
+adapter and authenticated `POST /api/v1/places/search`. Keep `PLACES_MODE=mock`;
+a key alone does not enable external access. Search requires the existing
+session, CSRF cookie/header and trusted Origin or Referer, even in mock mode.
+The form is not connected to this endpoint. Search limits are fixed-window,
+process-local prototype controls: restart/multiple workers reset allowances.
+Do not configure a real key, attach billing or run live calls without separate
+human approval. All automated tests retain the existing HTTPX network denial;
+no live provider calls belong in ordinary CI. Use HTTPX MockTransport for the
+Google adapter and synthetic session persistence for database-free HTTP tests;
+do not override auth/CSRF merely to claim those protections were tested.
+See [ADR 0017](adr/0017-google-places-discovery.md) for Demo restrictions,
+limiter scope and the unresolved Google-to-LLM/persistence/PDF gate.
+
+Milestone 4 adds the [Places runbook](runbooks/place-discovery.md) and the explicit
+developer command `uv run --locked python -m scripts.evaluate_places` from
+`backend/`. This defaults to fake data regardless of ambient live settings and
+prints only aggregate measurements. Live mode is forbidden in CI and requires
+separate human approval, verified unbilled Demo status, acknowledgment flags and
+approved development settings. Never add the live command to test/CI workflows
+or rerun it automatically. The four-call experiment and billing/geography/
+relevance evidence remain pending until explicitly approved and performed.
+
 Use [Saved trips](SAVED_TRIPS.md) for the current implemented dashboard/details
 architecture, local launch and end-to-end checklist. Keep real-service evidence
 separate from intercepted browser HTTP fixtures and database-free tests. Never
@@ -213,7 +236,9 @@ Commit `.env.example` with placeholders and descriptions. Never commit `.env` or
 | `GOOGLE_OIDC_CLIENT_ID` | Google sign-in client ID | Treat as config |
 | `GOOGLE_OIDC_CLIENT_SECRET` | Google sign-in client secret | Yes |
 | `GOOGLE_OIDC_REDIRECT_URI` | Exact registered callback; local target `http://127.0.0.1:5173/auth/google/callback` | No |
-| `GOOGLE_MAPS_API_KEY` | Server-restricted Places/Routes key | Yes |
+| `PLACES_MODE` | `mock` default; `google_demo` only for approved development | No |
+| `PLACES_LIVE_ACCESS_APPROVED` | Exact `true`/`false`; default false; never set from a request | No |
+| `GOOGLE_PLACES_API_KEY` | Backend-only unbilled Demo Key for separately approved testing; replaces the earlier planned GOOGLE_MAPS_API_KEY name for Places | Yes |
 | `VITE_GOOGLE_MAPS_BROWSER_KEY` | Browser-restricted map key if JavaScript map is enabled | Exposed by design; restrict by origin/API |
 | `LLM_PROVIDER` | Adapter selection such as `fake` or approved vendor | No |
 | `LLM_MODEL` | Exact configured model identifier | No |

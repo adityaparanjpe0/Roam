@@ -1,12 +1,194 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-11-24
+> Last updated: 2026-12-03
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-03 PR #13 Milestone 4 offline/documentation work, owner: user with
+  Codex assistance. Started on clean `feat/google-places-integration` at
+  human-committed Milestone 3 `6492c7e`; this supersedes the prior awaiting-review/
+  Milestone-4-not-started snapshot below. No commit, push, merge, dependency
+  install, key setup, real provider call or billing change was performed.
+- Added [Places development runbook](runbooks/place-discovery.md): actual API,
+  data flow and schema, offline and authenticated-browser checks, existing CSRF
+  requirements, bounded errors/timeouts/limits, troubleshooting and acceptance.
+  Updated backend README and architecture/workflow/handoff/ADR. Corrected the
+  README's stale claim that Trip CRUD remains planned; actual routes already exist.
+- Added explicit `backend/scripts/evaluate_places.py` developer command outside
+  automatic pytest collection. Default always uses the fake, even with ambient
+  live settings. Live requires separate approval, three CLI switches, validated
+  development Demo settings, and no CI/GITHUB_ACTIONS environment. Switches do
+  not prove approval or verify Google billing status. Four fixed searches with
+  five requested results each; stops on first failure, no retries/fallback.
+- Reports aggregate measurements only: adapter attempt counts, per-call latency,
+  result/retained optional-field missing counts and incomplete/duplicate flags.
+  Prints no raw provider IDs/names/addresses/coordinates/credentials. Geographic
+  correctness, category relevance and actual live billing stay explicitly pending;
+  discarded/raw counts are not invented. Runbook documents same-response debugger
+  review after latency capture without extra calls or vendor dumps. Direct adapter
+  evaluation is not authentication/HTTP/PostgreSQL evidence; it uses a fresh guard,
+  not the running API process's counters. Do not rerun live without renewed approval.
+- Focused evaluator safeguards: **11 passed** (0.30s), entirely with fakes.
+  Initial lint found three formatting issues; corrected new files only.
+  Final Python 3.12 checks from backend/:
+  `./.venv/bin/python -m pytest -q` **625 passed, 136 skipped, 1 warning**
+  (6.98s). PostgreSQL tests were not opted in; existing Starlette/httpx warning.
+  Ruff lint passed, Ruff format **95 files already formatted**, strict mypy
+  `app scripts` **50 source files, no issues**, editor diagnostics clean for
+  the three added Python files, new runbook local-link check passed, and Git
+  whitespace check passed. Existing autouse HTTPX live transport denial remained.
+- Actual CLI smoke check `./.venv/bin/python -m scripts.evaluate_places` exited 0:
+  mock mode, **4 searches / 0 outbound attempts**, result counts **1/0/1/1**;
+  empty Toronto Italian case is intentional fixture behavior. These are synthetic
+  results, not real-world relevance or latency measurements. No database or
+  authenticated-browser/manual Google verification was executed for Milestone 4.
+- No runtime application, frontend, schema/migration, dependency, real `.env` or
+  CI changes in this milestone. Offline deliverables await human review/commit.
+  The separately approved four-call Demo experiment remains unexecuted; actual
+  Demo quota/account/$0 evidence and useful real-data geography/relevance are
+  not verified. Hosted CI/teammate review remain merge gates. The future
+  Google-to-LLM/persistence/PDF license gate is unchanged. Do not describe PR #13
+  as completely live-verified or production-ready from these offline checks.
+
+- 2026-12-03 PR #13 Milestone 3, owner: user with Codex assistance. Started
+  on clean `feat/google-places-integration` at human-committed Milestone 2
+  `e9dd3fd`. This supersedes the prior awaiting-review/Milestone-3-not-started
+  snapshot below. No commit, push, merge, dependency install or real provider call.
+- Registered synchronous authenticated `POST /api/v1/places/search`. Reuses
+  existing session and unsafe-method CSRF cookie/header + trusted Origin/Referer
+  dependency without auth changes. A small service loads settings and chooses
+  fake/Google; default remains mock. Invalid input/configuration does not consume
+  allowance; provider attempts reserve before I/O and failures are not refunded.
+  No owner ID is accepted. No provider payload is stored or trip mutated.
+- Added one process-initialized, thread-safe limiter: five searches per user per
+  fixed 60-second window, fifty live attempts per UTC day/process, at most 1024
+  active-user counters with expiry/fail-closed capacity behavior. No network I/O
+  under its lock, no background cleanup, Redis, extra database table or custom
+  concurrency gate. Mock uses user limits but not live allowance. Restart/multiple
+  workers reset counters; boundary bursts are possible with fixed windows. This
+  is local prototype abuse control, not production quota or financial protection.
+- Success returns typed no-store JSON. Public errors map safely to 422 input,
+  429 quota, 502 invalid upstream, 503 unavailable/configuration and 504 timeout;
+  existing 401/403/auth-database 503 behavior remains. Local quota errors include
+  a conservative retry_after_seconds detail. Shared UUID request-ID/error handling
+  is reused; allowlisted validation fields now include category/keyword/bounds.
+  No upstream error body, credential, user email or destination is logged by the
+  added code. OpenAPI contract tests cover the new endpoint; no checked-in client
+  generator/snapshot exists, and no Places frontend consumer is introduced.
+- New tests cover actual route/session-cookie parsing and CSRF security code
+  with fake session persistence; service/default adapter selection; safe errors
+  and validation without input echo; invalid/config/auth failures before provider
+  work; user/global quotas, UTC rollover, expired-state reclamation, bounded
+  capacity, concurrent admission and failed-attempt accounting. A fake SQLAlchemy
+  session context exercises the actual authentication service and proves its
+  transaction/session exit before the actual Google adapter's MockTransport call.
+  This is boundary evidence with synthetic persistence, not a PostgreSQL claim.
+- Initial focused run: **43 passed, 1 failed** because pytest captured WARNING
+  while existing 429 handling correctly logs INFO. Fixed the test capture level,
+  not production logging. Corrected new-file import/format findings and injected
+  clocks/dates for quota tests. Final backend commands:
+  `./.venv/bin/python -m pytest -q` **614 passed, 136 skipped, 1 warning**
+  (5.73s), including **44 new tests**. Database tests were not opted in; existing
+  Starlette/httpx deprecation warning remains. Ruff lint passed, Ruff format
+  **92 files already formatted**, mypy **48 source files, no issues**, editor
+  diagnostics clean for all eight changed Python files, Git whitespace passed.
+  Existing live HTTP denial stayed active; no live provider calls or DB operations.
+- Updated DESIGN/ADR/instructions/handoff and environment-example comments for
+  the implemented endpoint and guard. No real `.env`, frontend, migration,
+  authentication implementation, dependency or CI changes. Milestone 3 awaits
+  human review/commit. Milestone 4 runbook/final verification and separately
+  approved real-data evaluation have not started; real Demo/account/$0 evidence
+  and the AI/persistence/PDF licensing gate remain outstanding.
+
+- 2026-12-03 PR #13 Milestone 2, owner: user with Codex assistance. Started
+  on clean `feat/google-places-integration` at human-committed Milestone 1
+  `5e13003`. This supersedes the prior awaiting-review/Milestone-2-not-started
+  snapshot below. No commits, pushes, merges, dependency installs or live calls.
+- Added `GooglePlacesProvider` using the existing synchronous HTTPX dependency:
+  one fixed Google Text Search POST, approved Pro mask, strict category filtering,
+  optional rectangle restriction, explicit page size and no pagination/retries/
+  redirects/proxy inheritance. Input is revalidated before I/O. Five-second
+  phase timeouts plus deadline checks between decoded chunks/at completion;
+  retained decoded body capped at 64 KiB, provider list capped at twenty and
+  normalized results capped at the request limit (maximum ten). A read can last
+  until its phase timeout; not a preemptive five-second wall-clock guarantee.
+- Normalization maps Google's providerUri to the safe internal attribution URI,
+  preserves unknown optional data, rejects unusable coordinates/names/IDs/
+  attribution and known category mismatches, deduplicates stable provider IDs,
+  and emits incomplete/duplicate/geography warnings. Nonempty all-unusable
+  responses fail; genuine empty protobuf responses remain empty. No coordinates
+  are inferred, destination resolved, opening hours/cost invented or content
+  persisted. Bounds are caller-supplied provider restrictions, not a claim that
+  Roam verified destination geography.
+- Added fixed provider-neutral error codes/messages for configuration, quota,
+  timeout, unavailable and malformed-response failures. No upstream body,
+  secret, private destination or raw network exception is exposed/logged by the
+  adapter. Constructor requires approved development demo settings; settings
+  still cannot independently verify Google's billing tier. No route, factory,
+  automatic application wiring or limiter is implemented yet.
+- New synthetic transport tests cover exact request/mask, attribution, missing
+  data, invalid/mixed candidates, duplicates/result bounds, empty/invalid JSON,
+  invalid envelopes, credential/HTTP errors, no redirect/retry, network failures,
+  retained decompressed-body limits, elapsed stream deadline/cleanup and invalid
+  internal inputs before I/O. Initial focused adapter run **55 passed** (0.56s);
+  then added a known-category-mismatch case. Corrected new-test Ruff import/
+  formatting findings. Final full backend run includes **56 new adapter cases**:
+  `./.venv/bin/python -m pytest -q` **570 passed, 136 skipped, 1 warning**
+  (5.16s). PostgreSQL tests were not opted in; existing Starlette/httpx warning.
+  Ruff check passed, Ruff format **86 files already formatted**, mypy **45 source
+  files with no issues**, editor diagnostics clean for all three changed Python
+  files, and Git whitespace check passed. Existing live HTTP denial stayed active.
+- Updated DESIGN/ADR/instructions/handoff and placeholder comments to distinguish
+  implemented adapter from pending endpoint/live verification. Corrected the
+  older planned GOOGLE_MAPS_API_KEY documentation to the actual
+  GOOGLE_PLACES_API_KEY/PLACES settings; no real `.env` was read or changed.
+  No database/frontend/auth/CI changes. Milestone 2 awaits human review/commit;
+  Milestone 3 has not started. Demo real-data/account/$0 evidence remains pending
+  the separately approved evaluation; AI/persistence/PDF licensing gate unchanged.
+
+- 2026-12-03 PR #13 Milestone 1, owner: user with Codex assistance. Verified
+  clean `main` at `941433d` (PR #12 merge), then created
+  `feat/google-places-integration`. This supersedes older current-branch/stale-main
+  snapshots below; historical test results remain historical. No commit, push,
+  merge, pull request or package installation was performed.
+- Added provider-neutral immutable Places values and a small synchronous provider
+  protocol, Pydantic request/response contracts, explicit environment settings,
+  and one fictional offline sample/category. Fake IDs use `mock:`; responses
+  explicitly mark simulation, preserve unknown addresses, and do not claim real
+  destination matching. Runtime validation bounds text/results/coordinates,
+  rejects extra fields and controls, checks rectangle extent and provenance,
+  and allows only credential-free HTTPS attribution links.
+- Offline is default; ambient keys cannot activate live mode. Future demo mode
+  requires development, explicit opt-in and a secret key; production/test demo
+  use and unknown modes fail closed. Settings serialization omits the key.
+  Configuration cannot detect a Google project upgraded outside Roam. Added
+  placeholders only to `.env.example`; did not read or modify the real `.env`.
+- [ADR 0017](adr/0017-google-places-discovery.md) records the approved Google
+  choice, mandatory $0 charge target, Demo-only approved future testing,
+  planned Pro mask and simplified future in-process limiter. Agent Tools is a
+  separate future grounded-response contract. Ordinary Places-to-LLM, persistent
+  Google-derived activity data and PDF export remain gated on clarified rights
+  or independently licensed data; no implied license from normalizing content.
+- Python 3.12 existing venv: focused
+  `./.venv/bin/python -m pytest tests/test_places_config.py tests/test_places_schemas.py tests/test_fake_places.py -q`
+  **80 passed** (0.60s). Initial Ruff found three new-file formatting/import
+  issues; corrected those files only. Final full checks from `backend/`:
+  `./.venv/bin/python -m pytest -q` **514 passed, 136 skipped, 1 warning**
+  (6.03s); skips are explicitly opted-in PostgreSQL tests, not executed here.
+  Existing Starlette/httpx deprecation warning remains. Ruff check passed,
+  Ruff format check **84 files already formatted**, mypy **44 source files,
+  no issues**, and editor diagnostics reported no errors in the seven new
+  Python files. Git whitespace check passed.
+- Initial sandbox execution hid Git's developer tools and blocked the venv
+  executable; approved elevated execution of the existing tools succeeded.
+  Existing autouse HTTPX transport denial remained active. No real provider
+  request, billing change, database test, schema change, frontend change or live
+  functionality claim. No Google client or search route is implemented yet.
+  Milestone 1 awaits human review/commit; Milestone 2 has not started.
 
 - 2026-11-24 PR #12 Milestone 10 final review/preparation, owner: user with Codex
   assistance. Product head `58ca1b9` includes the human-committed Milestone 9;

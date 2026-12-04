@@ -74,6 +74,9 @@ async def validation_error_response(
         "trip_id",
         "base_version",
         "If-Match",
+        "category",
+        "keyword",
+        "bounds",
     }
     messages = {
         "missing": "This field is required.",
