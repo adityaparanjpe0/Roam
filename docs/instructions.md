@@ -5,10 +5,11 @@
 
 ## 1. Working agreement
 
-PR #14 Milestones 1–2 add routing contracts, safe settings, synthetic fixtures
-and a Google adapter tested with HTTPX MockTransport on `feat/routing-integration`.
+PR #14 Milestones 1–3 add routing contracts, safe settings, synthetic fixtures,
+Google adapter and authenticated `POST /api/v1/routes/estimate` on
+`feat/routing-integration`.
 Keep ROUTING_MODE=mock and
-ROUTING_LIVE_ACCESS_APPROVED=false. No endpoint/client wiring exists yet. The
+ROUTING_LIVE_ACCESS_APPROVED=false. No frontend client wiring exists. The
 fake is not a geographic approximation; unknown pairs return unavailable with
 null measurements. Reuse coordinate models and stable IDs in future PR #15/#16;
 see [ADR 0018](adr/0018-routing-foundation.md). Do not send Google routing data
@@ -16,7 +17,12 @@ to an LLM, persist it or export it without resolving the documented rights gate.
 All automated tests keep live HTTP blocked; no real key or database is needed
 for routing contract tests. Live settings are rejected in CI and outside explicit
 development Demo opt-in. An approval flag does not verify the Google billing tier.
-The adapter is not wired into FastAPI yet. Tests use a synthetic key and injected
+Routing reuses existing session/CSRF checks and the limiter class with separate
+process-local state from Places. One pair is one unit; failures count, no matrix
+fan-out. POST requires the CSRF cookie/header and trusted Origin/Referer even for
+mock results. Do not weaken those checks for Swagger/manual testing. Future
+orchestration should call the internal service without loopback HTTP.
+Tests use a synthetic key and injected
 transport; never substitute a real provider call to prove rounding/error behavior.
 No-route responses are not transport failures; malformed/missing measurements are
 not zero. Real provider access and billing remain separately unverified.

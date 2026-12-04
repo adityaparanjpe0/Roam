@@ -8,6 +8,55 @@
 
 ### Verified facts
 
+- 2026-12-04 PR #14 Milestone 3, owner: user with Codex assistance. Started on
+  clean `feat/routing-integration` at human-committed Milestone 2 `eb3db2d`.
+  Supersedes the prior awaiting-review/Milestone-3-not-started snapshot below.
+  No commit, push, merge, install, key setup, billing change or live provider call.
+- Registered synchronous authenticated POST /api/v1/routes/estimate and internal
+  estimate_route service. Reuses existing session and unsafe-method CSRF cookie/
+  header plus trusted Origin/Referer checks, without auth changes. Validated
+  requests choose mock/Google from server settings; default stays mock. No client
+  owner, trip lookup, provider URL/options, routing batch or credentials accepted.
+  No provider data is stored and no database transaction is opened by the service.
+- Reused PlacesRequestLimiter unchanged with a separate routing singleton: five
+  estimates/user/fixed 60 seconds, fifty live attempts/UTC day/process, existing
+  expiry/bounded-state/atomic behavior. One pair equals one provider request/unit.
+  Failed attempts count, rejected reservations make no provider call, input/config
+  failures do not reserve, and mock uses user limits but not live allowance.
+  Routing does not consume Places counters. No lock spans provider I/O. Process
+  restart/multiple-worker limits remain local abuse protection, not a dollar cap.
+- Success includes no-store normalized JSON; unavailable has null measurements
+  and remains 200. Existing auth/CSRF/session-storage errors preserved. Safe route
+  errors map to 429 quota, 502 malformed response, 503 configuration/unavailable
+  and 504 timeout. Validation uses shared 422 envelope; field allowlist gains
+  origin/destination/travel_mode without echoing values. Local 429 has conservative
+  retry_after_seconds. Public errors use ROUTES_* codes, fixed messages and UUID
+  request correlation. No raw provider payload, locations, credentials or private
+  user data is logged by the added code. No version/idempotency key is required
+  for this transient lookup; generation/replan rules remain unchanged.
+- Added **39 service/API tests**, focused **39 passed, 1 existing warning**
+  (1.90s): real HTTP/session/CSRF wiring with synthetic persistence, quota by
+  verified user rather than locations, per-user/global limits, failed-attempt
+  accounting, invalid/config/auth rejection before provider work, safe correlated
+  errors, unavailable/null behavior, independent limiter state and actual OpenAPI.
+  A boundary test exercises actual authentication service with fake SQLAlchemy
+  contexts and actual Google adapter/MockTransport, proving transaction/session
+  closure before HTTP and 840.1s → 841s normalization. This is fake-persistence
+  evidence, not a real PostgreSQL or Google execution.
+- Final backend commands: `./.venv/bin/python -m pytest -q`
+  **822 passed, 136 skipped, 1 warning** (6.54s). PostgreSQL not opted in;
+  existing Starlette/httpx deprecation warning remains. Ruff check passed, Ruff
+  format **108 files already formatted**, strict mypy `app scripts` **57 source
+  files, no issues**, editor diagnostics clean for all six changed Python files,
+  Git whitespace check passed. Existing live-HTTP denial remained active.
+- Updated DESIGN/ADR/instructions/handoff and environment-example comments for
+  the implemented endpoint and internal service. No real .env read/changed,
+  frontend, schema/migration, auth implementation, shared limiter, dependencies
+  or CI changes. No checked-in client generator/snapshot exists; OpenAPI is tested
+  without frontend scaffolding. Milestone 3 awaits human review/commit. Milestone
+  4 runbook/evaluation has not started; live account/route quality/$0 evidence and
+  Google persistence/optimization/LLM/PDF/production rights remain unverified.
+
 - 2026-12-04 PR #14 Milestone 2, owner: user with Codex assistance. Started on
   clean `feat/routing-integration` at human-committed Milestone 1 `806f42a`.
   This supersedes the prior awaiting-review/Milestone-2-not-started snapshot

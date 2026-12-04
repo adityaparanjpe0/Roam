@@ -4,10 +4,11 @@ Current update (2026-12-04): PR #13 is merged on main at `3d67dae` with all four
 milestone commits. Its real Google evaluation is still unverified; merging is not
 live-provider evidence. PR #14 proceeds on `feat/routing-integration`. Milestone
 1 adds directed route contracts, offline configuration and fictional asymmetric
-fixtures. Milestone 2 adds a fixed-mask bounded Google adapter and mocked tests
-for mode/rounding/no-route/fallback/failure handling; no application wiring or
-endpoint exists yet. Remaining: authenticated service/API with bounded usage,
-then runbook/final verification and separately approved live
+fixtures. Milestone 2 adds a fixed-mask bounded Google adapter and mocked tests.
+Milestone 3 adds the internal service and authenticated/CSRF-protected
+`POST /api/v1/routes/estimate`, with a routing-specific instance of the existing
+limiter and safe error mapping. Default is mock; no provider persistence or UI.
+Remaining: Milestone 4 runbook/final verification and separately approved live
 evaluation. No matrix, LLM, scheduling, database or frontend work is included.
 See [ADR 0018](adr/0018-routing-foundation.md) for shared PR #15/#16 contracts and
 the unresolved Google persistence/optimization/LLM/PDF/production gates. Older

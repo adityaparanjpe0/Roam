@@ -1,7 +1,7 @@
 # ADR 0018: Offline-first directed routing foundation
 
 - Date: 2026-12-04
-- Status: human-approved plan; Milestone 1 human-committed, Milestone 2 local review
+- Status: Milestones 1–2 human-committed; Milestone 3 local review
 - Owner: user with Codex assistance
 - Base: main `3d67dae`, PR #13 merge; branch `feat/routing-integration`
 
@@ -10,8 +10,9 @@
 Define one directed, provider-neutral route estimate and a deterministic fake
 before integrating Google Compute Routes. Milestone 1 implements contracts,
 configuration and fake fixtures. Milestone 2 now adds the Google routing adapter,
-verified only with synthetic HTTP. No service, REST route, scheduling, matrix,
-database table, frontend or live evaluation exists.
+verified only with synthetic HTTP. Milestone 3 now wires an authenticated service
+and REST route. No scheduling, matrix, database table, frontend or live evaluation
+exists.
 Existing Places behavior is unchanged. No dependency is added.
 
 ## Milestone 2 implementation (2026-12-04)
@@ -53,8 +54,62 @@ response; other network failures to unavailable; timeouts remain distinct.
 Provider-neutral fixed errors cover configuration, quota, timeout, unavailable
 and invalid response. No HTTP status dependency enters the domain. HTTP mapping,
 authentication, service selection and usage reservation belong to Milestone 3.
-The Google adapter is not registered with the running application yet, so no
-runtime route or visual feature is claimed. No live evaluation was authorized.
+Milestone 2 did not register an endpoint; Milestone 3 adds that wiring below.
+No live evaluation was authorized.
+
+## Milestone 3 implementation (2026-12-04)
+
+Milestone 2 was human-committed as `eb3db2d`. A synchronous internal routing
+service now selects the configured provider after auth/input validation, reserves
+allowance and calls estimate exactly once. It opens no database transaction.
+POST /api/v1/routes/estimate reuses get_current_user and therefore the existing
+session, CSRF cookie/header and trusted Origin/Referer validation. No auth rewrite,
+CORS change or new endpoint ownership mechanism. Quotas use the verified user
+UUID, never request location IDs or a client-supplied owner. Coordinates are
+caller-provided; no private trip/resource lookup is performed by this endpoint.
+
+Reuse PlacesRequestLimiter unchanged with a separate, import-initialized routing
+instance. Five estimates/user/fixed 60-second window; fifty live attempts per
+UTC day/process. The user guard applies in mock mode but mock does not consume
+live allowance. Configuration/input failures reserve nothing. Reserve before I/O;
+failed calls count, quota rejection causes no outbound call. The existing atomic
+lock, expiry and bounded active-user behavior remain. No lock or auth transaction
+spans provider I/O. One point-to-point request is one provider usage unit; future
+matrices would require explicit weighted-unit admission, not this counter.
+Separate instances avoid consuming Places' allowance. Restarts/multiple workers
+reset process counters: no durable quota or financial-cap claim.
+
+Success, including unavailable/null, is 200 with no-store JSON. Shared errors
+retain UUID request correlation and no-store headers:
+
+| Status | Code | Condition |
+| --- | --- | --- |
+| 401/403 | Existing auth/CSRF codes | Invalid session or request verification |
+| 422 | VALIDATION_FAILED | Invalid pair/coordinates/mode or forbidden fields |
+| 429 | ROUTES_RATE_LIMITED | Local or provider allowance exhausted |
+| 502 | ROUTES_INVALID_RESPONSE | Malformed/incomplete provider response |
+| 503 | ROUTES_NOT_CONFIGURED | Settings/credentials unavailable or invalid |
+| 503 | ROUTES_UNAVAILABLE | Network/upstream failure |
+| 504 | ROUTES_TIMEOUT | Provider timeout/deadline |
+
+Existing auth storage failures remain DATABASE_UNAVAILABLE. Local 429 errors
+include a conservative retry_after_seconds detail; provider Retry-After/body is
+not exposed. Log only safe codes/status/request IDs, not locations or secrets.
+The shared validation field allowlist gains origin/destination/travel_mode;
+nested/unknown field names and rejected input values are not reflected.
+
+Discovery of one transient route is not generation/replan or a saved mutation.
+It accepts no owner ID, base_version or idempotency key; repeated admitted
+estimates count again. Future generation/replan keeps its separate mandatory
+idempotency/version rules. No checked-in OpenAPI snapshot/client generator
+exists; tests inspect actual generated-in-memory OpenAPI. No frontend scaffolding.
+Future orchestration calls the internal service directly, without self-HTTP.
+
+Tests use fake session persistence with real CSRF logic. A separate boundary test
+uses the actual authentication service, fake SQLAlchemy context and the actual
+Google adapter with MockTransport to prove transaction/session exit precedes HTTP.
+This is synthetic persistence evidence, not a PostgreSQL run or real Google test.
+Milestone 4 runbook/evaluation remains pending.
 
 Reuse the existing domain Coordinates and Pydantic CoordinatesInput without
 moving/refactoring those shared files while PR #15 develops in parallel. Domain
@@ -179,7 +234,7 @@ EEA-specific terms if applicable. See ADR 0017's existing related gate.
 
 2. Implemented locally: fixed-host Google adapter with a minimal field mask,
    finite timeout/response limits, conservative conversion and mocked tests.
-3. Internal service and authenticated POST /api/v1/routes/estimate, existing CSRF,
+3. Implemented locally: internal service and authenticated POST /api/v1/routes/estimate, existing CSRF,
    safe errors, no transaction around I/O and reuse of the existing limiter
    implementation with a routing-specific process instance. One call = one unit.
 4. Developer runbook, final quality checks and a separately approved, at-most-five

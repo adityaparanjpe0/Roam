@@ -27,10 +27,11 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
-PR #14 Milestones 1–2 (2026-12-04) add directed routing domain/Pydantic contracts,
+PR #14 Milestones 1–3 (2026-12-04) add directed routing domain/Pydantic contracts,
 offline-default settings, asymmetric synthetic fixtures and a Google Compute
-Routes adapter tested exclusively with mocked HTTP. No endpoint, application
-wiring, matrix, scheduling engine, persistence or frontend is implemented yet.
+Routes adapter and authenticated `POST /api/v1/routes/estimate` tested with
+synthetic persistence and mocked HTTP. No matrix, scheduling engine, provider
+persistence or frontend is implemented. Real routing remains unverified.
 Real routing is not live-verified. Walking and traffic-unaware driving are the initial
 contract; missing/unavailable measurements remain null, never implicit zero.
 Reject identical coordinates or IDs before provider work. Reuse Places coordinate
@@ -40,6 +41,32 @@ fixture identities, sanity limits, zero-cost settings and later milestones.
 Google is selected only for bounded development access; persistence/optimization/
 LLM/PDF rights and production provider deployment remain gated. No live call or
 billing setup is authorized by implementation approval.
+
+The synchronous routing service is called after existing session/unsafe-method
+CSRF verification. It loads settings, selects the fake/Google adapter, reserves
+allowance and estimates one directed pair. The auth transaction closes first;
+the service opens none. Reuse the Places limiter class with a separate routing
+instance: five estimates per authenticated user/fixed 60 seconds and fifty live
+attempts/UTC day/process, counting failures. Mock calls use the user guard but
+not live allowance. Invalid input/configuration consumes no reservation; local
+quota rejection makes no provider call. One pair equals one provider usage unit;
+this is not a matrix/weighted quota implementation. No lock spans provider I/O.
+Process-local restart/multiple-worker limits remain prototype controls, not
+financial caps. No owner ID, addresses, client credentials or vendor options.
+
+Routing returns 200 for available or explicitly unavailable (null measurements)
+with no-store JSON. Existing auth/CSRF errors remain. The shared safe envelope
+maps routing config/credential errors to 503 ROUTES_NOT_CONFIGURED, provider/local
+quota to 429 ROUTES_RATE_LIMITED, malformed response to 502 ROUTES_INVALID_RESPONSE,
+network/upstream failures to 503 ROUTES_UNAVAILABLE and timeout to 504
+ROUTES_TIMEOUT. Validation uses 422 VALIDATION_FAILED; local quota includes a
+conservative retry_after_seconds detail. No raw provider payload/error is logged
+or returned. This is a transient estimate, not a trip mutation: no trip version
+or idempotency key is accepted; repeated admitted requests consume allowance.
+Future PR #15/#16 should call the service directly with validated requests, never
+make HTTP requests to Roam itself. Existing generation/replan idempotency rules
+are unchanged. No OpenAPI client generator/snapshot exists; route contracts are
+verified against actual FastAPI OpenAPI without adding frontend scaffolding.
 
 The routing adapter makes one POST to a fixed Google host with only coordinates,
 explicit mode, alternatives disabled and TRAFFIC_UNAWARE for driving. Its fixed
