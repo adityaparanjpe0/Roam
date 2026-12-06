@@ -7,6 +7,27 @@ settings and a migrated local database. See [AUTH](../docs/AUTH.md) for actual
 contracts, private local environment setup, startup and troubleshooting, and the
 [manual checklist](../docs/auth-manual-checklist.md) for live verification.
 
+## Routing estimates — PR #14
+
+Authenticated `POST /api/v1/routes/estimate` returns one directed walking or
+traffic-unaware driving estimate. It reuses session/CSRF protection and the
+existing limiter implementation with separate routing state. Default mock mode
+uses explicit fictional fixtures; unavailable means null measurements, never an
+invented zero. No routes UI, scheduling, matrix or provider persistence is added.
+
+See the [routing runbook](../docs/runbooks/routing.md) for exact payloads,
+same-origin manual checks, errors, limits and the offline-default command:
+
+```sh
+uv run --locked python -m scripts.evaluate_routes
+```
+
+Run from `backend/`. No database, session, credential or live API is needed by
+that CLI. The optional live five-request experiment requires separate approval
+and verified unbilled Demo settings; flags cannot establish billing status.
+Real Google routing, account charges and future persistence/LLM/PDF rights remain
+unverified. Ordinary tests/CI must make zero live provider calls.
+
 ## Places discovery — PR #13
 
 Authenticated `POST /api/v1/places/search` discovers normalized place candidates.

@@ -27,6 +27,70 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #14 Milestones 1–4 (2026-12-04) add directed routing domain/Pydantic contracts,
+offline-default settings, asymmetric synthetic fixtures and a Google Compute
+Routes adapter and authenticated `POST /api/v1/routes/estimate` tested with
+synthetic persistence and mocked HTTP. No matrix, scheduling engine, provider
+persistence or frontend is implemented. Real routing remains unverified.
+Walking and traffic-unaware driving are the initial
+contract; missing/unavailable measurements remain null, never implicit zero.
+Reject identical coordinates or IDs before provider work. Reuse Places coordinate
+types without modifying those shared files during parallel PR #15 development.
+See [ADR 0018](adr/0018-routing-foundation.md) for the agreed PR #15/#16 contract,
+fixture identities, sanity limits, zero-cost settings and later milestones.
+Google is selected only for bounded development access; persistence/optimization/
+LLM/PDF rights and production provider deployment remain gated. No live call or
+billing setup is authorized by implementation approval.
+
+Milestone 4 (completed offline on 2026-12-06) adds the
+[routing runbook](runbooks/routing.md), backend README and
+`python -m scripts.evaluate_routes` developer command from backend/. It defaults
+to five synthetic queries regardless of ambient live configuration, rejects live
+mode in CI and requires separate approval plus five-call/unbilled acknowledgments
+and validated Demo settings for external access. It reports aggregate metadata,
+request-unit upper bounds and availability, not verified charges or raw Google
+measurements. In-memory review and account verification remain pending. No live
+experiment, billing activation or end-user routes UI is included.
+
+The synchronous routing service is called after existing session/unsafe-method
+CSRF verification. It loads settings, selects the fake/Google adapter, reserves
+allowance and estimates one directed pair. The auth transaction closes first;
+the service opens none. Reuse the Places limiter class with a separate routing
+instance: five estimates per authenticated user/fixed 60 seconds and fifty live
+attempts/UTC day/process, counting failures. Mock calls use the user guard but
+not live allowance. Invalid input/configuration consumes no reservation; local
+quota rejection makes no provider call. One pair equals one provider usage unit;
+this is not a matrix/weighted quota implementation. No lock spans provider I/O.
+Process-local restart/multiple-worker limits remain prototype controls, not
+financial caps. No owner ID, addresses, client credentials or vendor options.
+
+Routing returns 200 for available or explicitly unavailable (null measurements)
+with no-store JSON. Existing auth/CSRF errors remain. The shared safe envelope
+maps routing config/credential errors to 503 ROUTES_NOT_CONFIGURED, provider/local
+quota to 429 ROUTES_RATE_LIMITED, malformed response to 502 ROUTES_INVALID_RESPONSE,
+network/upstream failures to 503 ROUTES_UNAVAILABLE and timeout to 504
+ROUTES_TIMEOUT. Validation uses 422 VALIDATION_FAILED; local quota includes a
+conservative retry_after_seconds detail. No raw provider payload/error is logged
+or returned. This is a transient estimate, not a trip mutation: no trip version
+or idempotency key is accepted; repeated admitted requests consume allowance.
+Future PR #15/#16 should call the service directly with validated requests, never
+make HTTP requests to Roam itself. Existing generation/replan idempotency rules
+are unchanged. No OpenAPI client generator/snapshot exists; route contracts are
+verified against actual FastAPI OpenAPI without adding frontend scaffolding.
+
+The routing adapter makes one POST to a fixed Google host with only coordinates,
+explicit mode, alternatives disabled and TRAFFIC_UNAWARE for driving. Its fixed
+mask is routes.distanceMeters,routes.duration,fallbackInfo. Decimal seconds are
+bounded then rounded upward with Decimal; absent measurements are never inferred
+as zero. Empty protobuf routes produce unavailable/null, malformed responses fail.
+Fallback metadata must explicitly confirm traffic-unaware calculation and a known
+reason; accepted fallback adds a warning, while traffic-aware/unknown fallback
+fails instead of contradicting the normalized contract. No retries, redirects,
+matrix or reverse lookup. Five-second phase timeouts and elapsed checks between
+decoded chunks/at completion bound I/O; the retained decoded body is capped at
+64 KiB. An in-progress read can last until its phase timeout, so this is not a
+preemptive five-second total wall-clock guarantee. No auth or Places refactor.
+
 PR #13 Milestones 1–4 (2026-12-03) add offline Places contracts, explicit settings,
 fictional fixtures, a synchronous Google adapter and authenticated, CSRF-protected
 `POST /api/v1/places/search`. It defaults to mock results and returns no-store
@@ -404,7 +468,7 @@ A locked activity protects `trip_day_id`, place identity, title, category, start
 | `trip_id` | UUID | FK, for owner/query boundary |
 | `from_activity_id`, `to_activity_id` | UUID | FKs; unique pair per trip version/snapshot strategy |
 | `mode` | text | allowlisted: walking/transit/driving/bicycling where provider supports it |
-| `duration_seconds` | integer | > 0 |
+| `duration_seconds` | integer nullable | ≥ 0 when explicitly known; null is unknown/unavailable, never default zero |
 | `distance_meters` | integer nullable | ≥ 0 |
 | `provider` | text | source |
 | `observed_at`, `expires_at` | timestamptz | freshness and retention semantics |

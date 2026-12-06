@@ -1,12 +1,203 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-03
+> Last updated: 2026-12-06
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-06 PR #14 Milestone 4 offline/documentation work, owner: user with
+  Codex assistance. Resumed the existing uncommitted evaluator/runbook work from
+  2026-12-04 on `feat/routing-integration`; no intervening commits or unrelated
+  changes were found. Milestone 3 is human-committed as `0cfecd0`, superseding
+  its older awaiting-review/Milestone-4-not-started snapshot below. No commit,
+  push, merge, install, credential setup, live provider call or billing change.
+- Added [routing runbook](runbooks/routing.md) and backend README instructions:
+  actual payloads, synthetic fixture values, same-origin session/CSRF manual
+  check, schema/units, error recovery, independent quota limitations, offline
+  commands and gated five-call evaluation. Updated DESIGN/ADR/instructions/
+  handoff and corrected stale/duplicate status prose. No runtime API, frontend,
+  database/migration, shared limiter, dependency, real .env or CI changes.
+- Added explicit backend/scripts/evaluate_routes.py outside automated collection.
+  Default ignores ambient live configuration and uses the fake; live mode is
+  refused under CI/GITHUB_ACTIONS and requires separate approval, five-call and
+  unbilled-Demo acknowledgment switches plus validated development settings.
+  Acknowledgments cannot verify Google billing or grant permission. At most five
+  pair calls, no matrix/retries/fallback, stops on provider error. Direct provider
+  evaluation uses a fresh guard, not the running API's counters or authentication.
+- Offline cases cover four directed/mode fixtures and one unavailable pair.
+  Proposed live cases use developer-selected approximate public coordinates for
+  nearby walking/driving, reverse driving, longer driving and disconnected driving.
+  They are not verified POI lookups. Reports contain aggregate availability/rate,
+  mode, adapter time, fallback flags and request-unit upper bounds, not raw route
+  measurements/coordinates/IDs/secrets. Human in-memory review and actual usage/
+  charge verification remain pending. Unavailable is a valid completed query;
+  all_queries_completed does not prove every route is available or useful.
+- Evaluator safeguard tests: **13 passed** (0.32s) on 2026-12-04, entirely with
+  fakes. Fresh final 2026-12-06 checks from backend/:
+  `./.venv/bin/python -m pytest -q` **835 passed, 136 skipped, 1 warning**
+  (7.83s). PostgreSQL not opted in; existing Starlette/httpx deprecation warning.
+  Ruff check passed, Ruff format **110 files already formatted**, strict mypy
+  `app scripts` **58 source files, no issues**, editor diagnostics clean for
+  the two added Python files, runbook local links and Git whitespace passed.
+  Existing autouse HTTPX live-network denial remained active. No DB operations.
+- Actual fresh offline CLI smoke check
+  `./.venv/bin/python -m scripts.evaluate_routes` exited 0: mock mode,
+  **5 attempts / 0 outbound attempts / 0 external request-unit upper bound**,
+  **4 available / 1 unavailable**. Its 0.8 retrieval rate and local timings are
+  synthetic fixture behavior, not Google quality or performance measurements.
+- Milestone 4 offline deliverables await human review/commit. No live experiment
+  was executed: account/Demo access, real mode/distance/duration/latency behavior,
+  provider-side quota units and actual $0 billing evidence remain unverified.
+  The human's separate approval requirement is still active. PostgreSQL/hosted CI/
+  teammate review require their own evidence. Google persistence/optimization/
+  LLM/PDF and production deployment rights remain gated; do not infer those rights
+  or complete live verification from these passing offline checks.
+
+- 2026-12-04 PR #14 Milestone 3, owner: user with Codex assistance. Started on
+  clean `feat/routing-integration` at human-committed Milestone 2 `eb3db2d`.
+  Supersedes the prior awaiting-review/Milestone-3-not-started snapshot below.
+  No commit, push, merge, install, key setup, billing change or live provider call.
+- Registered synchronous authenticated POST /api/v1/routes/estimate and internal
+  estimate_route service. Reuses existing session and unsafe-method CSRF cookie/
+  header plus trusted Origin/Referer checks, without auth changes. Validated
+  requests choose mock/Google from server settings; default stays mock. No client
+  owner, trip lookup, provider URL/options, routing batch or credentials accepted.
+  No provider data is stored and no database transaction is opened by the service.
+- Reused PlacesRequestLimiter unchanged with a separate routing singleton: five
+  estimates/user/fixed 60 seconds, fifty live attempts/UTC day/process, existing
+  expiry/bounded-state/atomic behavior. One pair equals one provider request/unit.
+  Failed attempts count, rejected reservations make no provider call, input/config
+  failures do not reserve, and mock uses user limits but not live allowance.
+  Routing does not consume Places counters. No lock spans provider I/O. Process
+  restart/multiple-worker limits remain local abuse protection, not a dollar cap.
+- Success includes no-store normalized JSON; unavailable has null measurements
+  and remains 200. Existing auth/CSRF/session-storage errors preserved. Safe route
+  errors map to 429 quota, 502 malformed response, 503 configuration/unavailable
+  and 504 timeout. Validation uses shared 422 envelope; field allowlist gains
+  origin/destination/travel_mode without echoing values. Local 429 has conservative
+  retry_after_seconds. Public errors use ROUTES_* codes, fixed messages and UUID
+  request correlation. No raw provider payload, locations, credentials or private
+  user data is logged by the added code. No version/idempotency key is required
+  for this transient lookup; generation/replan rules remain unchanged.
+- Added **39 service/API tests**, focused **39 passed, 1 existing warning**
+  (1.90s): real HTTP/session/CSRF wiring with synthetic persistence, quota by
+  verified user rather than locations, per-user/global limits, failed-attempt
+  accounting, invalid/config/auth rejection before provider work, safe correlated
+  errors, unavailable/null behavior, independent limiter state and actual OpenAPI.
+  A boundary test exercises actual authentication service with fake SQLAlchemy
+  contexts and actual Google adapter/MockTransport, proving transaction/session
+  closure before HTTP and 840.1s → 841s normalization. This is fake-persistence
+  evidence, not a real PostgreSQL or Google execution.
+- Final backend commands: `./.venv/bin/python -m pytest -q`
+  **822 passed, 136 skipped, 1 warning** (6.54s). PostgreSQL not opted in;
+  existing Starlette/httpx deprecation warning remains. Ruff check passed, Ruff
+  format **108 files already formatted**, strict mypy `app scripts` **57 source
+  files, no issues**, editor diagnostics clean for all six changed Python files,
+  Git whitespace check passed. Existing live-HTTP denial remained active.
+- Updated DESIGN/ADR/instructions/handoff and environment-example comments for
+  the implemented endpoint and internal service. No real .env read/changed,
+  frontend, schema/migration, auth implementation, shared limiter, dependencies
+  or CI changes. No checked-in client generator/snapshot exists; OpenAPI is tested
+  without frontend scaffolding. Milestone 3 awaits human review/commit. Milestone
+  4 runbook/evaluation has not started; live account/route quality/$0 evidence and
+  Google persistence/optimization/LLM/PDF/production rights remain unverified.
+
+- 2026-12-04 PR #14 Milestone 2, owner: user with Codex assistance. Started on
+  clean `feat/routing-integration` at human-committed Milestone 1 `806f42a`.
+  This supersedes the prior awaiting-review/Milestone-2-not-started snapshot
+  below. No commits, pushes, merges, installs, credential setup or live calls.
+- Added GoogleRoutesProvider using existing sync HTTPX and the approved routing
+  interface. One fixed-host POST, coordinate waypoints only, explicit WALK/DRIVE,
+  alternatives disabled, TRAFFIC_UNAWARE only for driving, and fixed mask
+  routes.distanceMeters,routes.duration,fallbackInfo. No source labels/IDs or
+  user/trip content is sent. No matrix, retries, redirects, reverse caching,
+  proxy/certificate environment inheritance or provider persistence.
+- Internal input is revalidated before I/O. Canonical nonnegative protobuf
+  seconds with up to nine fractional digits are bounded before ROUND_CEILING
+  Decimal conversion; explicit zero is valid, absent/invalid measurements fail.
+  Empty route/protobuf objects become unavailable with null metrics, never zero.
+  At most one returned route is accepted. All normalized live results carry UTC
+  observation, attribution requirement and estimate/mode limitations. Known
+  traffic-unaware fallback is warned; traffic-aware/unknown/malformed fallback
+  fails instead of mislabeling the estimate.
+- Five-second HTTP phase limits, elapsed checks between decoded chunks/after
+  completion and 64 KiB retained decoded-body cap follow existing Places patterns.
+  Not a preemptive five-second wall-clock guarantee. Safe fixed domain errors
+  distinguish configuration, timeout, quota, unavailable and invalid response.
+  Upstream body/redirect/retry headers and raw exceptions are not exposed/logged;
+  streams/clients close through context managers. HTTP/auth/service/quota wiring
+  remains Milestone 3, not silently added here.
+- Added **78 synthetic adapter tests**, focused run **78 passed** (0.45s), using
+  HTTPX MockTransport and a frozen observation clock. Covers exact request/mask,
+  walking/driving, precise rounding/bounds, explicit zero versus missing,
+  unavailable/malformed results, reverse independence, fallback, status/network/
+  timeout failures, no retry/redirect, invalid/oversized/compressed/deep JSON,
+  elapsed stream deadline/cleanup, key redaction and invalid internal inputs
+  before transport. Existing autouse live-network denial remained active.
+- Final checks from backend/: `./.venv/bin/python -m pytest -q`
+  **783 passed, 136 skipped, 1 warning** (5.38s). PostgreSQL was not opted in;
+  existing Starlette/httpx deprecation warning remains. Ruff lint passed, format
+  check **104 files already formatted**, strict mypy `app scripts` **55 source
+  files, no issues**, editor diagnostics clean for all three changed Python
+  files and Git whitespace check passed. No database operations were run.
+- Updated DESIGN/ADR/instructions/handoff and environment-example comments for
+  the adapter's actual status and I/O/fallback limits. No real .env read/modified,
+  frontend, schema/migration, existing Places/auth, dependency or CI changes.
+  Milestone 2 awaits human review/commit; Milestone 3 has not started. Real key
+  capabilities, live route quality/latency and account-side $0 evidence remain
+  separately unverified. Production and Google persistence/LLM/PDF rights gate
+  unchanged; mocked tests do not establish live functionality or permission.
+
+- 2026-12-04 PR #14 Milestone 1, owner: user with Codex assistance. Verified
+  clean main/origin-main checkout at `3d67dae` (PR #13 merge), then created
+  `feat/routing-integration`. PR #13's four commits are present; live Google
+  evaluation remains unverified. No fetch, commit, push, merge, dependency install,
+  key setup, billing change or live provider call was performed for this work.
+- Added provider-neutral RouteLocation/RouteQuery/RouteEstimate dataclasses and
+  RoutesProvider protocol; reused existing Places Coordinates/CoordinatesInput
+  without changing shared source files. Pydantic contracts validate strict finite
+  coordinates, opaque stable IDs and declared source, walking/driving, distinct
+  points/IDs and no unknown fields. No departure time, addresses, arbitrary URLs,
+  credentials, client provider options or matrix request is accepted.
+- Available responses require both integer measurements (explicit zero allowed);
+  unavailable requires both null. Missing values never become zero. Safety bounds
+  are 20,000,000 meters/seven days. Responses enforce mock/live provider,
+  attribution, aware UTC observation and required limitation warnings; traffic-aware
+  output is rejected. Decimal vendor conversion/round-up remains Milestone 2.
+  Updated only the planned DESIGN route-leg duration target to permit explicit
+  zero/unknown semantics; no real route-leg table or migration exists.
+- FakeRoutesProvider uses four explicit fictional directed/mode entries at two
+  synthetic locations. Reverse and walking/driving values differ deliberately;
+  dictionary lookup is O(1). Query is revalidated even for internal callers.
+  Changed/unknown ID, coordinates or source returns unavailable/null, never a
+  distance-to-duration approximation. Fake output has null observation and clear
+  SIMULATED_ROUTE provenance. These fixtures are separate from Places samples.
+- Offline-default routing settings ignore ambient keys in mock mode, reject
+  unknown modes/flags, require explicit development+approval+secret for future
+  google_demo mode and reject live environment loading under CI/GITHUB_ACTIONS.
+  Keys are excluded from repr/serialization and safe config errors. Loading
+  creates no client and reads no .env. Operator flags cannot verify Google's
+  billing tier or grant permission; standard-key fallback is not implemented.
+- Added [ADR 0018](adr/0018-routing-foundation.md) for shared PR #15/#16 contracts,
+  explicit fixtures, planned Google adapter/point-to-point service, $0 rule,
+  matrix deferral and unresolved Google persistence/optimization/LLM/PDF/production
+  rights. Updated DESIGN/instructions/handoff and placeholder-only .env.example.
+  Optional docs/ROAM_FINAL_PRODUCT_HANDOFF.md is absent; no roadmap was invented.
+- Existing Python 3.12 venv, focused routing tests **80 passed** (0.44s).
+  Final commands from backend/: `./.venv/bin/python -m pytest -q`
+  **705 passed, 136 skipped, 1 warning** (10.77s). PostgreSQL was not opted in;
+  existing Starlette/httpx deprecation warning remains. Ruff check passed,
+  format check **102 files already formatted**, strict mypy `app scripts`
+  **54 source files, no issues**, editor diagnostics clean for all seven new
+  Python files, Git whitespace check passed. Existing HTTPX live-network denial
+  remained active. No database operations or new live verification performed.
+- No API, HTTP adapter, factory/service, limiter, frontend, schema/migration,
+  dependency or CI implementation change in this milestone; no real .env read
+  or modified. Milestone 1 is local and awaits human review/commit. Milestone 2
+  has not started; no runtime routing feature or visual change is claimed.
 
 - 2026-12-03 PR #13 Milestone 4 offline/documentation work, owner: user with
   Codex assistance. Started on clean `feat/google-places-integration` at

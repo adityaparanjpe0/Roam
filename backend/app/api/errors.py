@@ -77,6 +77,9 @@ async def validation_error_response(
         "category",
         "keyword",
         "bounds",
+        "origin",
+        "destination",
+        "travel_mode",
     }
     messages = {
         "missing": "This field is required.",

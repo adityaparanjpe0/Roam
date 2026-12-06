@@ -1,5 +1,22 @@
 # Roam MVP handoff
 
+Current update (2026-12-04): PR #13 is merged on main at `3d67dae` with all four
+milestone commits. Its real Google evaluation is still unverified; merging is not
+live-provider evidence. PR #14 proceeds on `feat/routing-integration`. Milestone
+1 adds directed route contracts, offline configuration and fictional asymmetric
+fixtures. Milestone 2 adds a fixed-mask bounded Google adapter and mocked tests.
+Milestone 3 adds the internal service and authenticated/CSRF-protected
+`POST /api/v1/routes/estimate`, with a routing-specific instance of the existing
+limiter and safe error mapping. Default is mock; no provider persistence or UI.
+Milestone 4's offline deliverables (2026-12-06) add the
+[routing runbook](runbooks/routing.md), backend README and a guarded five-case
+evaluation command with deterministic fake tests. The separately approved live
+experiment remains unexecuted; no complete real-data or billing verification is
+claimed. No matrix, LLM, scheduling, database or frontend work is included.
+See [ADR 0018](adr/0018-routing-foundation.md) for shared PR #15/#16 contracts and
+the unresolved Google persistence/optimization/LLM/PDF/production gates. Older
+branch/milestone forecasts below are historical, not the current status.
+
 Current update (2026-12-03): local `main` includes PR #12 merge `941433d`.
 Older milestone forecasts below are historical, not the current branch status.
 PR #13 now proceeds on `feat/google-places-integration`, one reviewed milestone
