@@ -27,12 +27,12 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
-PR #14 Milestones 1–3 (2026-12-04) add directed routing domain/Pydantic contracts,
+PR #14 Milestones 1–4 (2026-12-04) add directed routing domain/Pydantic contracts,
 offline-default settings, asymmetric synthetic fixtures and a Google Compute
 Routes adapter and authenticated `POST /api/v1/routes/estimate` tested with
 synthetic persistence and mocked HTTP. No matrix, scheduling engine, provider
 persistence or frontend is implemented. Real routing remains unverified.
-Real routing is not live-verified. Walking and traffic-unaware driving are the initial
+Walking and traffic-unaware driving are the initial
 contract; missing/unavailable measurements remain null, never implicit zero.
 Reject identical coordinates or IDs before provider work. Reuse Places coordinate
 types without modifying those shared files during parallel PR #15 development.
@@ -41,6 +41,16 @@ fixture identities, sanity limits, zero-cost settings and later milestones.
 Google is selected only for bounded development access; persistence/optimization/
 LLM/PDF rights and production provider deployment remain gated. No live call or
 billing setup is authorized by implementation approval.
+
+Milestone 4 (completed offline on 2026-12-06) adds the
+[routing runbook](runbooks/routing.md), backend README and
+`python -m scripts.evaluate_routes` developer command from backend/. It defaults
+to five synthetic queries regardless of ambient live configuration, rejects live
+mode in CI and requires separate approval plus five-call/unbilled acknowledgments
+and validated Demo settings for external access. It reports aggregate metadata,
+request-unit upper bounds and availability, not verified charges or raw Google
+measurements. In-memory review and account verification remain pending. No live
+experiment, billing activation or end-user routes UI is included.
 
 The synchronous routing service is called after existing session/unsafe-method
 CSRF verification. It loads settings, selects the fake/Google adapter, reserves

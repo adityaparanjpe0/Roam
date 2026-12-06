@@ -27,6 +27,16 @@ transport; never substitute a real provider call to prove rounding/error behavio
 No-route responses are not transport failures; malformed/missing measurements are
 not zero. Real provider access and billing remain separately unverified.
 
+Milestone 4 adds the [routing runbook](runbooks/routing.md) and explicit command
+`uv run --locked python -m scripts.evaluate_routes` from backend/. The default
+ignores live environment settings and uses fictional fixtures. No real key,
+database or app startup is needed by this command. Live mode is forbidden in CI
+and requires separate approval, verified unbilled Demo status, acknowledgment
+flags and validated development settings. Never add the live command to CI,
+rerun automatically or treat flags as proof of billing status. It reports only
+metadata and upper-bound request units; raw route measurements stay in memory
+for approved human review. Actual usage/charges remain account-side checks.
+
 PR #13 Milestones 1–3 add Places contracts/settings, offline fixtures, the Google
 adapter and authenticated `POST /api/v1/places/search`. Keep `PLACES_MODE=mock`;
 a key alone does not enable external access. Search requires the existing

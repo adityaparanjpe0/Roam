@@ -1,12 +1,60 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-04
+> Last updated: 2026-12-06
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-06 PR #14 Milestone 4 offline/documentation work, owner: user with
+  Codex assistance. Resumed the existing uncommitted evaluator/runbook work from
+  2026-12-04 on `feat/routing-integration`; no intervening commits or unrelated
+  changes were found. Milestone 3 is human-committed as `0cfecd0`, superseding
+  its older awaiting-review/Milestone-4-not-started snapshot below. No commit,
+  push, merge, install, credential setup, live provider call or billing change.
+- Added [routing runbook](runbooks/routing.md) and backend README instructions:
+  actual payloads, synthetic fixture values, same-origin session/CSRF manual
+  check, schema/units, error recovery, independent quota limitations, offline
+  commands and gated five-call evaluation. Updated DESIGN/ADR/instructions/
+  handoff and corrected stale/duplicate status prose. No runtime API, frontend,
+  database/migration, shared limiter, dependency, real .env or CI changes.
+- Added explicit backend/scripts/evaluate_routes.py outside automated collection.
+  Default ignores ambient live configuration and uses the fake; live mode is
+  refused under CI/GITHUB_ACTIONS and requires separate approval, five-call and
+  unbilled-Demo acknowledgment switches plus validated development settings.
+  Acknowledgments cannot verify Google billing or grant permission. At most five
+  pair calls, no matrix/retries/fallback, stops on provider error. Direct provider
+  evaluation uses a fresh guard, not the running API's counters or authentication.
+- Offline cases cover four directed/mode fixtures and one unavailable pair.
+  Proposed live cases use developer-selected approximate public coordinates for
+  nearby walking/driving, reverse driving, longer driving and disconnected driving.
+  They are not verified POI lookups. Reports contain aggregate availability/rate,
+  mode, adapter time, fallback flags and request-unit upper bounds, not raw route
+  measurements/coordinates/IDs/secrets. Human in-memory review and actual usage/
+  charge verification remain pending. Unavailable is a valid completed query;
+  all_queries_completed does not prove every route is available or useful.
+- Evaluator safeguard tests: **13 passed** (0.32s) on 2026-12-04, entirely with
+  fakes. Fresh final 2026-12-06 checks from backend/:
+  `./.venv/bin/python -m pytest -q` **835 passed, 136 skipped, 1 warning**
+  (7.83s). PostgreSQL not opted in; existing Starlette/httpx deprecation warning.
+  Ruff check passed, Ruff format **110 files already formatted**, strict mypy
+  `app scripts` **58 source files, no issues**, editor diagnostics clean for
+  the two added Python files, runbook local links and Git whitespace passed.
+  Existing autouse HTTPX live-network denial remained active. No DB operations.
+- Actual fresh offline CLI smoke check
+  `./.venv/bin/python -m scripts.evaluate_routes` exited 0: mock mode,
+  **5 attempts / 0 outbound attempts / 0 external request-unit upper bound**,
+  **4 available / 1 unavailable**. Its 0.8 retrieval rate and local timings are
+  synthetic fixture behavior, not Google quality or performance measurements.
+- Milestone 4 offline deliverables await human review/commit. No live experiment
+  was executed: account/Demo access, real mode/distance/duration/latency behavior,
+  provider-side quota units and actual $0 billing evidence remain unverified.
+  The human's separate approval requirement is still active. PostgreSQL/hosted CI/
+  teammate review require their own evidence. Google persistence/optimization/
+  LLM/PDF and production deployment rights remain gated; do not infer those rights
+  or complete live verification from these passing offline checks.
 
 - 2026-12-04 PR #14 Milestone 3, owner: user with Codex assistance. Started on
   clean `feat/routing-integration` at human-committed Milestone 2 `eb3db2d`.

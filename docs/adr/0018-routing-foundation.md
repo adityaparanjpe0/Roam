@@ -1,7 +1,7 @@
 # ADR 0018: Offline-first directed routing foundation
 
 - Date: 2026-12-04
-- Status: Milestones 1–2 human-committed; Milestone 3 local review
+- Status: Milestones 1–3 human-committed; Milestone 4 offline work local review; live evaluation pending
 - Owner: user with Codex assistance
 - Base: main `3d67dae`, PR #13 merge; branch `feat/routing-integration`
 
@@ -11,8 +11,8 @@ Define one directed, provider-neutral route estimate and a deterministic fake
 before integrating Google Compute Routes. Milestone 1 implements contracts,
 configuration and fake fixtures. Milestone 2 now adds the Google routing adapter,
 verified only with synthetic HTTP. Milestone 3 now wires an authenticated service
-and REST route. No scheduling, matrix, database table, frontend or live evaluation
-exists.
+and REST route. Milestone 4 adds an offline-default evaluator and runbook. No
+scheduling, matrix, database table, frontend or executed live evaluation exists.
 Existing Places behavior is unchanged. No dependency is added.
 
 ## Milestone 2 implementation (2026-12-04)
@@ -115,6 +115,38 @@ Reuse the existing domain Coordinates and Pydantic CoordinatesInput without
 moving/refactoring those shared files while PR #15 develops in parallel. Domain
 dataclasses/protocol import no FastAPI, Pydantic, HTTPX or ORM code. External
 inputs must pass through schemas before becoming trusted internal values.
+
+## Milestone 4 offline implementation (2026-12-06)
+
+Milestone 3 was human-committed as `0cfecd0`. The
+[routing runbook](../runbooks/routing.md) and backend README document actual
+payloads, local authenticated checks, errors, limits, tests and remaining gates.
+The explicit scripts.evaluate_routes command is outside automatic pytest
+collection. Its default always uses the fake, even with ambient live settings.
+Live mode is blocked in CI and requires separate approval, confirmation of at
+most five calls and an unbilled Demo project, plus validated development settings.
+These acknowledgments cannot verify permission or the Google project's billing.
+
+The evaluator makes at most five pair estimates and stops on the first provider
+error, without retries/fallback. It calls the provider directly and uses a fresh
+guard, not the running API's shared process state. No session/database or claim
+of end-to-end authentication verification. Its requests use no matrix, geocoding,
+Places call, hidden fan-out or extra field mask. Offline cases exercise four
+explicit directed/mode fixtures and one unavailable pair. Live cases are fixed
+approximate public coordinates for nearby walking/driving, reversed driving,
+longer road travel and a disconnected driving scenario, subject to human review.
+
+Report only attempts, availability counts/rate, elapsed adapter time, mode and
+fallback metadata. Request-unit upper bounds are not verified Google receipt,
+quota consumption or billing. All-queries-completed includes valid unavailable
+routes, not a claim every case has a useful route. Raw distance/duration,
+coordinates, IDs and payloads are not printed/persisted; the runbook explains
+in-memory review after latency capture. Mode/measurement review and actual usage/
+charges remain pending in machine output. Never invent real measurements or
+benchmark improvements from fake data or theoretical N−1 versus N² counts.
+
+No live call or billing change was authorized or executed. Remaining live and
+licensing gates are unchanged; see memory for actual offline check evidence.
 
 ## Shared request contract for PR #15 and PR #16
 
@@ -237,8 +269,9 @@ EEA-specific terms if applicable. See ADR 0017's existing related gate.
 3. Implemented locally: internal service and authenticated POST /api/v1/routes/estimate, existing CSRF,
    safe errors, no transaction around I/O and reuse of the existing limiter
    implementation with a routing-specific process instance. One call = one unit.
-4. Developer runbook, final quality checks and a separately approved, at-most-five
-   request live evaluation. No automatic CI/live call or billing activation.
+4. Offline deliverables implemented: developer runbook, guarded evaluator and
+   final checks. The separately approved, at-most-five-request live experiment
+   remains unexecuted. No automatic CI/live call or billing activation.
 
 No matrix now: N consecutive activities need N−1 legs; full directed retrieval
 needs N(N−1) edges and a square matrix may charge N² elements. Keep asymmetric
