@@ -27,6 +27,16 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #15 Milestone 1 (2026-12-07) introduces shared v1 planning-context/proposal
+contracts, immutable PR #16 values, offline-only settings and a deterministic
+synthetic fake. No live model, prompt/service, feasibility engine or persistence.
+Keep the existing 1–14-day and 4,000-character trip limits; use up to 56 candidates
+and 56 activities (four/day), with a separate 64 KiB context bound. Provider token
+capacity is not inferred from bytes. See [ADR 0019](adr/0019-structured-itinerary-proposals.md)
+for measured maximum contexts, shared-team ownership and concrete PR #17 licensing
+gates. No ordinary Google content may be sent to the LLM. Three future live calls
+would be smoke checks, not model-quality benchmarks. No live access is authorized.
+
 PR #14 Milestones 1–4 (2026-12-04) add directed routing domain/Pydantic contracts,
 offline-default settings, asymmetric synthetic fixtures and a Google Compute
 Routes adapter and authenticated `POST /api/v1/routes/estimate` tested with

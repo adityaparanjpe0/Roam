@@ -5,6 +5,14 @@
 
 ## 1. Working agreement
 
+PR #15 Milestone 1 is offline only. Keep LLM_MODE=mock and
+LLM_LIVE_ACCESS_APPROVED=false; keys cannot activate a provider. PR #16 consumes
+the shared proposal schemas/domain conversion and synthetic fixtures without an
+LLM. Review/share that contract commit before provider-specific work. Existing
+trip dates/constraint lengths remain supported. See
+[ADR 0019](adr/0019-structured-itinerary-proposals.md) for boundaries, measured
+context sizes, deferred token admission and real-world grounding prerequisites.
+
 PR #14 Milestones 1–3 add routing contracts, safe settings, synthetic fixtures,
 Google adapter and authenticated `POST /api/v1/routes/estimate` on
 `feat/routing-integration`.

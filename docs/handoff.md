@@ -1,5 +1,13 @@
 # Roam MVP handoff
 
+2026-12-07: PR #14 is merged at main `806d821`. PR #15 Milestone 1 on
+feat/llm-itinerary-generation adds shared proposal/context contracts, offline
+settings and synthetic fake only. PR #16 can consume those contracts independently;
+teammate agreement is still required, not assumed. Remaining prompt/adapter/service/
+evaluation milestones stop for human review. Provider capacity is separate from
+application limits; real Google grounding/persistence/PDF requires the concrete
+[ADR 0019](adr/0019-structured-itinerary-proposals.md) source-rights gate.
+
 Current update (2026-12-04): PR #13 is merged on main at `3d67dae` with all four
 milestone commits. Its real Google evaluation is still unverified; merging is not
 live-provider evidence. PR #14 proceeds on `feat/routing-integration`. Milestone

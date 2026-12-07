@@ -1,0 +1,133 @@
+# ADR 0019: Shared itinerary proposals before provider integration
+
+- Date: 2026-12-07
+- Status: approved plan; Milestone 1 implemented locally, awaiting human review
+- Owner: user with Codex assistance
+
+## Shared PR #16 contract
+
+Use [schemas](../../backend/app/schemas/itinerary_proposals.py) for input/runtime
+validation and [immutable domain values](../../backend/app/domain/itinerary_proposals.py)
+for PR #16. ItineraryProposalModel.to_domain() converts without importing
+FastAPI, SQLAlchemy or a provider into the domain. PR #16 can construct synthetic
+proposals without invoking a model. Share this reviewed contract commit with the
+teammate before provider-specific work; human agreement is not inferred here.
+
+PlanningContext v1 contains existing TripMetadata-compatible preferences and
+1–56 synthetic CandidateContext records. Preserve the existing 1–14 inclusive
+days, 4,000-character constraints, destination/timezone, travelers, interests and
+integer USD minor units. Unknown costs are null with cost_source unknown;
+explicit zero can be a known cost. Availability remains explicitly unknown.
+Candidate labels are bounded to 120 characters, categories to 40. No provider
+IDs, coordinates, credentials or URLs enter the candidate contract. data_source
+permits synthetic only; caller claims of licensing do not authorize real content.
+
+Candidate IDs match c_ plus 8–24 lowercase alphanumeric characters. Assign once
+per generation context; retain the private mapping to trusted attributes outside
+model output. IDs are unique and at least one distinct candidate is required per
+day. At most four proposed activities per day, 56 total. This reconciles the old
+40-candidate/56-activity mismatch without forcing reuse or restricting trip dates.
+
+Model output contains days/date/activities/candidate_id/start_time/end_time only.
+Dates are exact YYYY-MM-DD; times are local HH:MM, with start before end and no
+overnight interval. Extra fields/empty collections/invalid formats are rejected.
+The timezone comes from context, not the model. DTOs never claim feasibility.
+ProposalResult carries schema_version, mock/live provenance, model identity,
+feasibility=not_checked and the proposal. Application-assigned activity IDs and
+resolved attributes belong to a later accepted-proposal envelope, not LLM output.
+
+Milestone 1 structural validation does not claim candidate membership/date-range/
+duplicate-output checks: those are explicit service semantic checks in Milestone
+4. PR #16 owns overlap/travel/hours/budget/DST feasibility. Neither PR should
+independently redefine these shared types. Routing uses the existing directed
+route contract, not LLM-invented durations.
+
+## Limits and measured maximum contexts
+
+Application context cap: 65,536 UTF-8 bytes. This is separate from provider token
+admission. No silent shortening of existing trip data, candidate collections or
+required dates. Pure offline serialization tests measured:
+
+| Context | Bytes |
+| --- | ---: |
+| One day, one candidate | 525 |
+| Fourteen days, 56 ordinary synthetic candidates | 12,295 |
+| Fourteen days, 56 maximum labels/categories, maximum destination/title, 4,000 constraints (four-byte Unicode) | 64,170 |
+
+Tests also construct a 14-day/56-activity output and verify bounded serialization.
+These measurements establish software bounds, not token counts/model capacity.
+The previously proposed 1,000-character generation constraint limit is superseded:
+all existing 4,000 characters remain valid context. The earlier 3,500-byte prompt
+proxy is not a universal admission rule and is deferred for reconciliation in
+Milestone 2 with full system/schema/context overhead. Do not label bytes/4 exact.
+
+Proposed completion cap is 4,096 tokens INCLUDING reasoning and visible output.
+Evaluate reasoning_effort=low, which Groq documents for GPT-OSS, but no real
+reasoning usage or maximum-trip completion has been measured. Low does not mean
+zero reasoning tokens; hiding reasoning would not make it free. A large context
+may fit the model window yet exceed Free TPM. Milestones 2–3 must validate the
+actual schema/prompt budget and token accounting before any live approval. If
+the free account cannot process a large request, return a clear capacity failure;
+do not truncate the saved trip or auto-upgrade. No oversized-live success claim.
+
+## Offline behavior and proportional design
+
+FakeLlmProvider selects one candidate per requested date at 09:00–10:00. It is
+deterministic, does not optimize preferences or certify constraints, and uses no
+provider/DB/network. Contexts lacking enough unique candidates are rejected.
+Unknown data remains unknown. A mock fixture is not model-quality evidence.
+
+Milestone 1 settings allow mock only. Ambient keys are ignored; live activation
+and unknown model/mode/approval flags fail closed. The approved model identity
+and proposed low reasoning/completion cap are configuration metadata, not live
+integration. No HTTP adapter, prompt builder, limiter, service, REST endpoint,
+database migration or frontend exists in this milestone. No dependency added.
+Later implementation retains one fake, one Groq adapter, bounded requests and one
+in-flight generation; no multi-agent framework, tokenizer stack or distributed
+quota infrastructure without a demonstrated need.
+
+## Concrete PR #17 grounding path
+
+Do NOT transmit ordinary Google Places/Routes content to the LLM. Renaming or
+paraphrasing content does not establish permission. Existing ADR 0017/0018 gates
+remain in force for AI, saved content and PDF exports.
+
+Before PR #17's real-data orchestration:
+
+1. Select a permitted candidate source and record field-level processing,
+   storage, attribution, redistribution and PDF rights in an ADR. Independently
+   licensed OSM-based sources are a path to evaluate, not preapproved data.
+2. Alternatively obtain permission for the exact Google workflow or evaluate
+   Maps Experience Agent Tools' explicit grounding path. Keep its source links/
+   grounded output distinct; its limited retention exceptions are not permission
+   for editable persisted activity rows/PDF redistribution.
+3. Add an explicit server-controlled permitted-source transformation with license
+   evidence; do not trust a client data_source flag. Keep provider display data
+   separate from application proposals and canonical saved user-authored fields.
+4. Only after source rights AND LLM account/privacy approval, test permitted
+   candidates with the real model. Synthetic-to-real LLM verification is not
+   real-world-grounding verification. Until then PR #17 must remain fake-backed
+   for affected data paths, rather than quietly send Google responses.
+
+## Later milestones and evaluation
+
+2. Bounded context/mapping, versioned prompt, schema/provider budget reconciliation.
+3. Groq structured-output adapter and mocked transport/failure/token tests.
+4. Syntax/schema/semantic acceptance, internal service and small usage guards.
+5. Guarded reusable evaluation runner, runbook and final verification.
+
+Three separately approved live calls are integration smoke tests only, not
+comprehensive quality evidence. Reuse scenario definitions and metric outputs in
+PR #21, count failures/timeouts in denominators and record prompt/model versions.
+Do not add extra requests to create impressive benchmark results. No billing,
+payment, upgrade or provider request is authorized by implementation approval.
+
+## References
+
+- [Groq reasoning effort](https://console.groq.com/docs/reasoning)
+- [Model limits](https://console.groq.com/docs/model/openai/gpt-oss-20b)
+- [Rate limits](https://console.groq.com/docs/rate-limits)
+- [Structured outputs](https://console.groq.com/docs/structured-outputs)
+- [Data handling](https://console.groq.com/docs/your-data)
+- [Google terms](https://cloud.google.com/maps-platform/terms/maps-service-terms)
+- [ADR 0017](0017-google-places-discovery.md), [ADR 0018](0018-routing-foundation.md)

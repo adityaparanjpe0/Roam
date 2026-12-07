@@ -1,12 +1,44 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-06
+> Last updated: 2026-12-07
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-07 PR #15 Milestone 1, owner: user with Codex assistance, on clean
+  feat/llm-itinerary-generation at 806d821 (PR #14 merge). Added shared v1
+  Pydantic context/proposal contracts, immutable PR #16 values/conversion,
+  deterministic synthetic fake and offline-only configuration. No provider
+  adapter, prompt builder, service, endpoint, persistence or migrations.
+- Preserved 1–14 days and 4,000 constraint characters; reconciled candidate and
+  activity limits to 56 candidates / four activities per day / 56 total. Unknown
+  costs stay null; synthetic source only. Feasibility remains not_checked.
+  Semantic date/reference/duplicate-output validation is still Milestone 4;
+  schema checks do not certify scheduling or budget feasibility. Teammate review
+  of the shared contract is required before provider implementation, not assumed.
+- Measured context bytes: one-day/one candidate 525; fourteen-day/56 ordinary
+  candidates 12,295; maximum labels/categories/destination/title and constraints
+  with four-byte Unicode 64,170, within 65,536 bytes. Tests construct 56-activity
+  output too. These are serialization measurements, not token counts or proof
+  of free-tier/model throughput. Reasoning counts against completion allowance;
+  proposed low effort and 4,096 cap need later mocked/live compatibility evidence.
+- Added ADR 0019 with concrete PR #17 source-rights/grounding gates, preserved
+  trip limits, PR #16 ownership and later token reconciliation. No ordinary Google
+  content may enter the LLM. Three future live calls are smoke checks only, not
+  model-quality evidence; reusable evaluation belongs to later milestones.
+- Offline checks: 23 focused tests passed, final maximum-fixture rerun 23 passed
+  (1.08s). Full suite 858 passed, 136 PostgreSQL tests skipped, one existing
+  Starlette/httpx warning (14.16s), before strengthening the Unicode fixture.
+  Fixed a mypy date-name collision and unused test import. Final lint passed,
+  format 115 files already formatted, mypy app/scripts 62 source files clean.
+  No tests contacted providers; existing HTTPX denial remained active.
+- No dependency install, real .env read/change, live request, billing change,
+  database operation, commit/push/merge. Milestone 1 local for review; Milestone 2
+  has not started. No live token usage, model accuracy or real-world grounding
+  claim. Share/review this contract commit with the teammate before proceeding.
 
 - 2026-12-06 PR #14 Milestone 4 offline/documentation work, owner: user with
   Codex assistance. Resumed the existing uncommitted evaluator/runbook work from
