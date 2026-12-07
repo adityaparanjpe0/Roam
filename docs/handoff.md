@@ -1,5 +1,10 @@
 # Roam MVP handoff
 
+PR #15 Milestone 4 adds internal service/acceptance/admission, with no public API
+or persistence. Milestone 3 is committed as 2883cfb. Remaining is Milestone 5's
+reusable evaluation/runbook/final review. Explicit live permission, actual token
+capacity and PR #17 source-rights gates remain unverified. No feasibility claim.
+
 PR #15 Milestone 3 adds Groq transport and mocked envelope/usage/failure tests.
 Milestone 2 is committed as 4f6caf0. Remaining: semantic acceptance/service and
 admission controls (M4), then reusable evaluation/runbook (M5). Normal activation

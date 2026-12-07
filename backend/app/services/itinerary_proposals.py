@@ -1,0 +1,90 @@
+"""Internal generation service; no endpoint, DB, retries or feasibility claims."""
+
+import os
+from dataclasses import dataclass
+from typing import Protocol
+
+from app.core.llm_config import LlmConfigurationError, LlmSettings, load_llm_settings
+from app.core.llm_limits import GenerationGuard
+from app.providers.fake_llm import FakeLlmProvider
+from app.providers.groq_llm import (
+    GroqAccess,
+    GroqLlmProvider,
+    LlmProviderError,
+    LlmResponse,
+    TokenUsage,
+)
+from app.schemas.itinerary_proposals import PlanningContext, ProposalResult
+from app.services.proposal_context import PreparedProposal, prepare_proposal
+from app.services.proposal_validation import accept_proposal
+
+
+class StructuredLlmProvider(Protocol):
+    def generate(self, prepared: PreparedProposal) -> LlmResponse: ...
+
+
+@dataclass(frozen=True, repr=False)
+class GenerationOutcome:
+    result: ProposalResult
+    prompt_version: str
+    attempts: int
+    usage: TokenUsage | None
+    reasoning_tokens: int | None
+
+
+_guard = GenerationGuard()
+
+
+def generate_proposal(
+    context: PlanningContext,
+    *,
+    access: GroqAccess | None = None,
+    provider: StructuredLlmProvider | None = None,
+    guard: GenerationGuard | None = None,
+) -> GenerationOutcome:
+    context = PlanningContext.model_validate_json(context.model_dump_json())
+    prepared = prepare_proposal(context)
+    if access is None:
+        load_llm_settings()  # Normal environment remains offline only.
+        if provider is not None:
+            raise LlmConfigurationError("Provider injection requires explicit access.")
+        fake = FakeLlmProvider().propose(context)
+        proposal = accept_proposal(fake.proposal.model_dump_json(), context)
+        return GenerationOutcome(
+            fake.model_copy(update={"proposal": proposal}),
+            prepared.prompt_version,
+            0,
+            None,
+            None,
+        )
+    if os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
+        raise LlmConfigurationError("Live generation is forbidden in CI.")
+    # Revalidate explicit settings even when a test provider is injected.
+    validated = GroqAccess.model_validate(
+        {
+            "app_env": access.app_env,
+            "approved": access.approved,
+            "api_key": access.api_key,
+        }
+    )
+    chosen = (
+        provider if provider is not None else GroqLlmProvider(validated, LlmSettings())
+    )
+    with (guard if guard is not None else _guard).reserve(
+        prepared.conservative_token_reservation
+    ):
+        output = chosen.generate(prepared)
+        if output.model != LlmSettings().model:
+            raise LlmProviderError("INVALID_RESPONSE")
+        proposal = accept_proposal(output.content, context)
+        result = ProposalResult(
+            schema_version="1",
+            mode="live",
+            provider="groq",
+            model=LlmSettings().model,
+            feasibility="not_checked",
+            proposal=proposal,
+        )
+        return GenerationOutcome(
+            result, prepared.prompt_version, 1, output.usage, output.reasoning_tokens
+        )

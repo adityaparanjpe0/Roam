@@ -1,8 +1,53 @@
 # ADR 0019: Shared itinerary proposals before provider integration
 
 - Date: 2026-12-07
-- Status: Milestones 1–2 human-committed; Milestone 3 local review, no live verification
+- Status: Milestones 1–3 human-committed; Milestone 4 local review, no live verification
 - Owner: user with Codex assistance
+
+## Milestone 4: internal proposal acceptance and admission
+
+Milestone 3 is human-committed as 2883cfb. generate_proposal revalidates the shared
+context, prepares the versioned envelope, and defaults to fake output through
+the normal offline-only settings loader. Fake output goes through the same
+accept_proposal checks as live content. The result retains feasibility=not_checked.
+No shared PR #16 schema changes, endpoint, DB connection or persistence added.
+
+Live service use requires an explicit validated development GroqAccess; normal
+environment activation remains offline-only. CI/GITHUB_ACTIONS rejects live use.
+The optional provider injection seam is for offline tests and cannot be used
+without explicit access. One structural protocol describes generate(prepared).
+No alternate model/provider fallback or tool execution. Account tier/permission
+is not inferred from a key or approval flag. No actual live call was authorized.
+
+Acceptance layers: strict bounded JSON (including duplicate-key/nonstandard
+number rejection), shared Pydantic schema, exact requested dates in order, then
+allowlisted and globally unique candidate references. Error messages contain
+only stable codes, not rejected content. Membership/duplicate checks are expected
+O(C+A). Overlap, travel time, budget/hours and DST feasibility stay with PR #16;
+an accepted proposal can still fail those checks. Persisted activity UUIDs belong
+to future authorized persistence, not model output or this unvalidated proposal.
+
+The process-wide GenerationGuard admits one live request at a time, fail-fast;
+no waiting queue. Reserve the conservative input/completion/framing proxy before
+dispatch. At most two attempts and 8,000 reserved units per fixed 60-second
+window, ten attempts per UTC day, with no refund on failure/smaller actual usage.
+The daily ceiling therefore reserves at most 80,000 proxy units; no second daily
+token ledger is needed. State is fixed-size, thread-safe and clock-injectable.
+Busy/capacity/quota rejects never call the provider. Context managers release
+the in-flight gate on provider or proposal failure. No retries or repairs.
+
+The budget is pessimistic, not actual tokenization or account-side quota proof.
+Large contexts exceeding that proxy can still produce offline proposals, while
+live admission fails without truncation or upgrade. Actual successful usage is
+returned separately; missing usage remains unknown. Errors before a successful
+outcome may leave actual usage unknown, not zero. Reasoning is included in the
+completion cap and is never added twice. Restarts/multiple workers reset state;
+only an unupgraded Free account is the financial boundary. No dollar-cap claim.
+
+GenerationOutcome contains result, prompt version, actual adapter attempt count
+(zero for fake), optional usage and optional reasoning-token count; repr hides
+content. There is no HTTP error envelope until a public endpoint is designed in
+PR #17. All mocked outputs are software tests, not model-quality measurements.
 
 ## Milestone 3: Groq transport adapter
 

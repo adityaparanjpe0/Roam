@@ -8,6 +8,41 @@
 
 ### Verified facts
 
+- 2026-12-07 PR #15 Milestone 4, owner: user with Codex assistance, on
+  feat/llm-itinerary-generation at human-committed M3 2883cfb. Added internal
+  generate_proposal, strict JSON/schema/date/reference acceptance and a small
+  GenerationGuard. Shared PR #16 contracts are unchanged. No endpoint, database
+  operations, persistence, scheduling feasibility or frontend work.
+- Fake and explicitly configured live content share acceptance: bounded JSON,
+  duplicate JSON keys/nonstandard numbers rejected, shared schema, exact ordered
+  requested dates, allowed candidate IDs and no duplicate candidate use. Fixed
+  safe codes do not echo rejected content. Overlap/travel/hours/budget/DST remain
+  PR #16; result feasibility stays not_checked. Candidate mapping checks are
+  expected O(C+A). No retries, repair or silent live-to-fake fallback.
+- Normal environment remains offline-only. Explicit development GroqAccess is
+  revalidated and CI/GITHUB_ACTIONS refuses live service use. The provider seam
+  requires explicit access even for injected tests. One generation in flight,
+  fail-fast; conservative proxy reserved before dispatch, at most two attempts/
+  8,000 reserved units per fixed minute and ten attempts/UTC day/process. No
+  refund on smaller usage or failed provider/proposal, and gate always released.
+  Mock does not use live capacity and can process the maximum shared context.
+  Large live proxy reservations fail before provider I/O, without truncation.
+  This is process-local admission, not actual tokenization or a dollar cap.
+- GenerationOutcome reports proposal provenance, prompt version, adapter attempt
+  count, optional reported usage/reasoning; zero attempts for fake. Failed outcomes
+  may leave actual usage unknown, never presumed zero. No reasoning text/prompt
+  logging or DB transaction introduced. Free-account/privacy/source-rights and
+  actual provider/token compatibility remain separately unverified.
+- Focused tests 19 passed (0.49s), all synthetic. The first final command could
+  not run because automatic approval review hit a usage limit; after the human
+  requested continuation, approved execution resumed. Corrected two unfinished
+  formatting/import findings. Full suite 911 passed, 136 skipped, one existing
+  Starlette/httpx warning (6.59s); PostgreSQL not opted in. Ruff lint passed,
+  format 124 files already formatted, mypy app/scripts 67 sources clean. No live
+  provider calls; existing HTTPX denial remained active. No installs, real .env
+  changes, billing changes, commits, pushes or merges. Updated ADR/design/
+  instructions/handoff. Milestone 4 local for review; M5 has not started.
+
 - 2026-12-07 PR #15 Milestone 3, owner: user with Codex assistance. Started on
   clean feat/llm-itinerary-generation at human-committed M2 4f6caf0. Added bounded
   Groq transport and mocked tests only; no environment activation/factory/service.

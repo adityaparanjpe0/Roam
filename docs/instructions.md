@@ -5,6 +5,13 @@
 
 ## 1. Working agreement
 
+PR #15 Milestone 4 callers use generate_proposal with validated PlanningContext.
+Accepted means schema/date/reference compliant, NOT feasibility checked or saved.
+Keep normal settings offline. Explicit live development access remains subject
+to separate approval, Free-account/privacy checks and process-local admission.
+Capacity failures must not shorten trip data or trigger paid fallback. Do not
+log prompts/content; exceptions use safe static codes. See ADR 0019.
+
 PR #15 Milestone 3 tests the Groq adapter with explicit synthetic access and
 HTTPX MockTransport. Keep normal LLM environment settings offline. No live
 activation or generation service exists yet; never treat raw LlmResponse content

@@ -27,6 +27,15 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #15 Milestone 4 adds the internal generation service, strict JSON/schema/date/
+candidate acceptance and a fixed-size process-local generation guard. Fake and
+Groq content share acceptance; feasibility remains not_checked for PR #16.
+Explicit development access is required for live service use, CI rejects it,
+and normal environment activation stays offline-only. Admission reserves the
+conservative token proxy before one attempt: one in flight, two attempts/8,000
+reserved units per fixed minute, ten attempts/UTC day. No refunds, retries,
+database transactions, endpoint or persistence. No real model request occurred.
+
 PR #15 Milestone 3 adds the bounded Groq structured-output transport, tested only
 with synthetic HTTP. Explicit development access is required by its constructor;
 normal environment activation remains offline-only until service/admission work.

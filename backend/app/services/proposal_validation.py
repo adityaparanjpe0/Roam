@@ -1,0 +1,64 @@
+"""Syntax/schema/reference acceptance only, not scheduling feasibility."""
+
+import json
+from datetime import timedelta
+
+from pydantic import ValidationError
+
+from app.schemas.itinerary_proposals import ItineraryProposalModel, PlanningContext
+
+
+class ProposalRejected(Exception):
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__("Proposal rejected: " + code)
+
+
+def _unique_object(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    value: dict[str, object] = {}
+    for key, item in pairs:
+        if key in value:
+            raise ValueError("Duplicate JSON key")
+        value[key] = item
+    return value
+
+
+def _invalid_constant(value: str) -> None:
+    raise ValueError("Nonstandard JSON number")
+
+
+def accept_proposal(content: str, context: PlanningContext) -> ItineraryProposalModel:
+    try:
+        size = len(content.encode("utf-8"))
+    except UnicodeError:
+        raise ProposalRejected("INVALID_JSON") from None
+    if size > 65536:
+        raise ProposalRejected("OUTPUT_LIMIT")
+    try:
+        raw = json.loads(
+            content, object_pairs_hook=_unique_object, parse_constant=_invalid_constant
+        )
+    except (ValueError, UnicodeError, RecursionError):
+        raise ProposalRejected("INVALID_JSON") from None
+    try:
+        proposal = ItineraryProposalModel.model_validate(raw)
+    except ValidationError:
+        raise ProposalRejected("INVALID_SCHEMA") from None
+    dates = [
+        context.preferences.start_date + timedelta(days=i)
+        for i in range(
+            (context.preferences.end_date - context.preferences.start_date).days + 1
+        )
+    ]
+    if [day.date for day in proposal.days] != dates:
+        raise ProposalRejected("TRIP_DATES")
+    allowed = {candidate.candidate_id for candidate in context.candidates}
+    seen: set[str] = set()
+    for day in proposal.days:
+        for activity in day.activities:
+            if activity.candidate_id not in allowed:
+                raise ProposalRejected("UNKNOWN_CANDIDATE")
+            if activity.candidate_id in seen:
+                raise ProposalRejected("DUPLICATE_CANDIDATE")
+            seen.add(activity.candidate_id)
+    return proposal
