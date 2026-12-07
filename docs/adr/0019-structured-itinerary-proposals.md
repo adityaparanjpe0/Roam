@@ -1,8 +1,37 @@
 # ADR 0019: Shared itinerary proposals before provider integration
 
 - Date: 2026-12-07
-- Status: Milestone 1 human-committed; Milestone 2 implemented locally for review
+- Status: Milestones 1–2 human-committed; Milestone 3 local review, no live verification
 - Owner: user with Codex assistance
+
+## Milestone 3: Groq transport adapter
+
+Milestone 2 is human-committed as 4f6caf0. GroqLlmProvider uses explicit validated
+development GroqAccess (approved plus a secret key), with the allowlisted
+generation settings. The normal environment loader remains offline-only; there
+is no factory, service, endpoint or live activation yet. Explicit configuration
+objects are not proof of account tier or permission. No live calls were made.
+
+One fixed-host POST uses strict json_schema, the projected schema, low reasoning,
+include_reasoning=false, max_completion_tokens=4096, n=1 and stream=false. No
+tools, alternative models, paid fallback, provider URLs or automatic retries.
+Hiding reasoning does not eliminate its token consumption. The actual HTTP body
+is capped at 80 KiB independently of the earlier diagnostic envelope.
+
+HTTPX phase limits: connect 10 seconds, read/write/pool 30 seconds. Check elapsed
+60-second deadline between decoded chunks and at completion; retained body cap
+256 KiB. These are not a preemptive total wall-clock timeout. No redirects,
+proxy inheritance or raw provider-body/error logging; streams/clients close.
+
+Only a single assistant choice with the expected model, index and stop finish
+state yields LlmResponse. Length means truncated, filtering/refusal means refused,
+tool output or malformed envelopes fail. Raw content is not parsed/accepted as
+an itinerary here: syntax/schema/reference acceptance belongs to Milestone 4.
+Token counters are optional as a whole; absent usage stays unknown. Present
+counts must be strict nonnegative integers with a coherent total; reasoning
+usage, when reported, is a subset of completion, never added twice. Reasoning
+text is neither retained in LlmResponse nor logged. Actual reasoning usage and
+schema compatibility remain unverified until separately approved smoke calls.
 
 ## Milestone 2: bounded context and versioned prompt
 

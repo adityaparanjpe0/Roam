@@ -27,6 +27,13 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #15 Milestone 3 adds the bounded Groq structured-output transport, tested only
+with synthetic HTTP. Explicit development access is required by its constructor;
+normal environment activation remains offline-only until service/admission work.
+The adapter returns unaccepted content plus optional validated token counters,
+never a certified itinerary. Refusal/truncation, tools and malformed responses
+fail; no retries or live fallback. See ADR 0019. No model calls were executed.
+
 PR #15 Milestone 1 (2026-12-07) introduces shared v1 planning-context/proposal
 contracts, immutable PR #16 values, offline-only settings and a deterministic
 synthetic fake. No live model, prompt/service, feasibility engine or persistence.

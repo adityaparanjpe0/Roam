@@ -1,5 +1,11 @@
 # Roam MVP handoff
 
+PR #15 Milestone 3 adds Groq transport and mocked envelope/usage/failure tests.
+Milestone 2 is committed as 4f6caf0. Remaining: semantic acceptance/service and
+admission controls (M4), then reusable evaluation/runbook (M5). Normal activation
+remains offline-only. No live schema/model quality, account/$0 or source-rights
+evidence is inferred from mocked transport. See ADR 0019.
+
 PR #15 Milestone 2 now adds canonical context, a private ID lookup, prompt v1 and
 explicit schema projection, with no provider calls or shared-contract changes.
 Milestone 1 is committed as 2d8156a. Next is the provider adapter after review;

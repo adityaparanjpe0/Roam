@@ -1,0 +1,227 @@
+"""Bounded Groq wire adapter; content is NOT an accepted itinerary proposal."""
+
+import json
+from dataclasses import dataclass
+from time import monotonic
+from typing import Literal
+
+import httpx
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SecretStr,
+    ValidationError,
+    model_validator,
+)
+
+from app.core.llm_config import LlmConfigurationError, LlmSettings
+from app.services.proposal_context import PreparedProposal
+
+URL = "https://api.groq.com/openai/v1/chat/completions"
+MAX_REQUEST_BYTES = 81_920
+MAX_RESPONSE_BYTES = 262_144
+
+
+class LlmProviderError(Exception):
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__("LLM request failed: " + code)
+
+
+class GroqAccess(BaseModel):
+    """Explicit constructor access only; no live environment loader in M3."""
+
+    model_config = ConfigDict(frozen=True, hide_input_in_errors=True, extra="forbid")
+    app_env: Literal["development"]
+    approved: bool = Field(strict=True)
+    api_key: SecretStr = Field(repr=False, exclude=True)
+
+    @model_validator(mode="after")
+    def approved_key(self) -> "GroqAccess":
+        key = self.api_key.get_secret_value()
+        if (
+            not self.approved
+            or not 1 <= len(key) <= 256
+            or any(not c.isascii() or not (c.isalnum() or c in "-_") for c in key)
+        ):
+            raise ValueError(
+                "Explicit approved development access and a safe key required"
+            )
+        return self
+
+
+class TokenUsage(BaseModel):
+    model_config = ConfigDict(strict=True, frozen=True, hide_input_in_errors=True)
+    prompt_tokens: int = Field(ge=0, le=131072)
+    completion_tokens: int = Field(ge=0, le=4096)
+    total_tokens: int = Field(ge=0, le=135168)
+
+    @model_validator(mode="after")
+    def totals(self) -> "TokenUsage":
+        if self.total_tokens != self.prompt_tokens + self.completion_tokens:
+            raise ValueError("Inconsistent token usage")
+        return self
+
+
+@dataclass(frozen=True, repr=False)
+class LlmResponse:
+    content: str
+    model: str
+    usage: TokenUsage | None
+    reasoning_tokens: int | None
+
+
+def _parse(document: object, model: str) -> LlmResponse:
+    if not isinstance(document, dict) or document.get("model") != model:
+        raise ValueError("Invalid model envelope")
+    choices = document.get("choices")
+    if (
+        not isinstance(choices, list)
+        or len(choices) != 1
+        or not isinstance(choices[0], dict)
+    ):
+        raise ValueError("Invalid choices")
+    choice = choices[0]
+    reason = choice.get("finish_reason")
+    if reason == "length":
+        raise LlmProviderError("TRUNCATED")
+    if reason == "content_filter":
+        raise LlmProviderError("REFUSED")
+    if (
+        reason != "stop"
+        or type(choice.get("index")) is not int
+        or choice.get("index") != 0
+    ):
+        raise ValueError("Incomplete generation")
+    message = choice.get("message")
+    if not isinstance(message, dict) or message.get("role") != "assistant":
+        raise ValueError("Invalid message")
+    if message.get("refusal"):
+        raise LlmProviderError("REFUSED")
+    if message.get("tool_calls") or message.get("function_call"):
+        raise ValueError("Tools are forbidden")
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Empty content")
+    raw_usage = document.get("usage")
+    usage = TokenUsage.model_validate(raw_usage) if raw_usage is not None else None
+    reasoning = None
+    if isinstance(raw_usage, dict) and "completion_tokens_details" in raw_usage:
+        details = raw_usage["completion_tokens_details"]
+        if not isinstance(details, dict):
+            raise ValueError("Invalid usage details")
+        reasoning = details.get("reasoning_tokens")
+        if reasoning is not None and (
+            type(reasoning) is not int
+            or usage is None
+            or not 0 <= reasoning <= usage.completion_tokens
+        ):
+            raise ValueError("Invalid reasoning usage")
+    return LlmResponse(content, model, usage, reasoning)
+
+
+class GroqLlmProvider:
+    def __init__(
+        self,
+        access: GroqAccess,
+        settings: LlmSettings,
+        *,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        # Revalidate even internally constructed configuration before any I/O.
+        try:
+            self._access = GroqAccess.model_validate(
+                {
+                    "app_env": access.app_env,
+                    "approved": access.approved,
+                    "api_key": access.api_key,
+                }
+            )
+            self._settings = LlmSettings.model_validate(settings.model_dump())
+        except ValidationError:
+            raise LlmConfigurationError("Invalid explicit Groq access.") from None
+        self._transport = transport
+
+    def generate(self, prepared: PreparedProposal) -> LlmResponse:
+        payload = {
+            "model": self._settings.model,
+            "messages": [
+                {"role": "system", "content": prepared.system_message},
+                {"role": "user", "content": prepared.user_message},
+            ],
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "itinerary_proposal_v1",
+                    "strict": True,
+                    "schema": prepared.response_schema,
+                },
+            },
+            "reasoning_effort": "low",
+            "include_reasoning": False,
+            "max_completion_tokens": 4096,
+            "stream": False,
+            "n": 1,
+        }
+        body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
+        if len(body) > MAX_REQUEST_BYTES:
+            raise LlmProviderError("INPUT_LIMIT")
+        raw = self._request(body)
+        try:
+            return _parse(json.loads(raw), self._settings.model)
+        except (ValueError, TypeError, UnicodeError, RecursionError):
+            raise LlmProviderError("INVALID_RESPONSE") from None
+
+    def _request(self, body: bytes) -> bytes:
+        deadline = monotonic() + 60
+        try:
+            with httpx.Client(
+                timeout=httpx.Timeout(30, connect=10),
+                trust_env=False,
+                follow_redirects=False,
+                transport=self._transport,
+            ) as client:
+                with client.stream(
+                    "POST",
+                    URL,
+                    content=body,
+                    headers={
+                        "Authorization": "Bearer "
+                        + self._access.api_key.get_secret_value(),
+                        "Content-Type": "application/json",
+                        "Accept": "application/json",
+                    },
+                ) as response:
+                    status = response.status_code
+                    if status in {400, 401, 403, 404}:
+                        raise LlmProviderError("CONFIGURATION")
+                    if status == 429:
+                        raise LlmProviderError("RATE_LIMITED")
+                    if status >= 500:
+                        raise LlmProviderError("UNAVAILABLE")
+                    if (
+                        status != 200
+                        or response.headers.get("content-type", "")
+                        .split(";")[0]
+                        .strip()
+                        .lower()
+                        != "application/json"
+                    ):
+                        raise LlmProviderError("INVALID_RESPONSE")
+                    data = bytearray()
+                    for chunk in response.iter_bytes():
+                        if monotonic() > deadline:
+                            raise LlmProviderError("TIMEOUT")
+                        if len(data) + len(chunk) > MAX_RESPONSE_BYTES:
+                            raise LlmProviderError("RESPONSE_LIMIT")
+                        data.extend(chunk)
+                    if monotonic() > deadline:
+                        raise LlmProviderError("TIMEOUT")
+                    return bytes(data)
+        except httpx.TimeoutException:
+            raise LlmProviderError("TIMEOUT") from None
+        except httpx.DecodingError:
+            raise LlmProviderError("INVALID_RESPONSE") from None
+        except httpx.HTTPError:
+            raise LlmProviderError("UNAVAILABLE") from None

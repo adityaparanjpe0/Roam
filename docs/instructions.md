@@ -5,6 +5,12 @@
 
 ## 1. Working agreement
 
+PR #15 Milestone 3 tests the Groq adapter with explicit synthetic access and
+HTTPX MockTransport. Keep normal LLM environment settings offline. No live
+activation or generation service exists yet; never treat raw LlmResponse content
+as an accepted proposal. Reasoning counts inside completion usage/caps, not as
+another budget. No real key/account configuration is authorized by this milestone.
+
 PR #15 Milestone 2 consumers should use prepare_proposal for canonical context,
 versioned instructions, projected schema and private candidate lookup. Never
 log full prepared messages. Do not treat fits_reference_free_tpm as account

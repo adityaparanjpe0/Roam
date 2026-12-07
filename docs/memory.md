@@ -8,6 +8,39 @@
 
 ### Verified facts
 
+- 2026-12-07 PR #15 Milestone 3, owner: user with Codex assistance. Started on
+  clean feat/llm-itinerary-generation at human-committed M2 4f6caf0. Added bounded
+  Groq transport and mocked tests only; no environment activation/factory/service.
+  The normal loader still permits mock only. Explicit validated development
+  GroqAccess requires approval and a redacted secret; it cannot verify account
+  Free status or grant permission. No live call, key setup or billing change.
+- Fixed HTTPS chat-completions POST: allowlisted model, strict json_schema with
+  projected shared schema, low reasoning, include_reasoning=false, n=1, no stream,
+  max_completion_tokens=4096 including reasoning. No tools, paid fallback, retries,
+  redirects or proxy inheritance. Actual request cap 80 KiB, retained decoded
+  response 256 KiB. Connect 10s and other phases 30s; elapsed 60s checks between
+  chunks/after completion, not a preemptive hard wall-clock guarantee.
+- Adapter accepts only expected model and one completed assistant choice.
+  Refusal/filtering and truncation are distinct safe failures; tool outputs,
+  malformed envelopes and inconsistent usage fail. LlmResponse hides repr and
+  retains no reasoning text. Optional usage remains unknown when absent; strict
+  input/completion/total counts must agree, optional reasoning <= completion and
+  never double-counted. Returned content is NOT accepted itinerary JSON: full
+  syntax/schema/reference acceptance and admission controls remain Milestone 4.
+- Initial focused 24 mocked tests passed (0.63s), then added explicit-access and
+  pre-I/O request-bound cases, for 26 new cases in final full suite. Final
+  `./.venv/bin/python -m pytest -q` from backend/
+  reported 892 passed, 136 skipped, one existing Starlette/httpx warning (8.65s).
+  PostgreSQL not opted in. Ruff check passed, format 119 files already formatted,
+  mypy app/scripts 64 source files clean, editor diagnostics clean for both new
+  Python files, Git whitespace passed. Existing HTTPX live denial stayed active.
+- Updated ADR/design/instructions/handoff. Shared PR #16 contracts unchanged.
+  No .env, dependency, frontend, database/migration or CI change. No installs,
+  commits, pushes or merges. Milestone 3 awaits review; M4 has not started.
+  Real Free-account limits, strict schema compatibility, reasoning usage and model
+  quality remain unverified. Restricted Google data is still excluded; future
+  smoke calls require separate approval and are not comprehensive AI evaluation.
+
 - 2026-12-07 PR #15 Milestone 2, owner: user with Codex assistance. Started on
   clean feat/llm-itinerary-generation at human-committed Milestone 1 2d8156a.
   Added prepare_proposal, versioned itinerary-proposal-v1 text template and eight
