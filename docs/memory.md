@@ -8,6 +8,39 @@
 
 ### Verified facts
 
+- 2026-12-07 PR #15 Milestone 2, owner: user with Codex assistance. Started on
+  clean feat/llm-itinerary-generation at human-committed Milestone 1 2d8156a.
+  Added prepare_proposal, versioned itinerary-proposal-v1 text template and eight
+  offline tests. Shared PR #16 schemas/domain are unchanged; no teammate approval
+  or live schema compatibility is inferred from the commit.
+- Canonical compact JSON orders candidates by existing opaque ID without
+  regenerating IDs or changing input; read-only private lookup maps IDs to
+  trusted CandidateContext. Excludes unnecessary title/source-policy metadata
+  from model text, preserves unknown values and isolates untrusted text in JSON
+  beneath separate system instructions. No guarantee of perfect injection
+  resistance; no tools, provider calls, DB access or semantic acceptance added.
+- Explicit output-schema projection preserves required object/array/ref shape
+  and forbids extra properties; omits format/pattern/size constraints handled
+  by local Pydantic validation. Unknown schema keywords fail closed. Groq wire
+  acceptance remains Milestone 3/live verification, not proven by projection.
+- Full envelope includes system/user/schema overhead. Measured bytes/reservation
+  proxies: 2,140/6,748 for one day/one candidate; 13,800/18,408 for fourteen days/
+  56 ordinary candidates; 65,199/69,807 for maximum Unicode context. Separate
+  application envelope cap is 73,728 bytes. Reservation is bytes + 4,096 total
+  completion tokens (including reasoning) + 512 margin, not actual tokenization
+  or account allowance. Last two exceed reference 8,000 TPM diagnostic. Nothing
+  is truncated; live admission/usage accounting is later work. No free-tier
+  maximum-trip generation or model-quality claim.
+- Focused tests eight passed (0.71s). Final backend suite 866 passed, 136 skipped,
+  one existing Starlette/httpx warning (6.39s). PostgreSQL not opted in. Ruff lint
+  passed, format 117 files already formatted, mypy app/scripts 63 sources clean,
+  editor diagnostics clean for both new Python files and Git whitespace passed.
+- Updated ADR/design/instructions/handoff. No real .env, dependencies, HTTP
+  adapter, quota system, schema/migration, frontend or CI changes. No live calls,
+  installs, charges, commits or pushes. Milestone 2 awaits review; Milestone 3
+  has not started. Source rights/account checks and semantic acceptance remain
+  explicitly gated in later milestones.
+
 - 2026-12-07 PR #15 Milestone 1, owner: user with Codex assistance, on clean
   feat/llm-itinerary-generation at 806d821 (PR #14 merge). Added shared v1
   Pydantic context/proposal contracts, immutable PR #16 values/conversion,

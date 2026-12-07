@@ -5,6 +5,12 @@
 
 ## 1. Working agreement
 
+PR #15 Milestone 2 consumers should use prepare_proposal for canonical context,
+versioned instructions, projected schema and private candidate lookup. Never
+log full prepared messages. Do not treat fits_reference_free_tpm as account
+verification or permission for a live call. Shared PR #16 schemas are unchanged;
+semantic acceptance remains Milestone 4. See ADR 0019 for byte/token distinctions.
+
 PR #15 Milestone 1 is offline only. Keep LLM_MODE=mock and
 LLM_LIVE_ACCESS_APPROVED=false; keys cannot activate a provider. PR #16 consumes
 the shared proposal schemas/domain conversion and synthetic fixtures without an

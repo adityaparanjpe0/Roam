@@ -37,6 +37,15 @@ for measured maximum contexts, shared-team ownership and concrete PR #17 licensi
 gates. No ordinary Google content may be sent to the LLM. Three future live calls
 would be smoke checks, not model-quality benchmarks. No live access is authorized.
 
+Milestone 2 adds deterministic context construction, read-only candidate lookup,
+versioned prompt and explicit response-schema projection. Shared PR #16 contracts
+remain unchanged. Preserve all dates/candidates/constraints; omit unnecessary
+title/source-policy metadata from model-visible data. Measure system/user/schema
+envelope together with a separate 72 KiB byte bound. A conservative byte-based
+token reservation includes 4,096 completion tokens (reasoning included) and a
+framing margin; it is not actual tokenization/account capacity. No live admission,
+HTTP adapter, generation service, semantic validation or model call yet.
+
 PR #14 Milestones 1–4 (2026-12-04) add directed routing domain/Pydantic contracts,
 offline-default settings, asymmetric synthetic fixtures and a Google Compute
 Routes adapter and authenticated `POST /api/v1/routes/estimate` tested with

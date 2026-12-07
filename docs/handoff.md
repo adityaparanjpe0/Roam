@@ -1,5 +1,10 @@
 # Roam MVP handoff
 
+PR #15 Milestone 2 now adds canonical context, a private ID lookup, prompt v1 and
+explicit schema projection, with no provider calls or shared-contract changes.
+Milestone 1 is committed as 2d8156a. Next is the provider adapter after review;
+live permission, token-account capacity and PR #17 grounding rights remain gated.
+
 2026-12-07: PR #14 is merged at main `806d821`. PR #15 Milestone 1 on
 feat/llm-itinerary-generation adds shared proposal/context contracts, offline
 settings and synthetic fake only. PR #16 can consume those contracts independently;

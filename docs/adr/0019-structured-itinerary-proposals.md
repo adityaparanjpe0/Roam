@@ -1,8 +1,53 @@
 # ADR 0019: Shared itinerary proposals before provider integration
 
 - Date: 2026-12-07
-- Status: approved plan; Milestone 1 implemented locally, awaiting human review
+- Status: Milestone 1 human-committed; Milestone 2 implemented locally for review
 - Owner: user with Codex assistance
+
+## Milestone 2: bounded context and versioned prompt
+
+Milestone 1 is human-committed as 2d8156a. PR #16's shared schemas/domain are
+unchanged. prepare_proposal builds canonical compact JSON and a read-only private
+candidate lookup using the existing opaque IDs; it never regenerates IDs, ranks,
+drops or trims candidates. IDs are assigned by the trusted caller when creating
+the shared context. The lookup resolves them back to CandidateContext; mapping
+to location/provider/DB records remains future orchestration responsibility.
+
+The versioned text template is itinerary-proposal-v1. Trusted instructions are
+separate from serialized untrusted preferences/candidate text. Title is excluded
+as unnecessary; source-policy tags are checked by the input contract but omitted
+from model-visible candidates. Unknown cost/availability/duration is preserved.
+This is structural isolation, not a guarantee the model resists every injection.
+No tools, credentials, database writes, live provider or semantic acceptance is
+added. Read-only lookup and hidden repr reduce accidental mutation/logging.
+
+The provider-schema projection retains types, object properties, required,
+additionalProperties=false, arrays and definitions/references. Explicitly omit
+titles, date formats, patterns and collection/string bounds; those stay in local
+Pydantic checks. Unexpected schema keywords fail closed instead of being silently
+discarded. This projection's compatibility is mocked/tested software behavior,
+not a claim Groq accepted the schema live. Milestone 3 must verify its wire envelope.
+
+Prepared input bytes include system/user messages and projected response schema,
+not just candidate JSON. Preserve the 64 KiB shared context and allow a separate
+72 KiB full-envelope bound. The diagnostic conservative token reservation is
+full UTF-8 envelope bytes + 4,096 completion tokens + 512 framing margin.
+Completion includes reasoning; low effort does not create another allowance.
+This intentionally pessimistic proxy is not measured tokenization or a provider
+spending guarantee. It may reject some requests that would fit a tokenizer;
+do not pretend byte counts are actual usage. fits_reference_free_tpm compares
+only to the documented 8,000 TPM reference, not the actual account's allowance.
+
+Measured envelope bytes / conservative reservation: one day/one candidate
+2,140 / 6,748; fourteen days/56 ordinary candidates 13,800 / 18,408; maximum
+Unicode context 65,199 / 69,807. The last two exceed the reference diagnostic.
+These are not measured tokens or evidence of actual provider acceptance/rejection.
+
+All valid contexts can be prepared offline up to the byte bound, including the
+maximum trip; a false budget diagnostic does not alter trip/context data. Live
+admission/account accounting remains later work and must return a clear capacity
+failure rather than truncate data, call a paid model or upgrade. No ranking,
+tokenizer stack, new quota infrastructure or provider-specific network is added.
 
 ## Shared PR #16 contract
 
