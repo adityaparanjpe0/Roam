@@ -99,9 +99,16 @@ def evaluate(
     pause: Callable[[float], None] = sleep,
     guard: GenerationGuard | None = None,
     show_proposals: bool = False,
+    diagnostic_one_request: bool = False,
+    remaining_two_requests: bool = False,
 ) -> dict[str, object]:
     live = access is not None
-    cases = scenarios()[:3] if live else scenarios()
+    if remaining_two_requests:
+        cases = scenarios()[1:3]
+    elif diagnostic_one_request:
+        cases = scenarios()[:1]
+    else:
+        cases = scenarios()[:3] if live else scenarios()
     rows: list[dict[str, object]] = []
     emitted_total = unsupported_total = 0
     guard = guard if guard is not None else GenerationGuard()
@@ -121,12 +128,15 @@ def evaluate(
         started = perf_counter()
         error_code = None
         outcome = None
+        validation_issues: list[dict[str, object]] = []
         try:
             outcome = generate_proposal(
                 context, access=access, provider=recorder, guard=guard
             )
         except (LlmProviderError, ProposalRejected, GenerationLimitError) as error:
             error_code = error.code
+            if isinstance(error, ProposalRejected):
+                validation_issues = error.issues
         output = recorder.response if recorder is not None else None
         content = (
             output.content
@@ -187,6 +197,23 @@ def evaluate(
             rows[-1]["synthetic_proposal"] = outcome.result.proposal.model_dump(
                 mode="json"
             )
+        if diagnostic_one_request or remaining_two_requests:
+            rows[-1]["validation_issues"] = validation_issues
+            if (
+                content is not None
+                and len(content.encode("utf-8", errors="replace")) <= 65536
+            ):
+                # Only fixed synthetic scenarios can reach this explicit opt-in.
+                # Never expose authorization headers, reasoning or provider envelope.
+                try:
+                    display = json.dumps(json.loads(content), ensure_ascii=False)
+                except (ValueError, RecursionError):
+                    display = "[Invalid JSON not displayed]"
+                rows[-1]["synthetic_output_json"] = (
+                    display.replace(access.api_key.get_secret_value(), "[REDACTED]")
+                    if access is not None
+                    else display
+                )
         if live:
             print(
                 json.dumps(
@@ -238,7 +265,15 @@ def evaluate(
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--live-groq", action="store_true")
+    parser.add_argument(
+        "--diagnostic-one-request",
+        action="store_true",
+        help="Explicit synthetic-only diagnostic output, one case maximum.",
+    )
     parser.add_argument("--confirm-three-requests", action="store_true")
+    parser.add_argument("--remaining-two-requests", action="store_true")
+    parser.add_argument("--confirm-two-requests", action="store_true")
+    parser.add_argument("--confirm-one-request", action="store_true")
     parser.add_argument("--confirm-free-account", action="store_true")
     parser.add_argument(
         "--show-proposals",
@@ -247,11 +282,33 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
     access = None
+    if args.diagnostic_one_request and args.remaining_two_requests:
+        parser.error("Choose one diagnostic scenario selection.")
+    if (
+        args.diagnostic_one_request or args.remaining_two_requests
+    ) and not args.live_groq:
+        parser.error("Raw synthetic diagnostics require explicitly approved live mode.")
     if args.live_groq:
         if os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
             parser.error("Live evaluation is forbidden in CI.")
         if (
-            not args.confirm_three_requests
+            not (
+                args.confirm_two_requests
+                if args.remaining_two_requests
+                else args.confirm_one_request
+                if args.diagnostic_one_request
+                else args.confirm_three_requests
+            )
+            or (
+                sum(
+                    (
+                        args.confirm_one_request,
+                        args.confirm_two_requests,
+                        args.confirm_three_requests,
+                    )
+                )
+                != 1
+            )
             or not args.confirm_free_account
             or os.environ.get("LLM_LIVE_ACCESS_APPROVED") != "true"
         ):
@@ -268,7 +325,12 @@ def main(argv: list[str] | None = None) -> int:
                 raise LlmConfigurationError("Unapproved model")
         except (ValidationError, LlmConfigurationError):
             parser.error("Approved development Free-account configuration is required.")
-    elif args.confirm_three_requests or args.confirm_free_account:
+    elif (
+        args.confirm_three_requests
+        or args.confirm_two_requests
+        or args.confirm_one_request
+        or args.confirm_free_account
+    ):
         parser.error("Live acknowledgments require --live-groq.")
     # Offline CLI ignores ambient live flags; runtime service stays strict.
     if access is None:
@@ -290,7 +352,12 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     os.environ[key] = value
     else:
-        report = evaluate(access=access, show_proposals=args.show_proposals)
+        report = evaluate(
+            access=access,
+            show_proposals=args.show_proposals,
+            diagnostic_one_request=args.diagnostic_one_request,
+            remaining_two_requests=args.remaining_two_requests,
+        )
     print(json.dumps(report, indent=2))
     rates = report["rates"]
     assert isinstance(rates, dict)

@@ -83,8 +83,18 @@ class PlanningContext(ProposalModel):
 
 class ActivityProposalModel(ProposalModel):
     candidate_id: CandidateID
-    start_time: str
-    end_time: str
+    start_time: str = Field(
+        description=(
+            "CHOOSE a proposed local 24-hour HH:MM start (00:00–23:59), "
+            "e.g. 09:00. Never unknown or null."
+        )
+    )
+    end_time: str = Field(
+        description=(
+            "CHOOSE a proposed local 24-hour HH:MM end, e.g. 10:00, "
+            "strictly after start_time on the same date. Never unknown or null."
+        )
+    )
 
     @field_validator("start_time", "end_time", mode="before")
     @classmethod

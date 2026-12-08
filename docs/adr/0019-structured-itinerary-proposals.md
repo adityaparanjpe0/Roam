@@ -6,6 +6,42 @@
 
 ## Milestone 5: reusable evaluation and smoke gates
 
+Final smoke update: separately approved remaining two prompt-v2 cases both passed,
+exactly two calls with one 61-second pause and no retry. Food/culture: 724 input,
+142 completion, 866 total, reasoning subset 47, 751.63 ms. Unknown-information:
+683/85/768, reasoning 27, 553.83 ms. All parse/schema/reference/date/acceptance
+checks passed. Together with the earlier v2 single-case success, all three small
+synthetic scenarios are verified; v1's two failures remain historical evidence.
+No feasibility, comprehensive quality, real-data rights or billing-dashboard
+claim. See runbook for proposals and final limitations. No more calls authorized.
+
+Latest live evidence: separately approved prompt-v2 retest accepted one synthetic
+proposal (2027-03-01, c_00000000, 10:00–11:30), no retries. All acceptance stages
+passed. Actual tokens 683+93=776, reasoning subset 35, latency 677.26 ms.
+Mock/false preserved. This resolves the observed time-format failure for this
+case, not comprehensive generation quality/feasibility or real-data rights.
+Original multi-day smoke cases and account-side billing evidence remain pending.
+
+Prompt fix update: current behavioral version is itinerary-proposal-v2, with a
+clear distinction between proposed times and unknown factual data, explicit
+HH:MM choices and a valid shape example. Time-field descriptions now survive
+the provider projection; shared field shapes/local correctness remain unchanged.
+Groq docs demonstrate description metadata but regex/format enforcement was not
+explicitly established for the selected strict subset, so none is assumed.
+Single-case reservation is 7303; other smoke cases 7524 and 7303, all below the
+reference proxy (not actual usage). v1 remains historical. v2 live test is pending
+new single-request approval; no request/model switch/retry is authorized here.
+
+Focused debugging update: valid JSON dates/times reproduce identically under
+Python- and JSON-mode Pydantic validation. No global strict mode/date parsing bug
+or provider strict-mode toggle bug confirmed. Provider schema deliberately lacks
+some local constraints; full mocked envelopes prove both valid acceptance and
+shape-valid/local-invalid rejection. Actual failed live content remains lost.
+Safe bounded location/type diagnostics now survive rejection; synthetic-only
+single-request opt-in can show redacted normalized JSON without header/prompt/
+reasoning data. No schema or candidate check weakened. One future diagnostic
+request is prepared, not authorized/executed; see runbook for exact command.
+
 Approved live smoke update (2026-12-07): human confirmed Free access and allowed
 up to three calls. One real sightseeing call returned parseable content and
 536 prompt / 151 completion / 687 total tokens, including 97 reasoning tokens,

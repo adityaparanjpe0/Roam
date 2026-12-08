@@ -14,6 +14,45 @@ from scripts import evaluate_itinerary_proposals as runner
 FLAGS = ["--live-groq", "--confirm-three-requests", "--confirm-free-account"]
 
 
+def test_remaining_two_selection_and_pause(monkeypatch):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)
+    contexts = [c for _, c in runner.scenarios()[1:3]]
+    calls, waits, now = [], [], [0.0]
+
+    class Stub:
+        def generate(self, prepared):
+            context = contexts[len(calls)]
+            calls.append(prepared)
+            return LlmResponse(
+                FakeLlmProvider().propose(context).proposal.model_dump_json(),
+                LlmSettings().model,
+                None,
+                None,
+            )
+
+    def pause(seconds):
+        waits.append(seconds)
+        now[0] += seconds
+
+    report = runner.evaluate(
+        access=GroqAccess(
+            app_env="development", approved=True, api_key=SecretStr("synthetic-key")
+        ),
+        provider=Stub(),
+        guard=GenerationGuard(clock=lambda: now[0]),
+        pause=pause,
+        remaining_two_requests=True,
+        show_proposals=True,
+    )
+    assert len(calls) == report["provider_requests"] == 2
+    assert [r["scenario"] for r in report["cases"]] == [
+        "food_culture",
+        "unknown_information",
+    ]
+    assert waits == [61] and report["rates"]["accepted"] == 1
+
+
 def test_opt_in_display_contains_only_accepted_synthetic_proposals(monkeypatch, capsys):
     monkeypatch.setenv("GROQ_API_KEY", "PRIVATE_KEY")
     assert runner.main(["--show-proposals"]) == 0

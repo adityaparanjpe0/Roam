@@ -12,7 +12,7 @@ from app.schemas.itinerary_proposals import (
     PlanningContext,
 )
 
-PROMPT_VERSION = "itinerary-proposal-v1"
+PROMPT_VERSION = "itinerary-proposal-v2"
 COMPLETION_TOKEN_CAP = 4096  # Visible output AND reasoning, not two allowances.
 TOKEN_FRAMING_MARGIN = 512
 PUBLISHED_FREE_TPM = 8000  # Reference only; account limits must be checked live.
@@ -51,6 +51,7 @@ def _schema_projection(value: object) -> object:
         "items",
         "$defs",
         "$ref",
+        "description",
     }
     result: dict[str, object] = {}
     for key, item in value.items():
@@ -99,7 +100,7 @@ def prepare_proposal(context: PlanningContext) -> PreparedProposal:
         {"schema_version": "1", "preferences": preferences, "candidates": candidates}
     )
     system_message = (
-        Path(__file__).resolve().parents[1] / "prompts" / "itinerary_proposal_v1.txt"
+        Path(__file__).resolve().parents[1] / "prompts" / "itinerary_proposal_v2.txt"
     ).read_text(encoding="utf-8")
     projected = _schema_projection(ItineraryProposalModel.model_json_schema())
     if not isinstance(projected, dict):

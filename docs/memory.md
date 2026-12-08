@@ -8,6 +8,118 @@
 
 ### Verified facts
 
+- 2026-12-07 final authorized remaining-v2 smoke, owner: user with Codex assistance.
+  Added/tested a bounded remaining-two selector and explicit two-request gate;
+  offline regression verifies exact cases and one injected 61-second pause.
+  Executed the real remaining-two CLI once: exactly two additional requests,
+  one actual 61-second pause, zero retries/corrections, both accepted.
+- Food/culture proposal: 2027-03-01 c_00000000 10:00–12:00 and 2027-03-02
+  c_00000001 14:00–16:00. Usage 724 input + 142 completion = 866 total, reasoning
+  47 included, latency 751.63 ms. Unknown-information: 2027-03-01 c_00000000
+  10:00–12:00; 683+85=768 total, reasoning subset 27, latency 553.83 ms.
+  Both JSON/schema/date/reference/acceptance stages passed, no unsupported IDs
+  or validation errors. Synthetic source facts remain unknown, not fabricated.
+- All three v2 smoke scenarios now pass across separately approved experiments:
+  2090 input + 320 completion = 2410 total reported tokens, reasoning subset 109.
+  Earlier v1 two failures remain in history. Five total PR #15 live requests
+  across explicit approvals, no additional calls or automatic retries. No Google
+  content or credentials exposed. Mock/false defaults verified after completion;
+  no billing/payment/upgrade action. Account-side charges still require human
+  verification, not read by this runner. No broad quality/feasibility/grounding claim.
+- Full final PR source/diff reviewed: internal service only, schema/reference
+  boundary intact, no model database/tools access, fixed host/key server-side,
+  bounded response/request, conservative process-local admission, explicit fake/
+  live provenance and opt-in synthetic diagnostics. No blocking issue identified
+  in scoped review. No new dependency, auth/schema/migration/frontend change;
+  high-confidence changed-file secret scan had no matches, .env untracked. Not
+  exhaustive vulnerability/secret auditing. Shared PR #16 shapes unchanged by
+  prompt v2 descriptions; PR #16 feasibility/PR #17 rights/orchestration deferred.
+- Final offline gates: 932 passed, 136 PostgreSQL skipped, existing Starlette/
+  httpx warning (6.74s initial final run); lint clean, format 128 files, mypy
+  app/scripts 68 sources clean. Same complete suite rerun after documentation,
+  (932 passed, 136 skipped, one warning, 6.58s), live HTTP denial still active.
+  TEST_DATABASE_ADMIN_URL absent, no isolated
+  PostgreSQL run or development fallback. Hosted CI/teammate review, actual
+  Free-account billing dashboard evidence, large-context live capacity and source
+  licensing remain limitations. No installs, .env edits, commit/push/merge.
+
+- 2026-12-07 explicitly approved v2 diagnostic: exactly one real Groq request,
+  no retries, openai/gpt-oss-20b, itinerary-proposal-v2, low effort/cap 4096.
+  Accepted output: days[2027-03-01], candidate c_00000000, 10:00–11:30. JSON,
+  schema, references, dates and acceptance all passed; no validation issues or
+  unsupported references. Actual usage 683 prompt + 93 completion = 776 total,
+  reasoning 35 included in completion, latency 677.26 ms. Default mock mode and
+  disabled approval verified after execution, no key exposed or billing change.
+- Resolves the observed unknown-time failure in this single synthetic case;
+  no model-quality, feasibility, 14-day, budget or real-world-grounding claim.
+  Other originally planned live scenarios remain unverified. Three cumulative
+  requests across three explicit approvals, never an automatic retry. No further
+  calls, commit/push/merge or account upgrade. Free status human-confirmed; actual
+  billing dashboard not independently verified. Updated runbook/ADR/README.
+
+- 2026-12-07 approved time-choice fix: prompt itinerary-proposal-v2 now explicitly
+  distinguishes chosen HH:MM schedule times from unknown candidate facts; includes
+  a valid shape example and preserves factual uncertainty. Time-field descriptions
+  reach the provider schema. v1 retained; contract shapes/local validators,
+  candidate checks, model/cap and no-retry policy unchanged. Official Groq docs
+  demonstrate descriptions, not explicit regex/time-format subset support; none
+  assumed. Unknown-time regression still rejects the original failure pattern.
+- Offline verification: 18 focused tests passed (0.71s); full suite 931 passed,
+  136 PostgreSQL tests skipped, one existing Starlette/httpx warning (6.70s).
+  Lint passed, format 128 files, mypy app/scripts 68 sources clean, editor checks
+  clean. Three smoke envelope bytes/reservation proxies: 2695/7303, 2916/7524,
+  2695/7303, all under reference 8000, not actual token/account proof. Wrapped
+  long description literals without changing values. Initial approval-review
+  usage block resolved after human continuation; no bypass or live retry.
+- Updated runbook/ADR. Single-request diagnostic command selects v2 automatically
+  but remains pending separate approval. No live v2 request or successful model
+  generation claimed. No billing, key, dependency, commit/push/merge action.
+
+- 2026-12-07 approved single-request diagnostic: one real Groq call, no retry,
+  model openai/gpt-oss-20b/low/4096. JSON contained day 2027-03-01, candidate
+  c_00000000, start_time=unknown and end_time=unknown. Correct INVALID_SCHEMA:
+  both time paths value_error, enclosing activities/days too_short. Raw arrays
+  were nonempty. Tokens 536 input + 128 completion = 664 total; reasoning 74
+  included in completion. Latency 477.65 ms. No accepted proposal. Default
+  mock/false preserved, no credentials exposed, billing change or Google data.
+- Immediate root cause confirmed as invalid time strings. Ambiguity between
+  unknown source facts and proposed schedule times is a likely prompt contributor;
+  projected time fields permit any string. Proposed prompt clarification and
+  schema descriptions, not validation weakening. No code fix implemented in
+  this diagnostic turn. Total live requests now two across separate approvals;
+  no further call, commit/push/merge. New approval required for any live retest.
+
+- 2026-12-07 focused PR #15 debugging, owner: user with Codex assistance. No
+  live request, provider/model switch or billing action. Inspected actual strict
+  request/schema projection and reproduced valid ISO-date/HH:MM acceptance under
+  both json.loads+model_validate and model_validate_json; results equal, local
+  global strict=False. No date-mode or native-strict-toggle defect confirmed.
+- The provider projection correctly retains object types/required/additional-
+  properties/refs but deliberately excludes local formats/bounds/interval rules.
+  Complete mocked Groq envelopes prove valid acceptance and reproduce local
+  rejection of shape-valid seconds-bearing times, malformed IDs, empty activities
+  and reversed intervals. These are hypotheses for the lost live failure, not
+  its confirmed cause. No schema, reference or date/time check weakened.
+- Confirmed diagnostic-loss defect fixed: ProposalRejected includes bounded
+  safe Pydantic loc/type details without input/msg/ctx; unknown keys are sanitized.
+  Opt-in --diagnostic-one-request restricts the fixed synthetic evaluator to one
+  case and requires --confirm-one-request plus existing live approval/Free gates.
+  It displays bounded normalized returned JSON with actual key redacted; normal
+  reports retain metrics-only behavior. No headers/reasoning/prompts exposed.
+  Three-call acknowledgment is rejected in single-request diagnostic mode.
+- Added seven pipeline/privacy/diagnostic regressions. Focused related tests
+  28 passed (0.58s); full final suite 928 passed, 136 skipped, one existing
+  Starlette/httpx warning (6.56s). Ruff lint passed, format 127 files, mypy
+  app/scripts 68 sources clean, editor checks clean for three changed Python
+  files. PostgreSQL not opted in; existing HTTPX live denial active. Corrected
+  a typing annotation and unused import during checks. No dependency installs,
+  real .env changes, commits, pushes or merges.
+- Runbook/ADR document the distinction and exact prepared diagnostic command.
+  Another single live request is necessary to identify the actual rejected field,
+  but is NOT approved/executed in this debugging pass. Successful real proposal
+  generation and account-side billing remain unverified. Previous stopped-run
+  one-request count unchanged; no retry occurred.
+
 - 2026-12-07 approved PR #15 live smoke, owner: user with Codex assistance.
   Human confirmed Free organization/expected limits and explicitly authorized
   up to three calls, stop first failure, no retries, 61-second spacing. Added

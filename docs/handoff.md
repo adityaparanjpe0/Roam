@@ -1,5 +1,11 @@
 # Roam MVP handoff
 
+PR #15 final v2 smoke: remaining two explicitly approved synthetic cases passed,
+two requests/one 61-second pause/no retry; all three v2 smoke scenarios now pass.
+Proposals stay feasibility-not-checked and unsaved. See the proposal runbook for
+actual tokens/latency, retained v1 failures and remaining PostgreSQL/CI/review/
+privacy/source-rights/large-context limitations. No new live request authorized.
+
 PR #15 approved live smoke (2026-12-07): one request, local INVALID_SCHEMA, stopped
 without retry; two cases not run. Provider authentication/usage worked but no
 accepted itinerary exists. Exact failing field is unknown because rejected

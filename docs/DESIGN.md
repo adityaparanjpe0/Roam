@@ -27,6 +27,12 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
+local acceptance across explicit approvals, with no automatic retries. This is
+real API integration evidence only; PR #16 feasibility and PR #17 licensed
+real-data orchestration/persistence remain separate. Earlier v1 failures remain
+documented, not removed from evaluation history. No broad quality guarantee.
+
 PR #15 live verification update (2026-12-07): approved experiment made one real
 Groq call, returned JSON and usage, then stopped on local INVALID_SCHEMA. Two
 planned cases were not run. No accepted itinerary or successful live generation

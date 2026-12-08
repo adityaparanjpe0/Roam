@@ -9,8 +9,11 @@ from app.schemas.itinerary_proposals import ItineraryProposalModel, PlanningCont
 
 
 class ProposalRejected(Exception):
-    def __init__(self, code: str) -> None:
+    def __init__(
+        self, code: str, issues: list[dict[str, object]] | None = None
+    ) -> None:
         self.code = code
+        self.issues = issues or []  # Locations/types only, never input/msg/context.
         super().__init__("Proposal rejected: " + code)
 
 
@@ -42,8 +45,30 @@ def accept_proposal(content: str, context: PlanningContext) -> ItineraryProposal
         raise ProposalRejected("INVALID_JSON") from None
     try:
         proposal = ItineraryProposalModel.model_validate(raw)
-    except ValidationError:
-        raise ProposalRejected("INVALID_SCHEMA") from None
+    except ValidationError as error:
+        allowed = {
+            "days",
+            "date",
+            "activities",
+            "candidate_id",
+            "start_time",
+            "end_time",
+        }
+        issues: list[dict[str, object]] = [
+            {
+                "loc": [
+                    part
+                    if isinstance(part, int) or part in allowed
+                    else "unknown_field"
+                    for part in issue["loc"]
+                ],
+                "type": issue["type"],
+            }
+            for issue in error.errors(
+                include_input=False, include_context=False, include_url=False
+            )[:20]
+        ]
+        raise ProposalRejected("INVALID_SCHEMA", issues) from None
     dates = [
         context.preferences.start_date + timedelta(days=i)
         for i in range(

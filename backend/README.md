@@ -9,6 +9,16 @@ contracts, private local environment setup, startup and troubleshooting, and the
 
 ## Itinerary proposals — PR #15
 
+Final smoke evidence: all three small prompt-v2 synthetic scenarios passed local
+acceptance across approved runs, including a two-day proposal. Earlier v1 failures
+remain documented. This verifies API/proposal compatibility, not feasibility,
+general model quality, real-world grounding or production capacity.
+
+Latest result: one separately approved prompt-v2 retest accepted the synthetic
+one-day proposal with valid proposed times. This resolves the observed format
+failure in that case; feasibility, broader quality and real-data grounding are
+not verified. The earlier rejected v1 result below is historical.
+
 Latest live smoke: one approved Groq request authenticated and returned usage,
 but local INVALID_SCHEMA rejection stopped the experiment. No accepted proposal;
 two cases unrun. See the runbook before requesting any renewed live verification.
