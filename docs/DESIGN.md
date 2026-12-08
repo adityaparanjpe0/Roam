@@ -27,6 +27,21 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #15 live verification update (2026-12-07): approved experiment made one real
+Groq call, returned JSON and usage, then stopped on local INVALID_SCHEMA. Two
+planned cases were not run. No accepted itinerary or successful live generation
+claim; exact rejected field was not retained. Default mock configuration remains.
+See the proposal runbook for measurements and renewed-approval/diagnostic gates.
+This supersedes older no-live-call snapshots below, not the Google-content ban.
+
+PR #15 Milestone 5 adds the reusable synthetic scenario/metric evaluator and
+[proposal runbook](runbooks/itinerary-proposals.md). Default is eight fake cases,
+zero provider calls; an explicitly approved live mode is at most three small
+synthetic smoke requests, paced 61 seconds apart, no retries, stop on failure.
+No endpoint, feasibility engine, persistence or Google-data transmission added.
+The CLI cannot verify billing tier/charges; account evidence and live schema/
+model compatibility remain unverified. Fixtures do not measure model quality.
+
 PR #15 Milestone 4 adds the internal generation service, strict JSON/schema/date/
 candidate acceptance and a fixed-size process-local generation guard. Fake and
 Groq content share acceptance; feasibility remains not_checked for PR #16.

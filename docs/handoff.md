@@ -1,5 +1,17 @@
 # Roam MVP handoff
 
+PR #15 approved live smoke (2026-12-07): one request, local INVALID_SCHEMA, stopped
+without retry; two cases not run. Provider authentication/usage worked but no
+accepted itinerary exists. Exact failing field is unknown because rejected
+content was not retained. Diagnostics and renewed approval remain live blockers;
+mock defaults preserved. Isolated PostgreSQL URL unavailable, tests not run.
+
+PR #15 Milestone 5 adds offline evaluation/runbook; M4 is committed as c98c833.
+Eight synthetic cases are software checks. The separately approved three-call
+Free Groq experiment remains unexecuted and cannot establish comprehensive model
+quality or licensed real-world grounding. See the proposal runbook for exact
+temporary configuration, failure accounting and live approval gates.
+
 PR #15 Milestone 4 adds internal service/acceptance/admission, with no public API
 or persistence. Milestone 3 is committed as 2883cfb. Remaining is Milestone 5's
 reusable evaluation/runbook/final review. Explicit live permission, actual token

@@ -5,6 +5,13 @@
 
 ## 1. Working agreement
 
+PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
+[runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.
+Never put live smoke mode in CI, expose keys, add retries or rerun without renewed
+approval. A 61-second pause between three approved cases is intentional. Keep
+normal LLM_MODE=mock and use only temporary explicit approval for the approved
+CLI run. No Google Places/Routes content belongs in these synthetic scenarios.
+
 PR #15 Milestone 4 callers use generate_proposal with validated PlanningContext.
 Accepted means schema/date/reference compliant, NOT feasibility checked or saved.
 Keep normal settings offline. Explicit live development access remains subject

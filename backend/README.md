@@ -7,6 +7,20 @@ settings and a migrated local database. See [AUTH](../docs/AUTH.md) for actual
 contracts, private local environment setup, startup and troubleshooting, and the
 [manual checklist](../docs/auth-manual-checklist.md) for live verification.
 
+## Itinerary proposals — PR #15
+
+Latest live smoke: one approved Groq request authenticated and returned usage,
+but local INVALID_SCHEMA rejection stopped the experiment. No accepted proposal;
+two cases unrun. See the runbook before requesting any renewed live verification.
+
+Internal proposal generation is offline by default; no endpoint, saved itinerary
+or feasibility claim. Run `uv run --locked python -m scripts.evaluate_itinerary_proposals`
+from backend/ for eight synthetic scenarios with zero provider requests. See
+the [proposal runbook](../docs/runbooks/itinerary-proposals.md) for metrics,
+configuration and the separately approved three-request Groq smoke procedure.
+Keep the real key in ignored .env. No Google content is sent to the LLM, and
+live integration/usage/billing remain unverified until that experiment runs.
+
 ## Routing estimates — PR #14
 
 Authenticated `POST /api/v1/routes/estimate` returns one directed walking or

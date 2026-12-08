@@ -1,8 +1,38 @@
 # ADR 0019: Shared itinerary proposals before provider integration
 
 - Date: 2026-12-07
-- Status: Milestones 1–3 human-committed; Milestone 4 local review, no live verification
+- Status: Milestones 1–4 human-committed; M5 offline evaluation local review, live approval pending
 - Owner: user with Codex assistance
+
+## Milestone 5: reusable evaluation and smoke gates
+
+Approved live smoke update (2026-12-07): human confirmed Free access and allowed
+up to three calls. One real sightseeing call returned parseable content and
+536 prompt / 151 completion / 687 total tokens, including 97 reasoning tokens,
+in 604.35 ms. Local proposal validation rejected INVALID_SCHEMA. The runner
+stopped, no retries, two cases not run and no between-case wait reached. No
+accepted proposal exists to display. Rejected output was not retained; the exact
+field/root cause is unverified. This proves provider authentication/envelope/
+usage retrieval, not successful itinerary generation or model quality. No Google
+content sent; mock defaults preserved. Test admin URL is absent, so isolated
+PostgreSQL tests could not run. Further live attempts require renewed approval
+after diagnostics. Account-side charge evidence remains manual. This update
+supersedes earlier statements that no PR #15 live call had ever occurred.
+
+M4 is committed as c98c833. scripts.evaluate_itinerary_proposals evaluates eight
+synthetic cases offline; a separately approved live path uses only three small
+cases, one request each, pacing 61 seconds between cases. No retry/repair and
+stop on first live failure. CI rejects live mode, acknowledgment flags and a
+temporary explicit approval environment are required, account tier still needs
+human verification. .env ignore/untracked status was verified, no values printed.
+
+Report stage validity, reference accuracy, usage when available (even after a
+returned response is rejected), latency, safe failures and all started-case
+denominators. No raw prompts, itinerary output, reasoning text or keys. Missing
+usage is null, no calls are made to count tokens, and live billing remains manual.
+Not-run cases are explicit. Default fake results are not model-quality evidence.
+See the [runbook](../runbooks/itinerary-proposals.md) for exact commands, metrics
+and limits. No actual live requests are authorized/executed by M5 implementation.
 
 ## Milestone 4: internal proposal acceptance and admission
 

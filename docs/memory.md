@@ -8,6 +8,75 @@
 
 ### Verified facts
 
+- 2026-12-07 approved PR #15 live smoke, owner: user with Codex assistance.
+  Human confirmed Free organization/expected limits and explicitly authorized
+  up to three calls, stop first failure, no retries, 61-second spacing. Added
+  opt-in --show-proposals for accepted synthetic output and an offline test.
+  Executed the live CLI ONCE with temporary child-process approval/development
+  flags and ignored .env via uv --no-sync. No key values printed; no Google data.
+- Actual result: one provider request to openai/gpt-oss-20b, low effort, 4096
+  completion cap. Sightseeing JSON parsed, then local INVALID_SCHEMA rejection;
+  stopped immediately. Two cases not run, zero retries/corrective calls, no
+  between-case pause reached. Usage 536 prompt + 151 completion = 687 total;
+  reasoning 97 is a subset of completion. Case latency 604.35 ms. These are real
+  provider measurements for one failure, not successful generation/model quality.
+- No accepted itinerary exists to display. The rejected content was not retained
+  after metric collection/process exit, so exact failed field/root cause cannot
+  be inferred. Native projected-shape compliance and deeper local schema checks
+  are distinct; do not claim the cause. Candidate/date accuracy is not assessable
+  after schema rejection; false stage flags are not proven incorrect references.
+  No subsequent live attempt was made; diagnostic work and renewed approval
+  are required after this stopped experiment.
+- Verified loaded defaults still LLM_MODE=mock and approval=false, without
+  displaying secrets or modifying .env. TEST_DATABASE_ADMIN_URL is absent, so
+  remaining isolated PostgreSQL tests could not run; no development DB fallback.
+  Account Free status is human-confirmed; actual account-side charge verification
+  remains manual, no measured billing claim. No billing upgrade/payment action.
+- Documented actual result in runbook/ADR/design/handoff/README. Final offline
+  regression 921 passed, 136 skipped, one existing Starlette/httpx warning (6.71s).
+  Ruff lint passed, format 126 files, mypy app/scripts 68 sources clean; Git
+  whitespace and .env ignored/untracked checks passed. Ten evaluator tests now
+  include opt-in synthetic display. No installs, DB operations, commits, pushes
+  or merges. Earlier no-live-call snapshots are superseded by this explicit run.
+
+- 2026-12-07 PR #15 Milestone 5 offline evaluation/documentation, owner: user
+  with Codex assistance. Started on clean feature branch at human-committed M4
+  c98c833. Verified git check-ignore .env returns .env and git ls-files .env
+  returns no tracked path. No secret values were read/printed; user reports a
+  Free Groq key configured without billing, not independently account-verified.
+- Added reusable scripts.evaluate_itinerary_proposals and proposal runbook plus
+  backend README/ADR/design/workflow/handoff updates. Eight synthetic offline
+  cases; optional live path only first three small cases, one request each,
+  paced 61 seconds between independent cases. No retry/repair, stop first live
+  provider/admission/proposal failure. All live acknowledgments, explicit
+  approval environment and development access required; CI refuses live mode.
+  Normal runtime remains mock. Offline CLI ignores/restores ambient live flags.
+- Reports started/planned/not-run cases, adapter attempts, parse/schema/date/
+  reference/acceptance metrics, measurable unsupported-reference fraction,
+  latency and optional actual token/reasoning counts, even when a returned
+  response is rejected. Provider failures remain in case-rate denominators.
+  Missing usage stays null. No raw prompts, itinerary outputs, reasoning text,
+  candidate labels or keys printed. Billing remains manual for live mode.
+- Nine focused safeguards tests passed (0.52s), including injected pacing clock
+  and fake providers only. Initial fake-wait test did not advance the guard clock;
+  corrected the test injection, not the production rate policy. Fixed final
+  comment length. Full backend 920 passed, 136 skipped, one existing Starlette/
+  httpx warning (5.88s); PostgreSQL not opted in. Ruff lint passed, format 126
+  files, mypy app/scripts 68 sources clean, editor diagnostics clean, new runbook
+  local links valid. Existing autouse HTTPX transport denial remained active.
+- Actual offline CLI smoke: eight cases accepted, zero provider requests, no
+  corrective calls. That is fake software evidence, not model quality. Proposed
+  live contexts byte/reservation proxies: sightseeing 2156/6764, two-day food/
+  culture 2377/6985, unknown-information 2156/6764, all below the reference 8000
+  diagnostic; not actual tokenization or account capacity verification.
+- Exact temporary live command and configuration are documented, but no live
+  experiment was executed/approved. Maximum three calls still needs separate
+  human approval, Free-account/privacy/model checks and account-side usage/$0
+  evidence. No Google Places/Routes content is transmitted by these scenarios.
+  No installs, real .env changes, DB operations, frontend, endpoint, migrations,
+  dependency/CI changes or commit/push/merge. M5 offline work awaits review;
+  PR #16/#17 and real-world source-rights gates remain unchanged.
+
 - 2026-12-07 PR #15 Milestone 4, owner: user with Codex assistance, on
   feat/llm-itinerary-generation at human-committed M3 2883cfb. Added internal
   generate_proposal, strict JSON/schema/date/reference acceptance and a small
