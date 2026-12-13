@@ -5,6 +5,40 @@
 
 ## 1. Working agreement
 
+PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
+[runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.
+Never put live smoke mode in CI, expose keys, add retries or rerun without renewed
+approval. A 61-second pause between three approved cases is intentional. Keep
+normal LLM_MODE=mock and use only temporary explicit approval for the approved
+CLI run. No Google Places/Routes content belongs in these synthetic scenarios.
+
+PR #15 Milestone 4 callers use generate_proposal with validated PlanningContext.
+Accepted means schema/date/reference compliant, NOT feasibility checked or saved.
+Keep normal settings offline. Explicit live development access remains subject
+to separate approval, Free-account/privacy checks and process-local admission.
+Capacity failures must not shorten trip data or trigger paid fallback. Do not
+log prompts/content; exceptions use safe static codes. See ADR 0019.
+
+PR #15 Milestone 3 tests the Groq adapter with explicit synthetic access and
+HTTPX MockTransport. Keep normal LLM environment settings offline. No live
+activation or generation service exists yet; never treat raw LlmResponse content
+as an accepted proposal. Reasoning counts inside completion usage/caps, not as
+another budget. No real key/account configuration is authorized by this milestone.
+
+PR #15 Milestone 2 consumers should use prepare_proposal for canonical context,
+versioned instructions, projected schema and private candidate lookup. Never
+log full prepared messages. Do not treat fits_reference_free_tpm as account
+verification or permission for a live call. Shared PR #16 schemas are unchanged;
+semantic acceptance remains Milestone 4. See ADR 0019 for byte/token distinctions.
+
+PR #15 Milestone 1 is offline only. Keep LLM_MODE=mock and
+LLM_LIVE_ACCESS_APPROVED=false; keys cannot activate a provider. PR #16 consumes
+the shared proposal schemas/domain conversion and synthetic fixtures without an
+LLM. Review/share that contract commit before provider-specific work. Existing
+trip dates/constraint lengths remain supported. See
+[ADR 0019](adr/0019-structured-itinerary-proposals.md) for boundaries, measured
+context sizes, deferred token admission and real-world grounding prerequisites.
+
 PR #14 Milestones 1–3 add routing contracts, safe settings, synthetic fixtures,
 Google adapter and authenticated `POST /api/v1/routes/estimate` on
 `feat/routing-integration`.

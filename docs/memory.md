@@ -1,12 +1,326 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-06
+> Last updated: 2026-12-07
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-07 final authorized remaining-v2 smoke, owner: user with Codex assistance.
+  Added/tested a bounded remaining-two selector and explicit two-request gate;
+  offline regression verifies exact cases and one injected 61-second pause.
+  Executed the real remaining-two CLI once: exactly two additional requests,
+  one actual 61-second pause, zero retries/corrections, both accepted.
+- Food/culture proposal: 2027-03-01 c_00000000 10:00–12:00 and 2027-03-02
+  c_00000001 14:00–16:00. Usage 724 input + 142 completion = 866 total, reasoning
+  47 included, latency 751.63 ms. Unknown-information: 2027-03-01 c_00000000
+  10:00–12:00; 683+85=768 total, reasoning subset 27, latency 553.83 ms.
+  Both JSON/schema/date/reference/acceptance stages passed, no unsupported IDs
+  or validation errors. Synthetic source facts remain unknown, not fabricated.
+- All three v2 smoke scenarios now pass across separately approved experiments:
+  2090 input + 320 completion = 2410 total reported tokens, reasoning subset 109.
+  Earlier v1 two failures remain in history. Five total PR #15 live requests
+  across explicit approvals, no additional calls or automatic retries. No Google
+  content or credentials exposed. Mock/false defaults verified after completion;
+  no billing/payment/upgrade action. Account-side charges still require human
+  verification, not read by this runner. No broad quality/feasibility/grounding claim.
+- Full final PR source/diff reviewed: internal service only, schema/reference
+  boundary intact, no model database/tools access, fixed host/key server-side,
+  bounded response/request, conservative process-local admission, explicit fake/
+  live provenance and opt-in synthetic diagnostics. No blocking issue identified
+  in scoped review. No new dependency, auth/schema/migration/frontend change;
+  high-confidence changed-file secret scan had no matches, .env untracked. Not
+  exhaustive vulnerability/secret auditing. Shared PR #16 shapes unchanged by
+  prompt v2 descriptions; PR #16 feasibility/PR #17 rights/orchestration deferred.
+- Final offline gates: 932 passed, 136 PostgreSQL skipped, existing Starlette/
+  httpx warning (6.74s initial final run); lint clean, format 128 files, mypy
+  app/scripts 68 sources clean. Same complete suite rerun after documentation,
+  (932 passed, 136 skipped, one warning, 6.58s), live HTTP denial still active.
+  TEST_DATABASE_ADMIN_URL absent, no isolated
+  PostgreSQL run or development fallback. Hosted CI/teammate review, actual
+  Free-account billing dashboard evidence, large-context live capacity and source
+  licensing remain limitations. No installs, .env edits, commit/push/merge.
+
+- 2026-12-07 explicitly approved v2 diagnostic: exactly one real Groq request,
+  no retries, openai/gpt-oss-20b, itinerary-proposal-v2, low effort/cap 4096.
+  Accepted output: days[2027-03-01], candidate c_00000000, 10:00–11:30. JSON,
+  schema, references, dates and acceptance all passed; no validation issues or
+  unsupported references. Actual usage 683 prompt + 93 completion = 776 total,
+  reasoning 35 included in completion, latency 677.26 ms. Default mock mode and
+  disabled approval verified after execution, no key exposed or billing change.
+- Resolves the observed unknown-time failure in this single synthetic case;
+  no model-quality, feasibility, 14-day, budget or real-world-grounding claim.
+  Other originally planned live scenarios remain unverified. Three cumulative
+  requests across three explicit approvals, never an automatic retry. No further
+  calls, commit/push/merge or account upgrade. Free status human-confirmed; actual
+  billing dashboard not independently verified. Updated runbook/ADR/README.
+
+- 2026-12-07 approved time-choice fix: prompt itinerary-proposal-v2 now explicitly
+  distinguishes chosen HH:MM schedule times from unknown candidate facts; includes
+  a valid shape example and preserves factual uncertainty. Time-field descriptions
+  reach the provider schema. v1 retained; contract shapes/local validators,
+  candidate checks, model/cap and no-retry policy unchanged. Official Groq docs
+  demonstrate descriptions, not explicit regex/time-format subset support; none
+  assumed. Unknown-time regression still rejects the original failure pattern.
+- Offline verification: 18 focused tests passed (0.71s); full suite 931 passed,
+  136 PostgreSQL tests skipped, one existing Starlette/httpx warning (6.70s).
+  Lint passed, format 128 files, mypy app/scripts 68 sources clean, editor checks
+  clean. Three smoke envelope bytes/reservation proxies: 2695/7303, 2916/7524,
+  2695/7303, all under reference 8000, not actual token/account proof. Wrapped
+  long description literals without changing values. Initial approval-review
+  usage block resolved after human continuation; no bypass or live retry.
+- Updated runbook/ADR. Single-request diagnostic command selects v2 automatically
+  but remains pending separate approval. No live v2 request or successful model
+  generation claimed. No billing, key, dependency, commit/push/merge action.
+
+- 2026-12-07 approved single-request diagnostic: one real Groq call, no retry,
+  model openai/gpt-oss-20b/low/4096. JSON contained day 2027-03-01, candidate
+  c_00000000, start_time=unknown and end_time=unknown. Correct INVALID_SCHEMA:
+  both time paths value_error, enclosing activities/days too_short. Raw arrays
+  were nonempty. Tokens 536 input + 128 completion = 664 total; reasoning 74
+  included in completion. Latency 477.65 ms. No accepted proposal. Default
+  mock/false preserved, no credentials exposed, billing change or Google data.
+- Immediate root cause confirmed as invalid time strings. Ambiguity between
+  unknown source facts and proposed schedule times is a likely prompt contributor;
+  projected time fields permit any string. Proposed prompt clarification and
+  schema descriptions, not validation weakening. No code fix implemented in
+  this diagnostic turn. Total live requests now two across separate approvals;
+  no further call, commit/push/merge. New approval required for any live retest.
+
+- 2026-12-07 focused PR #15 debugging, owner: user with Codex assistance. No
+  live request, provider/model switch or billing action. Inspected actual strict
+  request/schema projection and reproduced valid ISO-date/HH:MM acceptance under
+  both json.loads+model_validate and model_validate_json; results equal, local
+  global strict=False. No date-mode or native-strict-toggle defect confirmed.
+- The provider projection correctly retains object types/required/additional-
+  properties/refs but deliberately excludes local formats/bounds/interval rules.
+  Complete mocked Groq envelopes prove valid acceptance and reproduce local
+  rejection of shape-valid seconds-bearing times, malformed IDs, empty activities
+  and reversed intervals. These are hypotheses for the lost live failure, not
+  its confirmed cause. No schema, reference or date/time check weakened.
+- Confirmed diagnostic-loss defect fixed: ProposalRejected includes bounded
+  safe Pydantic loc/type details without input/msg/ctx; unknown keys are sanitized.
+  Opt-in --diagnostic-one-request restricts the fixed synthetic evaluator to one
+  case and requires --confirm-one-request plus existing live approval/Free gates.
+  It displays bounded normalized returned JSON with actual key redacted; normal
+  reports retain metrics-only behavior. No headers/reasoning/prompts exposed.
+  Three-call acknowledgment is rejected in single-request diagnostic mode.
+- Added seven pipeline/privacy/diagnostic regressions. Focused related tests
+  28 passed (0.58s); full final suite 928 passed, 136 skipped, one existing
+  Starlette/httpx warning (6.56s). Ruff lint passed, format 127 files, mypy
+  app/scripts 68 sources clean, editor checks clean for three changed Python
+  files. PostgreSQL not opted in; existing HTTPX live denial active. Corrected
+  a typing annotation and unused import during checks. No dependency installs,
+  real .env changes, commits, pushes or merges.
+- Runbook/ADR document the distinction and exact prepared diagnostic command.
+  Another single live request is necessary to identify the actual rejected field,
+  but is NOT approved/executed in this debugging pass. Successful real proposal
+  generation and account-side billing remain unverified. Previous stopped-run
+  one-request count unchanged; no retry occurred.
+
+- 2026-12-07 approved PR #15 live smoke, owner: user with Codex assistance.
+  Human confirmed Free organization/expected limits and explicitly authorized
+  up to three calls, stop first failure, no retries, 61-second spacing. Added
+  opt-in --show-proposals for accepted synthetic output and an offline test.
+  Executed the live CLI ONCE with temporary child-process approval/development
+  flags and ignored .env via uv --no-sync. No key values printed; no Google data.
+- Actual result: one provider request to openai/gpt-oss-20b, low effort, 4096
+  completion cap. Sightseeing JSON parsed, then local INVALID_SCHEMA rejection;
+  stopped immediately. Two cases not run, zero retries/corrective calls, no
+  between-case pause reached. Usage 536 prompt + 151 completion = 687 total;
+  reasoning 97 is a subset of completion. Case latency 604.35 ms. These are real
+  provider measurements for one failure, not successful generation/model quality.
+- No accepted itinerary exists to display. The rejected content was not retained
+  after metric collection/process exit, so exact failed field/root cause cannot
+  be inferred. Native projected-shape compliance and deeper local schema checks
+  are distinct; do not claim the cause. Candidate/date accuracy is not assessable
+  after schema rejection; false stage flags are not proven incorrect references.
+  No subsequent live attempt was made; diagnostic work and renewed approval
+  are required after this stopped experiment.
+- Verified loaded defaults still LLM_MODE=mock and approval=false, without
+  displaying secrets or modifying .env. TEST_DATABASE_ADMIN_URL is absent, so
+  remaining isolated PostgreSQL tests could not run; no development DB fallback.
+  Account Free status is human-confirmed; actual account-side charge verification
+  remains manual, no measured billing claim. No billing upgrade/payment action.
+- Documented actual result in runbook/ADR/design/handoff/README. Final offline
+  regression 921 passed, 136 skipped, one existing Starlette/httpx warning (6.71s).
+  Ruff lint passed, format 126 files, mypy app/scripts 68 sources clean; Git
+  whitespace and .env ignored/untracked checks passed. Ten evaluator tests now
+  include opt-in synthetic display. No installs, DB operations, commits, pushes
+  or merges. Earlier no-live-call snapshots are superseded by this explicit run.
+
+- 2026-12-07 PR #15 Milestone 5 offline evaluation/documentation, owner: user
+  with Codex assistance. Started on clean feature branch at human-committed M4
+  c98c833. Verified git check-ignore .env returns .env and git ls-files .env
+  returns no tracked path. No secret values were read/printed; user reports a
+  Free Groq key configured without billing, not independently account-verified.
+- Added reusable scripts.evaluate_itinerary_proposals and proposal runbook plus
+  backend README/ADR/design/workflow/handoff updates. Eight synthetic offline
+  cases; optional live path only first three small cases, one request each,
+  paced 61 seconds between independent cases. No retry/repair, stop first live
+  provider/admission/proposal failure. All live acknowledgments, explicit
+  approval environment and development access required; CI refuses live mode.
+  Normal runtime remains mock. Offline CLI ignores/restores ambient live flags.
+- Reports started/planned/not-run cases, adapter attempts, parse/schema/date/
+  reference/acceptance metrics, measurable unsupported-reference fraction,
+  latency and optional actual token/reasoning counts, even when a returned
+  response is rejected. Provider failures remain in case-rate denominators.
+  Missing usage stays null. No raw prompts, itinerary outputs, reasoning text,
+  candidate labels or keys printed. Billing remains manual for live mode.
+- Nine focused safeguards tests passed (0.52s), including injected pacing clock
+  and fake providers only. Initial fake-wait test did not advance the guard clock;
+  corrected the test injection, not the production rate policy. Fixed final
+  comment length. Full backend 920 passed, 136 skipped, one existing Starlette/
+  httpx warning (5.88s); PostgreSQL not opted in. Ruff lint passed, format 126
+  files, mypy app/scripts 68 sources clean, editor diagnostics clean, new runbook
+  local links valid. Existing autouse HTTPX transport denial remained active.
+- Actual offline CLI smoke: eight cases accepted, zero provider requests, no
+  corrective calls. That is fake software evidence, not model quality. Proposed
+  live contexts byte/reservation proxies: sightseeing 2156/6764, two-day food/
+  culture 2377/6985, unknown-information 2156/6764, all below the reference 8000
+  diagnostic; not actual tokenization or account capacity verification.
+- Exact temporary live command and configuration are documented, but no live
+  experiment was executed/approved. Maximum three calls still needs separate
+  human approval, Free-account/privacy/model checks and account-side usage/$0
+  evidence. No Google Places/Routes content is transmitted by these scenarios.
+  No installs, real .env changes, DB operations, frontend, endpoint, migrations,
+  dependency/CI changes or commit/push/merge. M5 offline work awaits review;
+  PR #16/#17 and real-world source-rights gates remain unchanged.
+
+- 2026-12-07 PR #15 Milestone 4, owner: user with Codex assistance, on
+  feat/llm-itinerary-generation at human-committed M3 2883cfb. Added internal
+  generate_proposal, strict JSON/schema/date/reference acceptance and a small
+  GenerationGuard. Shared PR #16 contracts are unchanged. No endpoint, database
+  operations, persistence, scheduling feasibility or frontend work.
+- Fake and explicitly configured live content share acceptance: bounded JSON,
+  duplicate JSON keys/nonstandard numbers rejected, shared schema, exact ordered
+  requested dates, allowed candidate IDs and no duplicate candidate use. Fixed
+  safe codes do not echo rejected content. Overlap/travel/hours/budget/DST remain
+  PR #16; result feasibility stays not_checked. Candidate mapping checks are
+  expected O(C+A). No retries, repair or silent live-to-fake fallback.
+- Normal environment remains offline-only. Explicit development GroqAccess is
+  revalidated and CI/GITHUB_ACTIONS refuses live service use. The provider seam
+  requires explicit access even for injected tests. One generation in flight,
+  fail-fast; conservative proxy reserved before dispatch, at most two attempts/
+  8,000 reserved units per fixed minute and ten attempts/UTC day/process. No
+  refund on smaller usage or failed provider/proposal, and gate always released.
+  Mock does not use live capacity and can process the maximum shared context.
+  Large live proxy reservations fail before provider I/O, without truncation.
+  This is process-local admission, not actual tokenization or a dollar cap.
+- GenerationOutcome reports proposal provenance, prompt version, adapter attempt
+  count, optional reported usage/reasoning; zero attempts for fake. Failed outcomes
+  may leave actual usage unknown, never presumed zero. No reasoning text/prompt
+  logging or DB transaction introduced. Free-account/privacy/source-rights and
+  actual provider/token compatibility remain separately unverified.
+- Focused tests 19 passed (0.49s), all synthetic. The first final command could
+  not run because automatic approval review hit a usage limit; after the human
+  requested continuation, approved execution resumed. Corrected two unfinished
+  formatting/import findings. Full suite 911 passed, 136 skipped, one existing
+  Starlette/httpx warning (6.59s); PostgreSQL not opted in. Ruff lint passed,
+  format 124 files already formatted, mypy app/scripts 67 sources clean. No live
+  provider calls; existing HTTPX denial remained active. No installs, real .env
+  changes, billing changes, commits, pushes or merges. Updated ADR/design/
+  instructions/handoff. Milestone 4 local for review; M5 has not started.
+
+- 2026-12-07 PR #15 Milestone 3, owner: user with Codex assistance. Started on
+  clean feat/llm-itinerary-generation at human-committed M2 4f6caf0. Added bounded
+  Groq transport and mocked tests only; no environment activation/factory/service.
+  The normal loader still permits mock only. Explicit validated development
+  GroqAccess requires approval and a redacted secret; it cannot verify account
+  Free status or grant permission. No live call, key setup or billing change.
+- Fixed HTTPS chat-completions POST: allowlisted model, strict json_schema with
+  projected shared schema, low reasoning, include_reasoning=false, n=1, no stream,
+  max_completion_tokens=4096 including reasoning. No tools, paid fallback, retries,
+  redirects or proxy inheritance. Actual request cap 80 KiB, retained decoded
+  response 256 KiB. Connect 10s and other phases 30s; elapsed 60s checks between
+  chunks/after completion, not a preemptive hard wall-clock guarantee.
+- Adapter accepts only expected model and one completed assistant choice.
+  Refusal/filtering and truncation are distinct safe failures; tool outputs,
+  malformed envelopes and inconsistent usage fail. LlmResponse hides repr and
+  retains no reasoning text. Optional usage remains unknown when absent; strict
+  input/completion/total counts must agree, optional reasoning <= completion and
+  never double-counted. Returned content is NOT accepted itinerary JSON: full
+  syntax/schema/reference acceptance and admission controls remain Milestone 4.
+- Initial focused 24 mocked tests passed (0.63s), then added explicit-access and
+  pre-I/O request-bound cases, for 26 new cases in final full suite. Final
+  `./.venv/bin/python -m pytest -q` from backend/
+  reported 892 passed, 136 skipped, one existing Starlette/httpx warning (8.65s).
+  PostgreSQL not opted in. Ruff check passed, format 119 files already formatted,
+  mypy app/scripts 64 source files clean, editor diagnostics clean for both new
+  Python files, Git whitespace passed. Existing HTTPX live denial stayed active.
+- Updated ADR/design/instructions/handoff. Shared PR #16 contracts unchanged.
+  No .env, dependency, frontend, database/migration or CI change. No installs,
+  commits, pushes or merges. Milestone 3 awaits review; M4 has not started.
+  Real Free-account limits, strict schema compatibility, reasoning usage and model
+  quality remain unverified. Restricted Google data is still excluded; future
+  smoke calls require separate approval and are not comprehensive AI evaluation.
+
+- 2026-12-07 PR #15 Milestone 2, owner: user with Codex assistance. Started on
+  clean feat/llm-itinerary-generation at human-committed Milestone 1 2d8156a.
+  Added prepare_proposal, versioned itinerary-proposal-v1 text template and eight
+  offline tests. Shared PR #16 schemas/domain are unchanged; no teammate approval
+  or live schema compatibility is inferred from the commit.
+- Canonical compact JSON orders candidates by existing opaque ID without
+  regenerating IDs or changing input; read-only private lookup maps IDs to
+  trusted CandidateContext. Excludes unnecessary title/source-policy metadata
+  from model text, preserves unknown values and isolates untrusted text in JSON
+  beneath separate system instructions. No guarantee of perfect injection
+  resistance; no tools, provider calls, DB access or semantic acceptance added.
+- Explicit output-schema projection preserves required object/array/ref shape
+  and forbids extra properties; omits format/pattern/size constraints handled
+  by local Pydantic validation. Unknown schema keywords fail closed. Groq wire
+  acceptance remains Milestone 3/live verification, not proven by projection.
+- Full envelope includes system/user/schema overhead. Measured bytes/reservation
+  proxies: 2,140/6,748 for one day/one candidate; 13,800/18,408 for fourteen days/
+  56 ordinary candidates; 65,199/69,807 for maximum Unicode context. Separate
+  application envelope cap is 73,728 bytes. Reservation is bytes + 4,096 total
+  completion tokens (including reasoning) + 512 margin, not actual tokenization
+  or account allowance. Last two exceed reference 8,000 TPM diagnostic. Nothing
+  is truncated; live admission/usage accounting is later work. No free-tier
+  maximum-trip generation or model-quality claim.
+- Focused tests eight passed (0.71s). Final backend suite 866 passed, 136 skipped,
+  one existing Starlette/httpx warning (6.39s). PostgreSQL not opted in. Ruff lint
+  passed, format 117 files already formatted, mypy app/scripts 63 sources clean,
+  editor diagnostics clean for both new Python files and Git whitespace passed.
+- Updated ADR/design/instructions/handoff. No real .env, dependencies, HTTP
+  adapter, quota system, schema/migration, frontend or CI changes. No live calls,
+  installs, charges, commits or pushes. Milestone 2 awaits review; Milestone 3
+  has not started. Source rights/account checks and semantic acceptance remain
+  explicitly gated in later milestones.
+
+- 2026-12-07 PR #15 Milestone 1, owner: user with Codex assistance, on clean
+  feat/llm-itinerary-generation at 806d821 (PR #14 merge). Added shared v1
+  Pydantic context/proposal contracts, immutable PR #16 values/conversion,
+  deterministic synthetic fake and offline-only configuration. No provider
+  adapter, prompt builder, service, endpoint, persistence or migrations.
+- Preserved 1–14 days and 4,000 constraint characters; reconciled candidate and
+  activity limits to 56 candidates / four activities per day / 56 total. Unknown
+  costs stay null; synthetic source only. Feasibility remains not_checked.
+  Semantic date/reference/duplicate-output validation is still Milestone 4;
+  schema checks do not certify scheduling or budget feasibility. Teammate review
+  of the shared contract is required before provider implementation, not assumed.
+- Measured context bytes: one-day/one candidate 525; fourteen-day/56 ordinary
+  candidates 12,295; maximum labels/categories/destination/title and constraints
+  with four-byte Unicode 64,170, within 65,536 bytes. Tests construct 56-activity
+  output too. These are serialization measurements, not token counts or proof
+  of free-tier/model throughput. Reasoning counts against completion allowance;
+  proposed low effort and 4,096 cap need later mocked/live compatibility evidence.
+- Added ADR 0019 with concrete PR #17 source-rights/grounding gates, preserved
+  trip limits, PR #16 ownership and later token reconciliation. No ordinary Google
+  content may enter the LLM. Three future live calls are smoke checks only, not
+  model-quality evidence; reusable evaluation belongs to later milestones.
+- Offline checks: 23 focused tests passed, final maximum-fixture rerun 23 passed
+  (1.08s). Full suite 858 passed, 136 PostgreSQL tests skipped, one existing
+  Starlette/httpx warning (14.16s), before strengthening the Unicode fixture.
+  Fixed a mypy date-name collision and unused test import. Final lint passed,
+  format 115 files already formatted, mypy app/scripts 62 source files clean.
+  No tests contacted providers; existing HTTPX denial remained active.
+- No dependency install, real .env read/change, live request, billing change,
+  database operation, commit/push/merge. Milestone 1 local for review; Milestone 2
+  has not started. No live token usage, model accuracy or real-world grounding
+  claim. Share/review this contract commit with the teammate before proceeding.
 
 - 2026-12-06 PR #14 Milestone 4 offline/documentation work, owner: user with
   Codex assistance. Resumed the existing uncommitted evaluator/runbook work from

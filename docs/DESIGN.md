@@ -27,6 +27,62 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
+local acceptance across explicit approvals, with no automatic retries. This is
+real API integration evidence only; PR #16 feasibility and PR #17 licensed
+real-data orchestration/persistence remain separate. Earlier v1 failures remain
+documented, not removed from evaluation history. No broad quality guarantee.
+
+PR #15 live verification update (2026-12-07): approved experiment made one real
+Groq call, returned JSON and usage, then stopped on local INVALID_SCHEMA. Two
+planned cases were not run. No accepted itinerary or successful live generation
+claim; exact rejected field was not retained. Default mock configuration remains.
+See the proposal runbook for measurements and renewed-approval/diagnostic gates.
+This supersedes older no-live-call snapshots below, not the Google-content ban.
+
+PR #15 Milestone 5 adds the reusable synthetic scenario/metric evaluator and
+[proposal runbook](runbooks/itinerary-proposals.md). Default is eight fake cases,
+zero provider calls; an explicitly approved live mode is at most three small
+synthetic smoke requests, paced 61 seconds apart, no retries, stop on failure.
+No endpoint, feasibility engine, persistence or Google-data transmission added.
+The CLI cannot verify billing tier/charges; account evidence and live schema/
+model compatibility remain unverified. Fixtures do not measure model quality.
+
+PR #15 Milestone 4 adds the internal generation service, strict JSON/schema/date/
+candidate acceptance and a fixed-size process-local generation guard. Fake and
+Groq content share acceptance; feasibility remains not_checked for PR #16.
+Explicit development access is required for live service use, CI rejects it,
+and normal environment activation stays offline-only. Admission reserves the
+conservative token proxy before one attempt: one in flight, two attempts/8,000
+reserved units per fixed minute, ten attempts/UTC day. No refunds, retries,
+database transactions, endpoint or persistence. No real model request occurred.
+
+PR #15 Milestone 3 adds the bounded Groq structured-output transport, tested only
+with synthetic HTTP. Explicit development access is required by its constructor;
+normal environment activation remains offline-only until service/admission work.
+The adapter returns unaccepted content plus optional validated token counters,
+never a certified itinerary. Refusal/truncation, tools and malformed responses
+fail; no retries or live fallback. See ADR 0019. No model calls were executed.
+
+PR #15 Milestone 1 (2026-12-07) introduces shared v1 planning-context/proposal
+contracts, immutable PR #16 values, offline-only settings and a deterministic
+synthetic fake. No live model, prompt/service, feasibility engine or persistence.
+Keep the existing 1–14-day and 4,000-character trip limits; use up to 56 candidates
+and 56 activities (four/day), with a separate 64 KiB context bound. Provider token
+capacity is not inferred from bytes. See [ADR 0019](adr/0019-structured-itinerary-proposals.md)
+for measured maximum contexts, shared-team ownership and concrete PR #17 licensing
+gates. No ordinary Google content may be sent to the LLM. Three future live calls
+would be smoke checks, not model-quality benchmarks. No live access is authorized.
+
+Milestone 2 adds deterministic context construction, read-only candidate lookup,
+versioned prompt and explicit response-schema projection. Shared PR #16 contracts
+remain unchanged. Preserve all dates/candidates/constraints; omit unnecessary
+title/source-policy metadata from model-visible data. Measure system/user/schema
+envelope together with a separate 72 KiB byte bound. A conservative byte-based
+token reservation includes 4,096 completion tokens (reasoning included) and a
+framing margin; it is not actual tokenization/account capacity. No live admission,
+HTTP adapter, generation service, semantic validation or model call yet.
+
 PR #14 Milestones 1–4 (2026-12-04) add directed routing domain/Pydantic contracts,
 offline-default settings, asymmetric synthetic fixtures and a Google Compute
 Routes adapter and authenticated `POST /api/v1/routes/estimate` tested with

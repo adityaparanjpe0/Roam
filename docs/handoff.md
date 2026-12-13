@@ -1,5 +1,47 @@
 # Roam MVP handoff
 
+PR #15 final v2 smoke: remaining two explicitly approved synthetic cases passed,
+two requests/one 61-second pause/no retry; all three v2 smoke scenarios now pass.
+Proposals stay feasibility-not-checked and unsaved. See the proposal runbook for
+actual tokens/latency, retained v1 failures and remaining PostgreSQL/CI/review/
+privacy/source-rights/large-context limitations. No new live request authorized.
+
+PR #15 approved live smoke (2026-12-07): one request, local INVALID_SCHEMA, stopped
+without retry; two cases not run. Provider authentication/usage worked but no
+accepted itinerary exists. Exact failing field is unknown because rejected
+content was not retained. Diagnostics and renewed approval remain live blockers;
+mock defaults preserved. Isolated PostgreSQL URL unavailable, tests not run.
+
+PR #15 Milestone 5 adds offline evaluation/runbook; M4 is committed as c98c833.
+Eight synthetic cases are software checks. The separately approved three-call
+Free Groq experiment remains unexecuted and cannot establish comprehensive model
+quality or licensed real-world grounding. See the proposal runbook for exact
+temporary configuration, failure accounting and live approval gates.
+
+PR #15 Milestone 4 adds internal service/acceptance/admission, with no public API
+or persistence. Milestone 3 is committed as 2883cfb. Remaining is Milestone 5's
+reusable evaluation/runbook/final review. Explicit live permission, actual token
+capacity and PR #17 source-rights gates remain unverified. No feasibility claim.
+
+PR #15 Milestone 3 adds Groq transport and mocked envelope/usage/failure tests.
+Milestone 2 is committed as 4f6caf0. Remaining: semantic acceptance/service and
+admission controls (M4), then reusable evaluation/runbook (M5). Normal activation
+remains offline-only. No live schema/model quality, account/$0 or source-rights
+evidence is inferred from mocked transport. See ADR 0019.
+
+PR #15 Milestone 2 now adds canonical context, a private ID lookup, prompt v1 and
+explicit schema projection, with no provider calls or shared-contract changes.
+Milestone 1 is committed as 2d8156a. Next is the provider adapter after review;
+live permission, token-account capacity and PR #17 grounding rights remain gated.
+
+2026-12-07: PR #14 is merged at main `806d821`. PR #15 Milestone 1 on
+feat/llm-itinerary-generation adds shared proposal/context contracts, offline
+settings and synthetic fake only. PR #16 can consume those contracts independently;
+teammate agreement is still required, not assumed. Remaining prompt/adapter/service/
+evaluation milestones stop for human review. Provider capacity is separate from
+application limits; real Google grounding/persistence/PDF requires the concrete
+[ADR 0019](adr/0019-structured-itinerary-proposals.md) source-rights gate.
+
 Current update (2026-12-04): PR #13 is merged on main at `3d67dae` with all four
 milestone commits. Its real Google evaluation is still unverified; merging is not
 live-provider evidence. PR #14 proceeds on `feat/routing-integration`. Milestone
