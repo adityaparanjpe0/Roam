@@ -24,8 +24,17 @@ retain resolvable intervals for independent checks. Nonexistent/ambiguous local
 endpoints are rejected, not shifted or assigned an implicit fold. Keep schema,
 overnight and requested-date coverage rejection in the existing PR #15 boundary.
 Focused regression: uv run --locked pytest tests/test_feasibility_temporal.py
-tests/test_feasibility_contracts.py (one command, both file arguments). Stop for
-review after M2; do not add overlap detection before M3 approval.
+tests/test_feasibility_contracts.py (one command, both file arguments).
+
+PR #16 Milestone 3 is authorized after verified M2 commit a310e29. Call
+app.domain.feasibility_schedule.validate_schedule(temporal.activities) using M2's
+resolved tuple and retain its separate temporal issues. The schedule function
+returns representative ACTIVITY_OVERLAP witnesses, not all overlapping pairs or an
+overall trip verdict. It sorts a copy, preserving proposal and temporal order.
+Run tests/test_feasibility_schedule.py alongside the M1/M2 suites and existing
+backend gates. Seeded pairwise-oracle tests stay offline and test-only; do not put
+quadratic comparisons in the production scan. Stop after M3 for review; do not add
+travel-time validation or repair before their milestones are authorized.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.

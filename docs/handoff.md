@@ -1,13 +1,17 @@
 # Roam MVP handoff
 
 2026-12-14 PR #16: ten implementation milestones approved; Milestone 1 is reviewed
-and human-committed as d0bb031. Milestone 2 is implemented locally for review:
+and human-committed as d0bb031. Milestone 2 is committed as a310e29:
 pure temporal validation returns immutable UTC intervals and structured issues
 for local daily/trip bounds, elapsed duration and DST. Exact bounds pass;
 ambiguous/nonexistent endpoints fail without guessing. The synthetic input
 boundary still reuses PR #15 and returns not_checked snapshots or safe invalid-input
-codes; malformed/overnight proposals remain its responsibility. Overlap detection,
-other validators, aggregation, repair and benchmarks remain planned. Acceptance:
+codes; malformed/overnight proposals remain its responsibility. Milestone 3 is
+implemented locally for review: sorted maximum-end scanning returns deterministic
+representative overlap witnesses, including nested/identical/unsorted intervals;
+touching boundaries pass. A quadratic seeded test oracle checks detection while
+inputs/IDs/order remain unchanged. Other validators, aggregation, repair and
+benchmarks remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See

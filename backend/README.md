@@ -1,6 +1,6 @@
 # Roam backend
 
-## Feasibility contracts and temporal checks — PR #16 Milestones 1–2
+## Feasibility contracts, time and overlaps — PR #16 Milestones 1–3
 
 `app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
 reuses PR #15 acceptance and returns an immutable, detached snapshot explicitly
@@ -14,8 +14,16 @@ inclusive elapsed-duration limits and destination timezone/DST checks. It return
 immutable resolved UTC intervals and structured issues. Nonexistent/ambiguous
 endpoints are rejected; unambiguous endpoints spanning DST use actual elapsed
 seconds. PR #15 still rejects overnight/malformed proposals. A temporal pass is not
-an overall feasibility verdict, and overlaps are deliberately not checked yet.
-No repair, endpoint, database work or provider request is added.
+an overall feasibility verdict. The temporal stage alone does not check overlaps.
+
+Pass its activities tuple to
+`app.domain.feasibility_schedule.validate_schedule(temporal.activities)` for overlap
+issues. M3 sorts a separate copy and scans each local day with the maximum prior
+end, preserving original ordering/IDs. Boundary-touching intervals are valid;
+nested and identical intervals are detected. Diagnostics contain one representative
+pair per later conflicting activity, not every overlapping pair. Retain temporal
+issues alongside overlap issues; empty overlap output does not certify a trip.
+No travel-time checks, repair, endpoint, database work or provider request is added.
 
 See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
 evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
@@ -23,7 +31,7 @@ the focused offline checks from the backend directory using the installed locked
 environment (no credentials or database required):
 
 ```text
-uv run --locked pytest tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
+uv run --locked pytest tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
 ```
 
 PR #17 owns the separate unified Docker environment; this milestone changes no

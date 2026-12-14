@@ -836,9 +836,20 @@ must round-trip uniquely through UTC: nonexistent and ambiguous times are reject
 unambiguous endpoints spanning DST use actual elapsed seconds. Daily policy bounds
 remain wall-clock predicates; overnight proposals remain rejected by PR #15.
 No schema/reference/duplicate-day checks are reimplemented. A temporal pass does
-not certify a trip; overlap and other checks remain later milestones. Complexity
+not certify a trip; the independent M3 scan checks overlaps. Complexity
 is O(days + activities) time and O(activities) result space with fixed timezone data.
 See ADR 0020 for diagnostics, DST edge cases, output inclusion rules and tests.
+
+Milestone 2 is human-approved/committed as a310e29. Milestone 3 adds the pure
+[schedule validator](../backend/app/domain/feasibility_schedule.py), consuming M2's
+resolved intervals and returning existing ACTIVITY_OVERLAP issues. It sorts a copy
+by local day/start/end/ID, then tracks the maximum prior end per day. Boundary-touching
+intervals do not overlap. Each later conflicting activity gets one representative
+pair, not every overlapping pair; identical/nested intervals are supported. Input
+ordering and identity remain unchanged. Complexity: O(n log n) sorting plus O(n)
+scan time, O(n) sorted-copy/result space. A quadratic test-only oracle verifies
+generated cases and diagnostics. Travel/hours/budget checks, repair and overall
+aggregation remain later work; no schema, provider or database behavior changes.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17

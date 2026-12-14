@@ -8,6 +8,49 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 3, owner: user with Codex assistance; local review,
+  not committed. Verified current HEAD a310e29 commits M2 before beginning M3;
+  this supersedes M2's local-review status below. Tracked working tree was clean,
+  with only unrelated untracked .vscode. User authorized M3 only, then review.
+- Added pure domain validate_schedule(temporal.activities), using existing M2
+  ResolvedActivity and M1 FeasibilityIssue/IssueDetails. Sort a separate list by
+  local day, UTC start, UTC end and stable candidate ID, then scan with the maximum
+  previous end owner per local day. Strict start < maximum_end detects conflict;
+  equality is non-overlap. Equal-end ties retain the first canonical owner.
+  Original proposal/temporal order and identities are unchanged. Inputs are the
+  already-resolved positive UTC intervals; M1/M2 schema/time rules are not repeated.
+- ACTIVITY_OVERLAP diagnostics contain one representative pair per later activity
+  overlapping any prior activity, not every overlapping pair. They include day,
+  IDs, severity/category, safe message and intersection duration in actual_seconds.
+  Empty/singleton resolved subsets return no overlap issues, without certifying a
+  trip or suppressing separate M2 issues. Maximum-end invariant catches nested
+  intervals that adjacent-only comparisons miss. Complexity: O(n log n) sorting,
+  O(n) scan and O(n) sorted-copy/result space; O(1) scan state. No travel validation,
+  overall classification, scheduling repair or subsequent milestone implemented.
+- Actual Windows Python 3.12.16 checks in existing backend .venv, no install:
+  focused schedule/temporal/contracts suite: 258 passed (1.29s), including 119 new
+  schedule cases and 139 existing M1/M2 cases. New tests cover empty/single/disjoint,
+  partial/nested/identical/simultaneous/touching/unsorted intervals, deterministic
+  tie owners and permutations, immutable inputs/results, local days crossing UTC
+  midnight, separate days, retained M2 policy conflicts and unresolved empty subsets.
+  A quadratic test-only oracle evaluates all same-day pairs; 100 generated cases
+  (20 fixed seeds x 5 sizes: 0,1,4,16,64) verify true witnesses, affected identity
+  sets, exactly one witness per canonical later conflicting activity and reorder
+  invariance. Larger kernel subsets do not change PR #15 limits. No performance
+  benchmark or real-world quality claim; M9 remains planned.
+- Full pytest: 1190 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.32s). PostgreSQL opt-in not enabled; hosted
+  CI and database regression remain unverified. Ruff check clean; format --check .
+  passes 137 files; strict mypy app scripts passes 73 sources. Offline uv lock
+  --check --offline --no-cache --python .venv/Scripts/python.exe passes (41 packages).
+  Editor problems inspection reports no errors in both new Python files.
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for M2 commit,
+  M3 call/diagnostic semantics, correctness proof, complexity and representative
+  versus all-pairs limitations. No external provider calls, added dependencies,
+  database, environment, Docker, frontend or infrastructure changes. No staging,
+  commit, push or merge; unrelated untracked .vscode remains untouched. Stop here
+  for human review before travel-time validation (M4).
+
 - 2026-12-14 PR #16 Milestone 2, owner: user with Codex assistance; local review,
   not committed. User reviewed/approved/committed M1 as d0bb031 (current HEAD),
   superseding M1's local-review status below. User authorized M2 only; all ten

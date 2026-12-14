@@ -2,7 +2,7 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: Milestone 1 human-approved/committed as d0bb031; Milestone 2 local review
+- Status: M1 committed d0bb031; M2 committed a310e29; M3 implemented locally for review
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
@@ -143,7 +143,71 @@ Tests: [test_feasibility_temporal](../../backend/tests/test_feasibility_temporal
 covers policy/date boundaries, duration, DST gaps/folds, half-hour changes, timezone
 offsets, skipped dates, calendar extremes, invalid shared inputs, immutability,
 determinism and maximum PR #15 schedules. M1 regression tests remain unchanged.
-See memory for actual focused/full checks. M3 remains unimplemented.
+See memory for actual focused/full checks. M2 is human-approved/committed as a310e29.
+
+### Milestone 3 interval conflict implementation (2026-12-14)
+
+[validate_schedule](../../backend/app/domain/feasibility_schedule.py) consumes the
+tuple of ResolvedActivity values from validate_temporal(snapshot).activities. It
+returns a tuple of existing FeasibilityIssue values with ACTIVITY_OVERLAP,
+category=overlap, severity=error, the destination-local day and both stable candidate
+IDs. IssueDetails.actual_seconds is the positive intersection duration for that
+witness pair, not a route estimate or count of conflicts. Temporal issues remain
+separate and must not be discarded. M7 owns overall aggregation/classification.
+
+The function expects M2's positive, uniquely identified, UTC-resolved intervals;
+it does not repeat schema, date or timezone validation. Empty/singleton resolved
+subsets return no overlap issues. PR #15 still rejects empty proposal days: an empty
+resolved subset can instead mean M2 omitted unresolvable intervals. Neither this
+case nor an empty issue tuple certifies a complete trip.
+
+Algorithm and deterministic diagnostics:
+
+1. Use sorted() to create a new list ordered by (local day, UTC start, UTC end,
+   candidate ID). Preserve the original proposal and resolved tuple ordering.
+2. Reset the maximum-end owner for each destination-local day.
+3. For each later activity, compare its start with the maximum previous end.
+   A strict start < maximum_end is overlap; equality is boundary-touching and valid.
+4. Emit one representative pair (maximum owner, current activity) when overlapping.
+5. Replace the owner only when the current end is strictly later. Equal ends retain
+   the first owner in canonical order, making ties independent of input order.
+
+For A=09:00–12:00, B=10:00–10:30 and C=11:00–11:30, A remains the owner after B.
+The scan reports A/B and A/C. Comparing adjacent B/C alone would miss the second
+conflict because B ends before C starts. Retaining the maximum end handles nested
+intervals without comparing each new interval to every earlier interval.
+
+Correctness invariant: before each step, the owner has the greatest end among all
+previous intervals of that local day. Sorted starts ensure the owner's start is
+no later than the current start. If the current start is below the greatest end,
+both positive intervals share time, so the witness is real. Otherwise every prior
+end is <= current start, so no earlier interval overlaps. Updating the maximum
+preserves the invariant; reset establishes it on the next day. Each iteration
+consumes one sorted record, so the scan terminates after n records.
+
+This reports **representative conflicts**, not every overlapping pair: every later
+activity overlapping any earlier activity gets exactly one witness. Four identical
+intervals produce three issues, whereas their complete pairwise relation has six
+pairs. More generally a nonempty day with n records yields at most n-1 witnesses;
+enumerating every pair can require n(n-1)/2 output. Issue counts must not be labeled
+as total overlapping-pair counts in later evaluation.
+
+Sorting costs O(n log n); the maximum-end scan costs O(n). The separate sorted list
+and bounded issue output require O(n) auxiliary/result space; scan state itself is
+O(1). No pair matrix, active-set enumeration, network or database work is added.
+Different local days are scanned independently under the existing no-overnight,
+single-destination-timezone contract. This is conflict detection, not scheduling,
+travel-time validation, repair, route optimization or full feasibility.
+
+[Schedule tests](../../backend/tests/test_feasibility_schedule.py) exercise nested,
+partial, identical, simultaneous, unsorted, touching and separate intervals, tie
+owners, permutation invariance, preserved identity/order, local days crossing UTC
+midnight, M2 policy errors and empty unresolved subsets. A test-only quadratic oracle
+uses max(start) < min(end) on every same-day pair. Seeded generated cases verify
+that every reported witness is a true pair, affected identities match, and every
+canonical later endpoint of any oracle pair gets exactly one issue. Larger kernel
+fixtures do not expand PR #15's four/day or 56/trip limits. No benchmark performance
+claim is made; reproducible measurements remain M9. See memory for actual checks.
 
 ### Remaining milestones
 
