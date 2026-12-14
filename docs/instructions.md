@@ -68,7 +68,20 @@ economic expense once. Equal amounts under different IDs are not duplicates.
 M1 rejects invalid money/currency, duplicate references and ID collisions. Budget
 validation never adds a context estimate on top of its explicit override. Keep
 uncertainty warnings alongside budget errors. Add tests/test_feasibility_budget.py
-to M1–M5 checks and run existing backend gates, then stop for review before M7.
+to M1–M5 checks and run existing backend gates.
+
+PR #16 Milestone 7 follows verified M6 commit a97fa08. Use
+app.services.feasibility.validate_feasibility(proposal, context, evidence, policy)
+for a fresh M1-vetted run through M2–M6. Handle InvalidFeasibilityInput separately
+from FeasibilityReport. Inspect coverage and warnings as well as status; skipped
+checks are not passes. FEASIBLE is scoped to supported synthetic constraints and
+listed costs, not guaranteed real travel, complete spending or natural-language
+preferences. Nonempty free text remains explicitly unverified. Do not rewrite
+PR #15 ProposalResult.feasibility or mutate original inputs from the report.
+Reuse this entry point for later repaired proposals/PR #18; do not bypass it with
+unchecked domain instances. repair_eligible is a hint, not permission to implement
+or invoke repair in M7. Add tests/test_feasibility_service.py to earlier suites
+and existing gates, then stop for review before M8. No benchmarks/persistence yet.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.

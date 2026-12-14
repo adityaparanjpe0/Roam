@@ -2,7 +2,7 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: M1 d0bb031; M2 a310e29; M3 caeb3c5; M4 c7e0387; M5 93b2750; M6 local review
+- Status: M1 d0bb031; M2 a310e29; M3 caeb3c5; M4 c7e0387; M5 93b2750; M6 a97fa08; M7 local review
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
@@ -509,10 +509,126 @@ currency input; direct unchecked domain construction is not a supported boundary
 No conversion is performed for mismatched currencies. See memory for actual runs.
 Unified aggregation, repair and subsequent milestones remain unimplemented.
 
+### Milestone 7 unified validation (2026-12-14)
+
+Verified M6 commit a97fa08 before implementation. The reusable internal entry point
+[validate_feasibility](../../backend/app/services/feasibility.py) accepts the actual
+PR #15 ItineraryProposalModel and PlanningContext plus existing FeasibilityEvidence
+and FeasibilityPolicyInput. It returns InvalidFeasibilityInput OR the existing frozen
+FeasibilityReport. It registers no endpoint, calls no providers and writes nothing.
+M8 repair proposals and PR #18 orchestration should reuse this same entry point;
+do not bypass preparation merely because a domain dataclass is frozen.
+
+Execution order is explicit, synchronous and stable:
+
+```text
+PR #15 models + synthetic evidence/policy
+  -> M1 preparation (invalid contract -> return, no domain checks)
+  -> M2 temporal resolution
+  -> M3 overlap scan on resolved intervals
+  -> M4 travel checks on snapshot + temporal result (reuses M3 internally)
+  -> M5 hours checks on snapshot + temporal result
+  -> M6 budget on the original complete prepared proposal
+  -> free-text preference warning, coverage, issue ordering and classification
+```
+
+Temporal resolution is a dependency of overlap/travel/hours, not of budget. A domain
+conflict does not short-circuit later independent checks. Preserve all discoverable
+issues without a second implementation of any constraint. Reuse M4 skipped legs/
+unresolved days and M5 unresolved activity IDs rather than inventing routes or
+hours errors for unresolvable times. M4's internal M3 results are not appended a
+second time; only M3's service result supplies overlap issues.
+
+Coverage is always reported in temporal, overlap, travel, hours, budget, preferences
+order. Each category is failed when it has an error, unverified when warning-bearing
+or incomplete, passed when fully evaluated without issues, or not_applicable when
+no constraint instance is required. Failed coverage may still contain uncertainty;
+the complete issue tuple retains all warnings. In particular:
+
+- Temporal coverage checks resolved count against the source activity count.
+- Overlap/travel are not applicable when every day has one activity. A singleton
+  with an invalid local endpoint still fails temporal validation; it does not gain
+  a spurious missing-route requirement.
+- Unresolved multi-activity days make overlap coverage incomplete. Travel also
+  checks its expected sum(day activity count - 1) leg count and skipped/unknown leg
+  statuses. An empty travel issue tuple with skipped work cannot become passed.
+- Hours coverage inspects unresolved IDs, result count and unknown outcomes.
+  A proven window covering an entire activity passes per M5 even if unrelated
+  calendar hours are incomplete; required activity coverage is what matters.
+- Budget retains certainty warnings/unknown count and verifies expected charge
+  count (selected activities plus explicit shared expenses). Timing failures do
+  not silently remove costs from the supplied proposal.
+- Nonempty free_text_constraints emits PREFERENCES_NOT_VERIFIED/warning without
+  copying the private text. Blank text is normalized away by M1. Required broad
+  interest labels remain nonbinding planning hints, not mechanically enforced hard
+  constraints. With no free text, this check is not_applicable; do not claim those
+  interest hints were satisfied.
+
+Classification precedence:
+
+| Condition | Outcome |
+| --- | --- |
+| Invalid context/proposal/evidence/policy | Existing InvalidFeasibilityInput, no report or partial validation |
+| Any error-severity supported policy violation | INFEASIBLE, retaining uncertainty warnings |
+| Otherwise any warning OR unverified coverage | UNVERIFIED |
+| Otherwise all applicable checks passed | FEASIBLE |
+
+ESTIMATED_BUDGET_EXCEEDED remains an error under the hard planning-cap policy, so
+it yields INFEASIBLE while preserving its estimate-qualified code/details and
+COST_ESTIMATED warning. This does not turn an estimate into confirmed real spending.
+Invalid input is not labelled unknown or infeasible; it is a distinct result type.
+
+FeasibilityReport now has append-only scope=synthetic_supported_constraints_v1.
+FEASIBLE means consistency under supplied synthetic facts and supported checks.
+It is not a guarantee of real travel, actual prices, reservations, exhaustive expense
+categories, natural-language preference satisfaction, ownership, persistence, locks
+or replan scope. Budget remains scoped to selected effective activity facts and
+explicit shared expenses; route estimates retain their limitations. PR #15's
+ProposalResult and M1 snapshot continue to say not_checked; the separate report
+is authoritative for this validation run, without mutating original inputs.
+
+Issues are sorted by category execution priority, errors before warnings within
+category, local day (trip-level None last), candidate IDs, shared expense IDs, code
+and safe message. Source issue contents/amounts are preserved. Fixed tie-breakers
+remove dependence on validator traversal or equivalent input ordering. Do not
+deduplicate different genuine findings merely because they share an activity ID.
+
+repair_eligible is only a supported-error hint: at least one hard error, all hard
+codes among ACTIVITY_OVERLAP, INSUFFICIENT_TRAVEL_TIME, OUTSIDE_DAILY_WINDOW and
+PLACE_CLOSED, and every activity resolved temporally. Budget/duration/local-time
+errors exclude eligibility. Warnings remain; eligibility does not promise a usable
+window, sufficient evidence, fixed-activity compatibility or eventual FEASIBLE
+output. M7 performs no repair/search/preflight or LLM call. M8 must enforce its own
+bounds/invariants and fully revalidate any proposed correction.
+
+Correctness invariants: one M1-vetted detached snapshot supplies every validator;
+dependent checks use only M2-resolved intervals and explicit skip metadata; budget
+retains every selected charge; every emitted issue enters the report once; missing
+required work cannot be a passed category; any hard error dominates uncertainty;
+and FEASIBLE requires no issues or unverified applicable categories. Frozen domain
+values and tuples preserve original proposal/context/evidence/policy inputs.
+
+Complexity is the sum of existing validators, plus linear coverage/classification
+and O(I log I) ordering for I issues. Include M1 JSON revalidation and its canonical
+sorting: a conservative total is O(L + V log V) expected time, O(L+V) space, where
+L is serialized input size and V counts candidate/activity/hour-record/window/route/
+shared-expense/issue records. Counts and text are bounded by existing contracts.
+Repeated canonical sorts from reused validators change constants, not this bound;
+there is no quadratic pair enumeration, optimizer, queue or plugin framework.
+
+[Service tests](../../backend/tests/test_feasibility_service.py) cover a full known
+plan, each failure category, combined failures/uncertainty, estimate-qualified
+budget outcomes, invalid-input fail-fast, dependent omissions, stable execution/
+issue order, input immutability, repeated/permuted inputs, eligibility hints and
+missing-output coverage. A maximum actual PR #15 14-day/56-activity case passes with
+42 supplied within-day routes and no fabricated inter-day requirements. These are
+offline software tests, not benchmarks or real-world plan-quality evidence. See
+memory for actual executed checks. M8–M10 remain unimplemented.
+
 ### Remaining milestones
 
-Invalid contracts are separate from feasibility. Future classification precedence
-is INFEASIBLE (supported hard-policy violation), then UNVERIFIED (missing facts or
+Invalid contracts are separate from feasibility. M7 implements classification precedence:
+INFEASIBLE (supported hard-policy violation), then UNVERIFIED (missing facts or
 unsupported constraints), then FEASIBLE (all supported checks pass with sufficient
 evidence). Report estimated budget conflicts as estimated, retain uncertainty
 alongside errors, and never claim every natural-language preference was checked.

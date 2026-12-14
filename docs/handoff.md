@@ -20,12 +20,17 @@ full containment, with exact bounds and real closure gaps preserved. Unknown or
 DST-unresolved hours remain uncertainty; confirmed activity conflicts require
 complete relevant coverage. Prior overnight carry can apply to a current empty
 anchor. Immutable normalization/containment helpers support future repair without
-implementing it. Milestone 6 is local review: integer budget validation covers selected
+implementing it. Milestone 6 is committed as a97fa08: integer budget validation covers selected
 effective costs and explicit shared expenses, with traveler scaling, confirmed and
 estimated subtotals, unknown records, exact comparisons and qualified violations.
 Shared IDs colliding with context candidate IDs are rejected alongside existing
 duplicate checks; equal-value distinct expenses remain separate. Unlisted trip costs
-are not assumed free. Aggregation, repair and benchmarks remain planned. Acceptance:
+are not assumed free. Milestone 7 is local review: one revalidating service runs
+M2–M6 and returns distinct invalid inputs or frozen scoped reports. Errors dominate
+uncertainty; absent warnings alone cannot pass skipped required checks. Stable
+coverage/issues preserve independent findings, estimate qualification and private
+free-text uncertainty. Eligibility is only a future-repair hint. Repair, benchmarks
+and persistence remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See

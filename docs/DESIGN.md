@@ -889,7 +889,22 @@ Exact equality passes the comparison, but unknown/estimated prices retain warnin
 M1 additionally rejects shared expense IDs colliding with context candidate IDs;
 it already rejects repeated IDs and replaces context estimates with overrides.
 See ADR 0020 for scope, diagnostics and O(N+C+S+K log K) total complexity including
-canonical charge ordering. Unified aggregation and repair remain planned.
+canonical charge ordering. M6 itself adds no cross-validator aggregation or repair.
+
+Milestone 6 is human-approved/committed as a97fa08. Milestone 7 adds
+[validate_feasibility](../backend/app/services/feasibility.py), revalidating existing
+PR #15/evidence models then running temporal, overlap, travel, hours and budget
+checks in fixed order. Coverage accounts for omitted intervals and skipped/unknown
+legs, preserving useful independent budget/hours results. Invalid inputs return
+separately; any error yields INFEASIBLE, otherwise warnings/incomplete required
+coverage yield UNVERIFIED, otherwise FEASIBLE. Estimated budget errors retain
+their distinct code and uncertainty. Issues are consistently sorted; nonempty free
+text receives a safe PREFERENCES_NOT_VERIFIED warning. Scope is explicitly
+synthetic_supported_constraints_v1, including only listed expense categories and
+supported checks, not real-world guarantees or nonbinding interest satisfaction.
+repair_eligible is a supported-error hint, never an implemented repair or success
+promise. ADR 0020 defines dependencies, coverage and O(L+V log V) total bounds
+including preparation and issue ordering. Repair and benchmarking remain planned.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17
@@ -897,15 +912,20 @@ orchestration references. PR #16 makes no live calls and adds no dependencies.
 The optional LLM repair described above is a separate future design; PR #16 plans
 one deterministic repair attempt and revalidation, with no LLM fallback.
 
-The validator accepts a provider-neutral trip snapshot and returns all discoverable issues:
+The unified service revalidates inputs into a provider-neutral snapshot and returns
+all discoverable supported issues, or the separate invalid-input result:
 
 ```text
-ValidationReport
-  is_valid: bool                 # no error-severity issues
+FeasibilityReport
+  status: FEASIBLE | INFEASIBLE | UNVERIFIED
+  scope: synthetic_supported_constraints_v1
+  coverage[]: category + passed | failed | unverified | not_applicable
+  budget: confirmed/estimated group subtotals + unknown count + group cap
+  repair_eligible: bool          # hint only; no repair implementation
   issues[]:
     code: stable string
     severity: error | warning
-    path/activity_id/day
+    candidate_ids/day/shared expense IDs
     safe message
     machine-readable context
 ```

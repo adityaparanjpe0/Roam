@@ -1,6 +1,6 @@
 # Roam backend
 
-## Feasibility checks — PR #16 Milestones 1–6
+## Feasibility checks — PR #16 Milestones 1–7
 
 `app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
 reuses PR #15 acceptance and returns an immutable, detached snapshot explicitly
@@ -51,8 +51,18 @@ equality passes; unknown/estimated costs and null budgets retain warnings. A con
 excess uses BUDGET_EXCEEDED; estimate-qualified excess uses ESTIMATED_BUDGET_EXCEEDED.
 Shared IDs cannot collide with context candidate IDs, and overrides replace context
 estimates rather than adding to them. Unlisted lodging/transport/taxes/other costs
-are not inferred or assumed free. No unified aggregation, repair, endpoint, database
-work, provider request or currency conversion is added.
+are not inferred or assumed free.
+
+For M7 use `app.services.feasibility.validate_feasibility(proposal, context, evidence, policy)`.
+It reuses preparation and all individual checks in fixed temporal → overlap → travel
+→ hours → budget order, then returns InvalidFeasibilityInput or a frozen report.
+Errors yield INFEASIBLE; otherwise warnings or incomplete required coverage yield
+UNVERIFIED; otherwise FEASIBLE within synthetic_supported_constraints_v1. Estimated
+budget violations retain their qualified code; nonempty free text is explicitly
+unverified. Reports contain ordered issues, check coverage, budget summary and a
+repair-eligibility hint. Skipped work cannot silently pass, and earlier failures
+do not suppress independent findings. No repair, benchmark, endpoint, database work,
+provider request or currency conversion is added; the report is no real-world guarantee.
 
 See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
 evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
@@ -60,7 +70,7 @@ the focused offline checks from the backend directory using the installed locked
 environment (no credentials or database required):
 
 ```text
-uv run --locked pytest tests/test_feasibility_budget.py tests/test_feasibility_availability.py tests/test_feasibility_travel.py tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
+uv run --locked pytest tests/test_feasibility_service.py tests/test_feasibility_budget.py tests/test_feasibility_availability.py tests/test_feasibility_travel.py tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
 ```
 
 PR #17 owns the separate unified Docker environment; this milestone changes no

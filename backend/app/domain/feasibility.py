@@ -178,13 +178,16 @@ class CheckCoverage:
 
 @dataclass(frozen=True)
 class FeasibilityReport:
-    """Output contract for M7; M1 never constructs a report or certifies a trip."""
+    """Supported-constraint result, not a real-world price/travel guarantee."""
 
     status: FeasibilityStatus
     issues: tuple[FeasibilityIssue, ...]
     coverage: tuple[CheckCoverage, ...]
     budget: BudgetSummary
     repair_eligible: bool
+    scope: Literal["synthetic_supported_constraints_v1"] = (
+        "synthetic_supported_constraints_v1"
+    )
 
 
 @dataclass(frozen=True)
