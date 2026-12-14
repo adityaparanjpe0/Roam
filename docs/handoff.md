@@ -25,12 +25,17 @@ effective costs and explicit shared expenses, with traveler scaling, confirmed a
 estimated subtotals, unknown records, exact comparisons and qualified violations.
 Shared IDs colliding with context candidate IDs are rejected alongside existing
 duplicate checks; equal-value distinct expenses remain separate. Unlisted trip costs
-are not assumed free. Milestone 7 is local review: one revalidating service runs
+are not assumed free. Milestone 7 is committed as 794b144: one revalidating service runs
 M2–M6 and returns distinct invalid inputs or frozen scoped reports. Errors dominate
 uncertainty; absent warnings alone cannot pass skipped required checks. Stable
 coverage/issues preserve independent findings, estimate qualification and private
-free-text uncertainty. Eligibility is only a future-repair hint. Repair, benchmarks
-and persistence remain planned. Acceptance:
+free-text uncertainty. Eligibility remains a hint. Milestone 8 is local review:
+one deterministic forward pass jumps known windows using directed travel/buffer,
+preserving identity/date/duration/order/fixed references. Full schema/preservation/
+M7 checks gate complete candidates. Already-feasible, repaired, unverified and failed
+results remain distinct; tentative prefixes are discarded, never partial successes.
+No optimality/completeness claim, evidence fabrication or LLM repair. Comprehensive
+benchmarks, orchestration and persistence remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See

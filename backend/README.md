@@ -1,6 +1,6 @@
 # Roam backend
 
-## Feasibility checks — PR #16 Milestones 1–7
+## Feasibility checks and repair — PR #16 Milestones 1–8
 
 `app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
 reuses PR #15 acceptance and returns an immutable, detached snapshot explicitly
@@ -61,8 +61,18 @@ UNVERIFIED; otherwise FEASIBLE within synthetic_supported_constraints_v1. Estima
 budget violations retain their qualified code; nonempty free text is explicitly
 unverified. Reports contain ordered issues, check coverage, budget summary and a
 repair-eligibility hint. Skipped work cannot silently pass, and earlier failures
-do not suppress independent findings. No repair, benchmark, endpoint, database work,
-provider request or currency conversion is added; the report is no real-world guarantee.
+do not suppress independent findings. The report is no real-world guarantee.
+
+For M8 call `app.services.feasibility_repair.repair_schedule` with the same four
+input models and optional `fixed_candidate_ids=frozenset(...)`. One bounded forward
+pass uses directed travel/buffer and proven opening windows, preserving IDs, dates,
+UTC/local durations, order and fixed records. Completed corrections pass preservation
+guards and full M7 revalidation. Only REPAIRED is successful; ALREADY_FEASIBLE and
+UNVERIFIED are distinct. Failed prefixes return no partial proposal, with tentative
+attempted_changes and blocker/work diagnostics. No earlier moves, duration cuts,
+guessed evidence, minute search or LLM calls. Timezone cases the direct candidate
+cannot represent fail explicitly; greedy failure does not prove no feasible plan.
+No comprehensive benchmark, endpoint, persistence or editing feature is added.
 
 See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
 evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
@@ -70,7 +80,7 @@ the focused offline checks from the backend directory using the installed locked
 environment (no credentials or database required):
 
 ```text
-uv run --locked pytest tests/test_feasibility_service.py tests/test_feasibility_budget.py tests/test_feasibility_availability.py tests/test_feasibility_travel.py tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
+uv run --locked pytest tests/test_feasibility_repair.py tests/test_feasibility_service.py tests/test_feasibility_budget.py tests/test_feasibility_availability.py tests/test_feasibility_travel.py tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
 ```
 
 PR #17 owns the separate unified Docker environment; this milestone changes no

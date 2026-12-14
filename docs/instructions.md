@@ -81,7 +81,20 @@ PR #15 ProposalResult.feasibility or mutate original inputs from the report.
 Reuse this entry point for later repaired proposals/PR #18; do not bypass it with
 unchecked domain instances. repair_eligible is a hint, not permission to implement
 or invoke repair in M7. Add tests/test_feasibility_service.py to earlier suites
-and existing gates, then stop for review before M8. No benchmarks/persistence yet.
+and existing gates. No benchmarks/persistence in M7.
+
+PR #16 Milestone 8 follows verified M7 commit 794b144. Call
+app.services.feasibility_repair.repair_schedule with M7's four input models and
+optional immutable fixed_candidate_ids containing only selected IDs. Do not treat
+this seam as saved locks or ownership authorization. Only REPAIRED counts as repair
+success; ALREADY_FEASIBLE, UNVERIFIED and FAILED stay separate. On failure, changes
+is empty and attempted_changes is tentative, never applied edits; no partial proposal
+is delivered. Retain original/final reports and blocker/work diagnostics. Unknown
+prices/hours/preferences can leave a completed correction unverified. Do not retry,
+call an LLM, reorder/drop activities or shorten durations to force success. Add
+tests/test_feasibility_repair.py to prior suites and gates, then stop for review.
+Minute-search comparisons and bounded work assertions are unit tests, not permission
+to implement M9's benchmark suite or PR #18 orchestration/persistence in this milestone.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.

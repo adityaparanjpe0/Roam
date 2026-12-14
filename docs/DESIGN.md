@@ -904,12 +904,26 @@ synthetic_supported_constraints_v1, including only listed expense categories and
 supported checks, not real-world guarantees or nonbinding interest satisfaction.
 repair_eligible is a supported-error hint, never an implemented repair or success
 promise. ADR 0020 defines dependencies, coverage and O(L+V log V) total bounds
-including preparation and issue ordering. Repair and benchmarking remain planned.
+including preparation and issue ordering. M7 itself does not run repair.
+
+Milestone 7 is human-approved/committed as 794b144. Milestone 8 adds
+[repair_schedule](../backend/app/services/feasibility_repair.py) and a pure
+[forward pass](../backend/app/domain/feasibility_repair.py). Direct earliest-start
+calculation plus known-window jumping preserves identity, dates, elapsed/local
+duration, chronological and storage order, and trusted fixed references. Starts
+never move earlier; missing data and unsupported local-time candidates are never
+guessed. Shared schema, preservation guards and full M7 revalidation gate every
+completed correction. Outcomes remain ALREADY_FEASIBLE, REPAIRED, UNVERIFIED, FAILED;
+failed prefixes are discarded and warning-bearing candidates are not successes.
+One pass visits each activity/window at most once after preprocessing, without
+minute search or retries. ADR 0020 documents correctness, complexity and verified
+examples where this greedy policy misses a broader feasible solution. Comprehensive
+benchmarks and persistence remain planned.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17
 orchestration references. PR #16 makes no live calls and adds no dependencies.
-The optional LLM repair described above is a separate future design; PR #16 plans
+The optional LLM repair described above is a separate future design; PR #16 implements
 one deterministic repair attempt and revalidation, with no LLM fallback.
 
 The unified service revalidates inputs into a provider-neutral snapshot and returns
@@ -921,7 +935,7 @@ FeasibilityReport
   scope: synthetic_supported_constraints_v1
   coverage[]: category + passed | failed | unverified | not_applicable
   budget: confirmed/estimated group subtotals + unknown count + group cap
-  repair_eligible: bool          # hint only; no repair implementation
+  repair_eligible: bool          # hint only; invoke M8 separately
   issues[]:
     code: stable string
     severity: error | warning

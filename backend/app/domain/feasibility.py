@@ -12,6 +12,17 @@ from app.domain.routing import RouteEstimate, TravelMode
 
 CostCertainty = Literal["confirmed", "estimated", "unknown"]
 CostBasis = Literal["per_person", "group"]
+RepairReason = Literal[
+    "DAILY_BOUNDARY", "PREVIOUS_ACTIVITY", "TRAVEL_GAP", "OPENING_HOURS"
+]
+RepairFailureCode = Literal[
+    "NO_SUPPORTED_REPAIR",
+    "MISSING_EVIDENCE",
+    "NO_FITTING_WINDOW",
+    "REVALIDATION_FAILED",
+    "FIXED_ACTIVITY_CONFLICT",
+    "UNSUPPORTED_LOCAL_TIME",
+]
 FeasibilityStatus = Literal["FEASIBLE", "INFEASIBLE", "UNVERIFIED"]
 CheckCategory = Literal[
     "temporal", "overlap", "travel", "hours", "budget", "preferences"
@@ -123,7 +134,11 @@ class FeasibilitySnapshot:
 @dataclass(frozen=True)
 class InvalidFeasibilityInput:
     code: Literal[
-        "INVALID_CONTEXT", "INVALID_PROPOSAL", "INVALID_EVIDENCE", "INVALID_POLICY"
+        "INVALID_CONTEXT",
+        "INVALID_PROPOSAL",
+        "INVALID_EVIDENCE",
+        "INVALID_POLICY",
+        "INVALID_REPAIR_CONSTRAINTS",
     ]
     # Only existing safe acceptance codes; never supplied input or error messages.
     proposal_code: str | None = None
@@ -198,23 +213,21 @@ class ScheduleChange:
     original_end_time: str
     repaired_start_time: str
     repaired_end_time: str
+    shift_seconds: int = 0
+    reasons: tuple[RepairReason, ...] = ()
 
 
 @dataclass(frozen=True)
 class RepairResult:
-    """Future M8 output; only REPAIRED counts as a successful correction."""
+    """Only REPAIRED is successful; failed prefix moves are tentative diagnostics."""
 
     outcome: Literal["ALREADY_FEASIBLE", "REPAIRED", "UNVERIFIED", "FAILED"]
     original_report: FeasibilityReport
     repaired_proposal: ItineraryProposal | None
     final_report: FeasibilityReport | None
     changes: tuple[ScheduleChange, ...]
-    failure_code: (
-        Literal[
-            "NO_SUPPORTED_REPAIR",
-            "MISSING_EVIDENCE",
-            "NO_FITTING_WINDOW",
-            "REVALIDATION_FAILED",
-        ]
-        | None
-    )
+    failure_code: RepairFailureCode | None
+    attempted_changes: tuple[ScheduleChange, ...] = ()
+    blocked_candidate_id: str | None = None
+    activities_considered: int = 0
+    windows_considered: int = 0

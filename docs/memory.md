@@ -8,6 +8,69 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 8, owner: user with Codex assistance; local review,
+  not committed. Verified approved M7 commit 794b144 at HEAD before work, superseding
+  its local-review status below. Tracked worktree was clean except untracked .vscode.
+  Only bounded deterministic repair was authorized; comprehensive benchmarks are M9.
+- Added pure forward_shift/preservation guard and repair_schedule service, reusing
+  M1 schemas, M2 time resolution, M3 ordering, M5 normalization/containment and M7
+  full validation. Extracted the small existing M4 directed/mode index helper for
+  reuse without changing route validation. No provider/LLM call or database access.
+- One greedy pass computes max(original start,daily start,corrected previous end+
+  directed duration+buffer), rounds upward to a local minute, and jumps proven
+  opening windows. It preserves identity, count, date, intended chronological and
+  original storage order, UTC elapsed duration AND original wall-clock span. Optional
+  immutable fixed IDs are validated against selected records; fixed fields never
+  change. Invalid fixed input returns INVALID_REPAIR_CONSTRAINTS. No saved locking,
+  auth change or manual editing/persistence feature is implied.
+- Missing/wrong-mode/unavailable routes are never zero; shifted activities need
+  proven hours. An unchanged unknown-hours record can remain uncertain, never an
+  invented opening. Ambiguous/unrepresentable direct timezone candidates or changed
+  local spans fail explicitly, without minute fallback/fold guessing. Overflow is
+  typed failure. PR #15's last representable end 23:59 bounds policy end=1440.
+- Existing four outcomes preserved: original FEASIBLE -> ALREADY_FEASIBLE unchanged;
+  warning-only original -> UNVERIFIED unchanged; eligible completed candidate with
+  final M7 FEASIBLE -> REPAIRED; completed uncertainty -> UNVERIFIED; unfinished or
+  remaining-invalid attempts -> FAILED. Unsupported budget/duration/time errors
+  trigger no greedy work. Completed candidates pass shared schema, independent
+  preservation guard and full M7 revalidation. At most one pass and two M7 runs.
+- Failed prefixes return no partial proposal and empty changes; attempted_changes
+  explicitly holds tentative work with blocked_candidate_id. Final report is absent
+  before a complete candidate, or retains rejected full-candidate validation after
+  a final failure. ScheduleChange appends shift_seconds and typed reasons; repair
+  results append bounded work counters. Inputs and original reports remain intact.
+- Prefix/window invariants and finite loops establish sound output and termination:
+  each activity/window considered at most once, no recursion/retry/time-slot loop.
+  After preprocessing, best traversal is O(N) with one merged window/activity;
+  general containment queries plus candidate visits are bounded O(N+H). Full pass
+  O(C+R+D+N log N+H log H) expected time, O(C+R+D+N+H) space. Original validation is
+  still required when no pass runs. Including gates/preservation/M7, conservative
+  public bounds remain O(L+V log V), O(L+V) space. No global optimality/completeness
+  claim: tests verify feasible earlier-move and later timezone-safe alternatives
+  that this restricted forward/direct policy intentionally misses.
+- Actual Python 3.12.16 verification in existing .venv, no install:
+  focused M1–M8: 508 passed (1.36s), including 54 repair cases and 454 earlier cases.
+  Covers already feasible, overlap/travel/cascades, ceil-second/minute boundaries,
+  opening jumps/split hours, fixed preservation/conflicts, discarded prefix work,
+  daily limits, missing evidence, budget/duration blocks, unknown-cost/hour outcomes,
+  invalid constraints, DST limits, overflow, unsorted identity/order, determinism,
+  guard/final-validation rejection and seeded invariants against a test-only minute
+  oracle (16 seeds). Max 14-day/56-activity fixture repairs with 42 moves and exactly
+  56 activity/42 window visits. Those counters are unit evidence, not benchmarks.
+- Full pytest: 1440 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (9.65s). Database opt-in not enabled; hosted CI
+  and PostgreSQL regression remain unverified. Final diff review removed one unused
+  private helper after semantic usages confirmed no caller; focused repair rerun
+  then reports 54 passed (0.61s). Final Ruff lint/format passes (147 files), strict
+  mypy app scripts passes 78 sources. Offline uv lock --check --offline --no-cache
+  --python .venv/Scripts/python.exe passes (41 packages). Editor diagnostics found
+  no errors in the new/modified Python files. No performance benchmark claims.
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for M7 commit,
+  direct-versus-minute choice, invariants, outcomes, tentative work, complexity and
+  verified limitations. No new dependencies, real provider data, external requests,
+  environment/Docker/frontend/database changes, orchestration, editing or later
+  milestones. No staging/commit/push/merge; .vscode untouched. Stop for review before M9.
+
 - 2026-12-14 PR #16 Milestone 7, owner: user with Codex assistance; local review,
   not committed. Verified approved M6 commit a97fa08 at HEAD before work, superseding
   its local-review status below. Tracked working tree was clean except unrelated

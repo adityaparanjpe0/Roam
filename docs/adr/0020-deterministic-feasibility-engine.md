@@ -2,7 +2,7 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: M1 d0bb031; M2 a310e29; M3 caeb3c5; M4 c7e0387; M5 93b2750; M6 a97fa08; M7 local review
+- Status: M1–M6 committed as below; M7 committed 794b144; M8 local review
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
@@ -623,7 +623,123 @@ issue order, input immutability, repeated/permuted inputs, eligibility hints and
 missing-output coverage. A maximum actual PR #15 14-day/56-activity case passes with
 42 supplied within-day routes and no fabricated inter-day requirements. These are
 offline software tests, not benchmarks or real-world plan-quality evidence. See
-memory for actual executed checks. M8–M10 remain unimplemented.
+memory for actual executed checks. M8 is recorded below; M9–M10 remain unimplemented.
+
+### Milestone 8 bounded deterministic repair (2026-12-14)
+
+Verified M7 commit 794b144 before work. The internal
+[repair_schedule](../../backend/app/services/feasibility_repair.py) accepts the M7
+input models and optional fixed_candidate_ids: frozenset[str]. Invalid inputs keep
+M1 codes; invalid/unselected fixed IDs or mutable fixed sets return the separate
+INVALID_REPAIR_CONSTRAINTS result. This is a trusted fixed-reference seam, not a
+saved lock, authorization mechanism, editing API or PR #19 UI.
+
+The pure [forward_shift](../../backend/app/domain/feasibility_repair.py) reuses M2
+resolution, M3 canonical order, M5 windows and a small shared M4
+index_travel_evidence helper. It emits a complete immutable proposal or a failed
+draft; it never invokes a provider, LLM, database or optimizer.
+
+#### Algorithm selection and steps
+
+1. Prepare M1 inputs and obtain the original M7 report. Already FEASIBLE returns
+   ALREADY_FEASIBLE unchanged. UNVERIFIED without hard conflicts returns UNVERIFIED
+   unchanged: shifting cannot manufacture evidence. Unsupported errors, including
+   budget excess, invalid durations or unresolved times, fail without a greedy pass.
+2. Sort a copy by original (day,start,end,ID), preserving the intended order. For
+   each activity set earliest=max(original start, daily start, corrected previous
+   end + directed route seconds + buffer); previous-leg constraints apply within
+   the same day only. Missing/unavailable/wrong-mode routes are never zero.
+3. Keep a fixed activity identical or fail FIXED_ACTIVITY_CONFLICT. A flexible
+   original slot that already fits stays unchanged. Unchanged unknown hours may
+   remain unknown; they never authorize moving to an invented opening window.
+4. Otherwise visit proven normalized windows in order. Take max(earliest,
+   window.start), round upward to a local minute, add the original UTC duration,
+   and require end <= min(window.end,daily end). Skip directly to the next window
+   when too late. Pick the first fitting representable candidate, never shorten it.
+5. Reconstruct the proposal in original **storage order** using the same IDs/dates.
+   Validate shared schema, independently check preservation invariants, then run
+   the entire M7 engine again. Only final FEASIBLE returns REPAIRED; final uncertainty
+   returns UNVERIFIED, never repaired success. Any remaining errors reject it.
+
+Minute-by-minute searching is bounded (1440 possible starts per activity/day) and
+serves as a test-only oracle. Direct calculation/window jumping is simpler for
+fixed durations and time-independent routes: the earliest end in a window is its
+best possible end, so later starts cannot rescue a window already too short.
+No production minute loop, backtracking, solver or empirical speedup claim is added.
+
+Example: A=09:00–10:00, B=09:30–10:30, C=10:00–11:00, with 10-minute travel plus
+5-minute buffer. Keep A; move B to 10:15–11:15; then C to 11:30–12:30. If C crosses
+a noon closure, jump to the next proven opening window. An arrival at 10:15:01
+rounds up to 10:16. All moves are tentative until preservation and M7 checks pass.
+
+#### Invariants, outcomes and diagnostics
+
+Processed-prefix invariant: IDs, dates, count, original chronological order and
+durations are unchanged; starts never move earlier; fixed records are identical;
+moved activities fit known opening/day windows; adjacent processed records satisfy
+the exact directed route plus buffer. Unknown unchanged hours stay uncertain.
+The maximum release bound and first fitting window establish each supported greedy
+decision. Independent preservation checks compare both full storage structure and
+M2-derived UTC intervals; M7 then validates every supported constraint again.
+
+Preserve both UTC elapsed duration and the original same-day wall-clock span.
+Endpoints must have minute precision, remain on the source date and resolve
+uniquely. Ambiguous clocks, unsupported span changes across DST or unrepresentable
+bounds fail UNSUPPORTED_LOCAL_TIME; do not guess or scan later minutes in the same
+window. Unchanged unique spans across a transition and later ordinary slots on a
+DST date can be supported. Policy end=1440 is clipped to PR #15's last possible
+end, 23:59, which is equivalent under its existing HH:MM contract. Overflow produces
+a typed failure. This conservative policy may decline a later feasible slot.
+
+RepairResult keeps ALREADY_FEASIBLE, REPAIRED, UNVERIFIED and FAILED. Completed
+warning-bearing candidates retain their full proposal/report and changes under
+UNVERIFIED. Unfinished or still-infeasible attempts are FAILED, with no delivered
+partial proposal and empty changes. attempted_changes explicitly records tentative
+prefix work; blocked_candidate_id locates the stop. final_report is absent before
+a complete candidate exists, and may describe a rejected completed candidate after
+revalidation. No partial attempt is called success.
+
+ScheduleChange appends shift_seconds and typed DAILY_BOUNDARY, PREVIOUS_ACTIVITY,
+TRAVEL_GAP and OPENING_HOURS reasons. RepairResult appends tentative changes,
+blocker and work counters. Failure codes distinguish missing evidence, no fitting
+window, fixed conflict, unsupported timezone, unsupported repair and failed
+revalidation. Existing constructor arguments and four outcomes remain intact.
+Missing hours cannot certify movement; no fitting window with incomplete coverage
+is MISSING_EVIDENCE, whereas complete coverage gives NO_FITTING_WINDOW.
+
+#### Termination, complexity and limitations
+
+Exactly one forward pass visits each activity once and each normalized window at
+most once for that activity. activities_considered and windows_considered count
+those greedy visits, not normalization/validation operations. Public M1 bounds are
+56 activities, 56 candidates, 112 routes and at most 48 relevant raw opening windows
+per candidate. There is no retry, recursive search or LLM repair. At most two M7
+validation runs occur (original and completed candidate).
+
+Best case has zero greedy work (already feasible, unchanged unverified or unsupported
+error), but still pays for original validation. Post-preprocessing traversal is
+O(N) with one merged window per activity and fitting original slots. In general
+it includes O(sum log(h_i+1)) original containment queries, bounded by O(N+H);
+worst-case candidate-window visits are O(N+H). Including indexing,
+sorting and normalization, the pass costs O(C+R+D+N log N+H log H) expected time and
+O(C+R+D+N+H) space, where C/R/D are candidate/route/hours records and H relevant
+windows. Including M1 preparation, preservation guards and at most two M7 runs,
+conservative public best/worst bounds remain O(L+V log V) expected time and O(L+V)
+space in M7 notation; constants differ. Do not claim O(1) public validation.
+
+Greedy failure is not proof no feasible schedule exists. Tests verify A=09:00–10:00,
+fixed B=09:30–10:30 with zero travel fails forward-only, but A=08:30–09:30 is feasible.
+Reordering can also unlock excluded solutions. On fall-back day, the direct start
+may be ambiguous even though a later 02:00 slot in the same window is feasible;
+tests validate that alternative too. No global optimality/completeness is claimed.
+
+[Repair tests](../../backend/tests/test_feasibility_repair.py) cover outcomes, overlap/
+travel/cascades, hours/window jumps, fixed records, rounding/exact bounds, missing
+evidence, budget failure, immutable IDs/dates/durations, tentative-prefix discard,
+guard/revalidation rejection, DST/overflow, determinism, maximum contracts and
+16 seeded minute-oracle/invariant cases. See memory for actual results. Work-count
+unit assertions are not the comprehensive benchmark suite: M9 remains unimplemented.
+No orchestration, persistence, manual editing, real data or new dependency is added.
 
 ### Remaining milestones
 
@@ -641,8 +757,8 @@ Use directed hash lookups for consecutive within-day travel plus explicit buffer
 Resolve dates/times with IANA timezone, rejecting nonexistent or ambiguous times
 when the proposal lacks disambiguating information. Preserve original inputs.
 
-M8 must compare direct earliest-start calculation plus opening-window jumping
-against bounded minute scanning, selecting the simplest correct implementation.
+M8 selected direct earliest-start calculation plus opening-window jumping after
+comparison with bounded minute scanning; its implementation and limits are above.
 Preserve identity, count, dates, duration, fixed references and permitted bounds;
 perform one bounded repair attempt and full revalidation. Outcomes remain
 ALREADY_FEASIBLE, REPAIRED, UNVERIFIED, FAILED. Only REPAIRED counts as a successful

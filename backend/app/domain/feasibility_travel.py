@@ -8,6 +8,7 @@ from typing import Literal
 from app.domain.feasibility import FeasibilityIssue, FeasibilitySnapshot, IssueDetails
 from app.domain.feasibility_schedule import chronological_activities, validate_schedule
 from app.domain.feasibility_temporal import TemporalValidation
+from app.domain.routing import RouteEstimate, TravelMode
 
 TravelLegStatus = Literal[
     "satisfied",
@@ -36,6 +37,16 @@ class TravelValidation:
     unresolved_days: tuple[date, ...]
 
 
+def index_travel_evidence(
+    snapshot: FeasibilitySnapshot,
+) -> tuple[dict[str, str | None], dict[tuple[str, str, TravelMode], RouteEstimate]]:
+    """Shared directed/mode index for validation and deterministic repair."""
+    return (
+        {item.candidate_id: item.location_id for item in snapshot.evidence},
+        {(r.origin_id, r.destination_id, r.travel_mode): r for r in snapshot.routes},
+    )
+
+
 def validate_travel(
     snapshot: FeasibilitySnapshot, temporal: TemporalValidation
 ) -> TravelValidation:
@@ -45,11 +56,7 @@ def validate_travel(
     or diagnose travel involving overlapping activities. Keep skipped/unknown
     coverage explicit; callers must retain M2/M3 issues for overall aggregation.
     """
-    locations = {item.candidate_id: item.location_id for item in snapshot.evidence}
-    routes = {
-        (route.origin_id, route.destination_id, route.travel_mode): route
-        for route in snapshot.routes
-    }
+    locations, routes = index_travel_evidence(snapshot)
     resolved_ids = {activity.candidate_id for activity in temporal.activities}
     # M1 already establishes exact chronological trip-day order.
     unresolved_days = tuple(
