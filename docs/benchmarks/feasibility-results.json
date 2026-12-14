@@ -1,0 +1,1928 @@
+{
+  "schema_version": 1,
+  "environment": {
+    "recorded_at_utc": "2026-12-14T21:19:48.020145+00:00",
+    "python": "3.12.16 (main, Nov 11 2026, 00:20:04) [MSC v.1944 64 bit (AMD64)]",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "pydantic": "2.14.3",
+    "seed": 1609,
+    "repetitions": 40,
+    "warmups": 3,
+    "clock": "perf_counter_ns",
+    "timing_unit": "milliseconds",
+    "corpus_sha256": "486c4375fcf486d240217220bcc40d41394d7f76f405f1375961e1b3903c32b1",
+    "source_revision": "af95e6d9c6f93126dabeb50fb4e1bda7829409eb"
+  },
+  "correctness": {
+    "summary": {
+      "total": 28,
+      "accepted": 27,
+      "rejected": 1,
+      "repair_api_submissions": 28,
+      "repair_attempts": 15,
+      "greedy_passes": 12,
+      "initial_feasibility": {
+        "numerator": 9,
+        "denominator": 28,
+        "rate": 0.32142857142857145
+      },
+      "post_feasibility": {
+        "numerator": 17,
+        "denominator": 28,
+        "rate": 0.6071428571428571
+      },
+      "outcomes": {
+        "ALREADY_FEASIBLE": 9,
+        "FAILED": 6,
+        "REJECTED": 1,
+        "REPAIRED": 8,
+        "UNVERIFIED": 4
+      },
+      "initial_error_codes": {
+        "ACTIVITY_OVERLAP": 99,
+        "BUDGET_EXCEEDED": 1,
+        "ESTIMATED_BUDGET_EXCEEDED": 1,
+        "INSUFFICIENT_TRAVEL_TIME": 3,
+        "INVALID_TIME_RANGE": 4,
+        "OUTSIDE_DAILY_WINDOW": 1,
+        "PLACE_CLOSED": 6
+      },
+      "initial_warning_codes": {
+        "COST_ESTIMATED": 1,
+        "COST_UNKNOWN": 2,
+        "HOURS_UNKNOWN": 4,
+        "ROUTE_UNVERIFIED": 3
+      },
+      "successful_repair": {
+        "numerator": 8,
+        "denominator": 15,
+        "rate": 0.5333333333333333
+      },
+      "unsuccessful_repair": {
+        "numerator": 6,
+        "denominator": 15,
+        "rate": 0.4
+      },
+      "unverified_repair": {
+        "numerator": 1,
+        "denominator": 15,
+        "rate": 0.06666666666666667
+      },
+      "before_errors": {
+        "budget": 2,
+        "hours": 6,
+        "overlap": 99,
+        "temporal": 5,
+        "travel": 3
+      },
+      "after_errors": {
+        "budget": 2,
+        "hours": 4,
+        "overlap": 6,
+        "temporal": 5
+      },
+      "reductions": {
+        "overlap": {
+          "numerator": 93,
+          "denominator": 99,
+          "rate": 0.9393939393939394
+        },
+        "travel": {
+          "numerator": 3,
+          "denominator": 3,
+          "rate": 1.0
+        }
+      },
+      "returned_candidates": 21,
+      "identity_preservation": {
+        "numerator": 21,
+        "denominator": 21,
+        "rate": 1.0
+      },
+      "duration_preservation": {
+        "numerator": 270,
+        "denominator": 270,
+        "rate": 1.0
+      },
+      "measurable_durations": 270,
+      "shifted_activities": 100,
+      "displacement_seconds": 543600,
+      "changed_candidates": 9,
+      "repair_activity_visits": 137,
+      "repair_window_visits": 105
+    },
+    "scenarios": [
+      {
+        "name": "feasible",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "overlap",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "overlap": 3
+        },
+        "after": {},
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 3,
+        "displacement_seconds": 16200,
+        "activities_considered": 4,
+        "windows_considered": 3,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "travel",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "travel": 3
+        },
+        "after": {},
+        "issue_codes": [
+          "INSUFFICIENT_TRAVEL_TIME",
+          "INSUFFICIENT_TRAVEL_TIME",
+          "INSUFFICIENT_TRAVEL_TIME"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "INSUFFICIENT_TRAVEL_TIME",
+          "INSUFFICIENT_TRAVEL_TIME",
+          "INSUFFICIENT_TRAVEL_TIME"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 3,
+        "displacement_seconds": 3600,
+        "activities_considered": 4,
+        "windows_considered": 3,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "split_hours",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "hours": 2
+        },
+        "after": {},
+        "issue_codes": [
+          "PLACE_CLOSED",
+          "PLACE_CLOSED"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "PLACE_CLOSED",
+          "PLACE_CLOSED"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 4,
+        "displacement_seconds": 37800,
+        "activities_considered": 4,
+        "windows_considered": 8,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "closed",
+        "initial": "INFEASIBLE",
+        "outcome": "FAILED",
+        "final": "INFEASIBLE",
+        "before": {
+          "hours": 4
+        },
+        "after": {
+          "hours": 4
+        },
+        "issue_codes": [
+          "PLACE_CLOSED",
+          "PLACE_CLOSED",
+          "PLACE_CLOSED",
+          "PLACE_CLOSED"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "PLACE_CLOSED",
+          "PLACE_CLOSED",
+          "PLACE_CLOSED",
+          "PLACE_CLOSED"
+        ],
+        "returned_candidate": false,
+        "preservation": null,
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 1,
+        "windows_considered": 0,
+        "failure_code": "NO_FITTING_WINDOW",
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "combined",
+        "initial": "INFEASIBLE",
+        "outcome": "FAILED",
+        "final": "INFEASIBLE",
+        "before": {
+          "overlap": 3,
+          "temporal": 1
+        },
+        "after": {
+          "overlap": 3,
+          "temporal": 1
+        },
+        "issue_codes": [
+          "OUTSIDE_DAILY_WINDOW",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "OUTSIDE_DAILY_WINDOW",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": false,
+        "preservation": null,
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 2,
+        "windows_considered": 1,
+        "failure_code": "NO_FITTING_WINDOW",
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "budget",
+        "initial": "INFEASIBLE",
+        "outcome": "FAILED",
+        "final": "INFEASIBLE",
+        "before": {
+          "budget": 1
+        },
+        "after": {
+          "budget": 1
+        },
+        "issue_codes": [
+          "BUDGET_EXCEEDED"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "BUDGET_EXCEEDED"
+        ],
+        "returned_candidate": false,
+        "preservation": null,
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": "NO_SUPPORTED_REPAIR",
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 48000,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "estimated_budget",
+        "initial": "INFEASIBLE",
+        "outcome": "FAILED",
+        "final": "INFEASIBLE",
+        "before": {
+          "budget": 1
+        },
+        "after": {
+          "budget": 1
+        },
+        "issue_codes": [
+          "ESTIMATED_BUDGET_EXCEEDED",
+          "COST_ESTIMATED"
+        ],
+        "warning_codes": [
+          "COST_ESTIMATED"
+        ],
+        "error_codes": [
+          "ESTIMATED_BUDGET_EXCEEDED"
+        ],
+        "returned_candidate": false,
+        "preservation": null,
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": "NO_SUPPORTED_REPAIR",
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 0,
+          "estimated_group_minor": 48000,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "duration",
+        "initial": "INFEASIBLE",
+        "outcome": "FAILED",
+        "final": "INFEASIBLE",
+        "before": {
+          "temporal": 4
+        },
+        "after": {
+          "temporal": 4
+        },
+        "issue_codes": [
+          "INVALID_TIME_RANGE",
+          "INVALID_TIME_RANGE",
+          "INVALID_TIME_RANGE",
+          "INVALID_TIME_RANGE"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "INVALID_TIME_RANGE",
+          "INVALID_TIME_RANGE",
+          "INVALID_TIME_RANGE",
+          "INVALID_TIME_RANGE"
+        ],
+        "returned_candidate": false,
+        "preservation": null,
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": "NO_SUPPORTED_REPAIR",
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "unknown_cost",
+        "initial": "UNVERIFIED",
+        "outcome": "UNVERIFIED",
+        "final": "UNVERIFIED",
+        "before": {},
+        "after": {},
+        "issue_codes": [
+          "COST_UNKNOWN"
+        ],
+        "warning_codes": [
+          "COST_UNKNOWN"
+        ],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 0,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 4
+        }
+      },
+      {
+        "name": "unknown_hours",
+        "initial": "UNVERIFIED",
+        "outcome": "UNVERIFIED",
+        "final": "UNVERIFIED",
+        "before": {},
+        "after": {},
+        "issue_codes": [
+          "HOURS_UNKNOWN",
+          "HOURS_UNKNOWN",
+          "HOURS_UNKNOWN",
+          "HOURS_UNKNOWN"
+        ],
+        "warning_codes": [
+          "HOURS_UNKNOWN",
+          "HOURS_UNKNOWN",
+          "HOURS_UNKNOWN",
+          "HOURS_UNKNOWN"
+        ],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "missing_route",
+        "initial": "UNVERIFIED",
+        "outcome": "UNVERIFIED",
+        "final": "UNVERIFIED",
+        "before": {},
+        "after": {},
+        "issue_codes": [
+          "ROUTE_UNVERIFIED",
+          "ROUTE_UNVERIFIED",
+          "ROUTE_UNVERIFIED"
+        ],
+        "warning_codes": [
+          "ROUTE_UNVERIFIED",
+          "ROUTE_UNVERIFIED",
+          "ROUTE_UNVERIFIED"
+        ],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "unsorted",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "invalid",
+        "initial": "INVALID",
+        "outcome": "REJECTED",
+        "final": "INVALID",
+        "before": {},
+        "after": {},
+        "returned_candidate": false
+      },
+      {
+        "name": "fixed_overlap",
+        "initial": "INFEASIBLE",
+        "outcome": "FAILED",
+        "final": "INFEASIBLE",
+        "before": {
+          "overlap": 3
+        },
+        "after": {
+          "overlap": 3
+        },
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": false,
+        "preservation": null,
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 2,
+        "windows_considered": 0,
+        "failure_code": "FIXED_ACTIVITY_CONFLICT",
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "overlap_unknown_cost",
+        "initial": "INFEASIBLE",
+        "outcome": "UNVERIFIED",
+        "final": "UNVERIFIED",
+        "before": {
+          "overlap": 3
+        },
+        "after": {},
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "COST_UNKNOWN"
+        ],
+        "warning_codes": [
+          "COST_UNKNOWN"
+        ],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 3,
+        "displacement_seconds": 16200,
+        "activities_considered": 4,
+        "windows_considered": 3,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 0,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 4
+        }
+      },
+      {
+        "name": "size_1_feasible",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 1,
+          "identity_preserved": 1,
+          "durations_measurable": 1,
+          "durations_preserved": 1
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 200,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_1_overlap",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 1,
+          "identity_preserved": 1,
+          "durations_measurable": 1,
+          "durations_preserved": 1
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 200,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_4_feasible",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_4_overlap",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "overlap": 3
+        },
+        "after": {},
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 4,
+          "identity_preserved": 1,
+          "durations_measurable": 4,
+          "durations_preserved": 4
+        },
+        "shifted": 3,
+        "displacement_seconds": 16200,
+        "activities_considered": 4,
+        "windows_considered": 3,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 800,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_8_feasible",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 8,
+          "identity_preserved": 1,
+          "durations_measurable": 8,
+          "durations_preserved": 8
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 1600,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_8_overlap",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "overlap": 6
+        },
+        "after": {},
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 8,
+          "identity_preserved": 1,
+          "durations_measurable": 8,
+          "durations_preserved": 8
+        },
+        "shifted": 6,
+        "displacement_seconds": 32400,
+        "activities_considered": 8,
+        "windows_considered": 6,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 1600,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_16_feasible",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 16,
+          "identity_preserved": 1,
+          "durations_measurable": 16,
+          "durations_preserved": 16
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 3200,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_16_overlap",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "overlap": 12
+        },
+        "after": {},
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 16,
+          "identity_preserved": 1,
+          "durations_measurable": 16,
+          "durations_preserved": 16
+        },
+        "shifted": 12,
+        "displacement_seconds": 64800,
+        "activities_considered": 16,
+        "windows_considered": 12,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 3200,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_32_feasible",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 32,
+          "identity_preserved": 1,
+          "durations_measurable": 32,
+          "durations_preserved": 32
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 6400,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_32_overlap",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "overlap": 24
+        },
+        "after": {},
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 32,
+          "identity_preserved": 1,
+          "durations_measurable": 32,
+          "durations_preserved": 32
+        },
+        "shifted": 24,
+        "displacement_seconds": 129600,
+        "activities_considered": 32,
+        "windows_considered": 24,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 6400,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_56_feasible",
+        "initial": "FEASIBLE",
+        "outcome": "ALREADY_FEASIBLE",
+        "final": "FEASIBLE",
+        "before": {},
+        "after": {},
+        "issue_codes": [],
+        "warning_codes": [],
+        "error_codes": [],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 56,
+          "identity_preserved": 1,
+          "durations_measurable": 56,
+          "durations_preserved": 56
+        },
+        "shifted": 0,
+        "displacement_seconds": 0,
+        "activities_considered": 0,
+        "windows_considered": 0,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 11200,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      },
+      {
+        "name": "size_56_overlap",
+        "initial": "INFEASIBLE",
+        "outcome": "REPAIRED",
+        "final": "FEASIBLE",
+        "before": {
+          "overlap": 42
+        },
+        "after": {},
+        "issue_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "warning_codes": [],
+        "error_codes": [
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP",
+          "ACTIVITY_OVERLAP"
+        ],
+        "returned_candidate": true,
+        "preservation": {
+          "original_activities": 56,
+          "identity_preserved": 1,
+          "durations_measurable": 56,
+          "durations_preserved": 56
+        },
+        "shifted": 42,
+        "displacement_seconds": 226800,
+        "activities_considered": 56,
+        "windows_considered": 42,
+        "failure_code": null,
+        "budget": {
+          "currency": "USD",
+          "group_budget_minor": 20000,
+          "confirmed_group_minor": 11200,
+          "estimated_group_minor": 0,
+          "unknown_cost_count": 0
+        }
+      }
+    ]
+  },
+  "timings": [
+    {
+      "name": "feasible",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.45915,
+        "p95_ms": 0.5964
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.772,
+        "p95_ms": 1.033
+      }
+    },
+    {
+      "name": "overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.48875,
+        "p95_ms": 0.6089
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 1.7432500000000002,
+        "p95_ms": 1.9788
+      }
+    },
+    {
+      "name": "travel",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.46815,
+        "p95_ms": 0.5233
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 1.79195,
+        "p95_ms": 2.069
+      }
+    },
+    {
+      "name": "split_hours",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.55275,
+        "p95_ms": 0.6793
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 2.3752500000000003,
+        "p95_ms": 2.5768
+      }
+    },
+    {
+      "name": "closed",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.48019999999999996,
+        "p95_ms": 0.6365
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.84345,
+        "p95_ms": 1.0604
+      }
+    },
+    {
+      "name": "combined",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.54555,
+        "p95_ms": 0.6641
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 1.0104000000000002,
+        "p95_ms": 1.1807
+      }
+    },
+    {
+      "name": "budget",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.51955,
+        "p95_ms": 0.7378
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.8324,
+        "p95_ms": 1.0483
+      }
+    },
+    {
+      "name": "estimated_budget",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.5219,
+        "p95_ms": 0.6757
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.823,
+        "p95_ms": 1.0076
+      }
+    },
+    {
+      "name": "duration",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.5257499999999999,
+        "p95_ms": 0.6838
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.8267,
+        "p95_ms": 0.9814
+      }
+    },
+    {
+      "name": "unknown_cost",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.54325,
+        "p95_ms": 0.6634
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.9148499999999999,
+        "p95_ms": 1.181
+      }
+    },
+    {
+      "name": "unknown_hours",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.4184,
+        "p95_ms": 0.5214
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.69455,
+        "p95_ms": 0.8746
+      }
+    },
+    {
+      "name": "missing_route",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.44320000000000004,
+        "p95_ms": 0.5768
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.7242999999999999,
+        "p95_ms": 0.9018
+      }
+    },
+    {
+      "name": "unsorted",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.52325,
+        "p95_ms": 0.6905
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.8346,
+        "p95_ms": 1.053
+      }
+    },
+    {
+      "name": "invalid",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.07605,
+        "p95_ms": 0.0843
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.0719,
+        "p95_ms": 0.0819
+      }
+    },
+    {
+      "name": "fixed_overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.51905,
+        "p95_ms": 0.6331
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.92415,
+        "p95_ms": 1.0958
+      }
+    },
+    {
+      "name": "overlap_unknown_cost",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.5145500000000001,
+        "p95_ms": 0.755
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 1.8037,
+        "p95_ms": 2.1044
+      }
+    },
+    {
+      "name": "size_1_feasible",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.1726,
+        "p95_ms": 0.244
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.30585,
+        "p95_ms": 0.4677
+      }
+    },
+    {
+      "name": "size_1_overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.1745,
+        "p95_ms": 0.3072
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.28254999999999997,
+        "p95_ms": 0.373
+      }
+    },
+    {
+      "name": "size_4_feasible",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.45385,
+        "p95_ms": 0.4882
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 0.7200500000000001,
+        "p95_ms": 0.7612
+      }
+    },
+    {
+      "name": "size_4_overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.48419999999999996,
+        "p95_ms": 0.616
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 1.7495500000000002,
+        "p95_ms": 2.0057
+      }
+    },
+    {
+      "name": "size_8_feasible",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.8070999999999999,
+        "p95_ms": 0.9689
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 1.33825,
+        "p95_ms": 1.5764
+      }
+    },
+    {
+      "name": "size_8_overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 0.8404,
+        "p95_ms": 0.9951
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 3.1738999999999997,
+        "p95_ms": 3.9129
+      }
+    },
+    {
+      "name": "size_16_feasible",
+      "validation": {
+        "samples": 40,
+        "median_ms": 1.58915,
+        "p95_ms": 3.0549
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 2.50855,
+        "p95_ms": 2.7651
+      }
+    },
+    {
+      "name": "size_16_overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 1.5509,
+        "p95_ms": 1.7112
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 5.573,
+        "p95_ms": 6.0021
+      }
+    },
+    {
+      "name": "size_32_feasible",
+      "validation": {
+        "samples": 40,
+        "median_ms": 2.6273,
+        "p95_ms": 2.9089
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 4.49155,
+        "p95_ms": 4.7875
+      }
+    },
+    {
+      "name": "size_32_overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 2.8037,
+        "p95_ms": 3.0201
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 10.300650000000001,
+        "p95_ms": 10.6896
+      }
+    },
+    {
+      "name": "size_56_feasible",
+      "validation": {
+        "samples": 40,
+        "median_ms": 4.409000000000001,
+        "p95_ms": 4.8175
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 7.2951,
+        "p95_ms": 9.0166
+      }
+    },
+    {
+      "name": "size_56_overlap",
+      "validation": {
+        "samples": 40,
+        "median_ms": 4.594049999999999,
+        "p95_ms": 4.8453
+      },
+      "repair": {
+        "samples": 40,
+        "median_ms": 18.07595,
+        "p95_ms": 32.0572
+      }
+    }
+  ],
+  "overlap_comparison": [
+    {
+      "name": "size_1_feasible",
+      "activities": 1,
+      "days": 1,
+      "conflicted_later_ids": [],
+      "oracle_pair_checks": 0,
+      "scan_comparisons_model": 0,
+      "route_index_entries": 0,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0004,
+        "p95_ms": 0.0005
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.00045,
+        "p95_ms": 0.0005
+      }
+    },
+    {
+      "name": "size_1_overlap",
+      "activities": 1,
+      "days": 1,
+      "conflicted_later_ids": [],
+      "oracle_pair_checks": 0,
+      "scan_comparisons_model": 0,
+      "route_index_entries": 0,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0005,
+        "p95_ms": 0.0006
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0004,
+        "p95_ms": 0.0006
+      }
+    },
+    {
+      "name": "size_4_feasible",
+      "activities": 4,
+      "days": 1,
+      "conflicted_later_ids": [],
+      "oracle_pair_checks": 6,
+      "scan_comparisons_model": 3,
+      "route_index_entries": 3,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0009,
+        "p95_ms": 0.001
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0012,
+        "p95_ms": 0.0013
+      }
+    },
+    {
+      "name": "size_4_overlap",
+      "activities": 4,
+      "days": 1,
+      "conflicted_later_ids": [
+        "c_00000001",
+        "c_00000002",
+        "c_00000003"
+      ],
+      "oracle_pair_checks": 6,
+      "scan_comparisons_model": 3,
+      "route_index_entries": 3,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0095,
+        "p95_ms": 0.0099
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0013,
+        "p95_ms": 0.0014
+      }
+    },
+    {
+      "name": "size_8_feasible",
+      "activities": 8,
+      "days": 2,
+      "conflicted_later_ids": [],
+      "oracle_pair_checks": 12,
+      "scan_comparisons_model": 6,
+      "route_index_entries": 6,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0017,
+        "p95_ms": 0.0019
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0021,
+        "p95_ms": 0.0022
+      }
+    },
+    {
+      "name": "size_8_overlap",
+      "activities": 8,
+      "days": 2,
+      "conflicted_later_ids": [
+        "c_00000001",
+        "c_00000002",
+        "c_00000003",
+        "c_00000005",
+        "c_00000006",
+        "c_00000007"
+      ],
+      "oracle_pair_checks": 12,
+      "scan_comparisons_model": 6,
+      "route_index_entries": 6,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0186,
+        "p95_ms": 0.0807
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0025,
+        "p95_ms": 0.0027
+      }
+    },
+    {
+      "name": "size_16_feasible",
+      "activities": 16,
+      "days": 4,
+      "conflicted_later_ids": [],
+      "oracle_pair_checks": 24,
+      "scan_comparisons_model": 12,
+      "route_index_entries": 12,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.003,
+        "p95_ms": 0.0031
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0041,
+        "p95_ms": 0.0042
+      }
+    },
+    {
+      "name": "size_16_overlap",
+      "activities": 16,
+      "days": 4,
+      "conflicted_later_ids": [
+        "c_00000001",
+        "c_00000002",
+        "c_00000003",
+        "c_00000005",
+        "c_00000006",
+        "c_00000007",
+        "c_00000009",
+        "c_0000000a",
+        "c_0000000b",
+        "c_0000000d",
+        "c_0000000e",
+        "c_0000000f"
+      ],
+      "oracle_pair_checks": 24,
+      "scan_comparisons_model": 12,
+      "route_index_entries": 12,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0336,
+        "p95_ms": 0.0355
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.004,
+        "p95_ms": 0.0042
+      }
+    },
+    {
+      "name": "size_32_feasible",
+      "activities": 32,
+      "days": 8,
+      "conflicted_later_ids": [],
+      "oracle_pair_checks": 48,
+      "scan_comparisons_model": 24,
+      "route_index_entries": 24,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0053,
+        "p95_ms": 0.0054
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0072,
+        "p95_ms": 0.0073
+      }
+    },
+    {
+      "name": "size_32_overlap",
+      "activities": 32,
+      "days": 8,
+      "conflicted_later_ids": [
+        "c_00000001",
+        "c_00000002",
+        "c_00000003",
+        "c_00000005",
+        "c_00000006",
+        "c_00000007",
+        "c_00000009",
+        "c_0000000a",
+        "c_0000000b",
+        "c_0000000d",
+        "c_0000000e",
+        "c_0000000f",
+        "c_00000011",
+        "c_00000012",
+        "c_00000013",
+        "c_00000015",
+        "c_00000016",
+        "c_00000017",
+        "c_00000019",
+        "c_0000001a",
+        "c_0000001b",
+        "c_0000001d",
+        "c_0000001e",
+        "c_0000001f"
+      ],
+      "oracle_pair_checks": 48,
+      "scan_comparisons_model": 24,
+      "route_index_entries": 24,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0648,
+        "p95_ms": 0.117
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0076,
+        "p95_ms": 0.0079
+      }
+    },
+    {
+      "name": "size_56_feasible",
+      "activities": 56,
+      "days": 14,
+      "conflicted_later_ids": [],
+      "oracle_pair_checks": 84,
+      "scan_comparisons_model": 42,
+      "route_index_entries": 42,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.0084,
+        "p95_ms": 0.0087
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0112,
+        "p95_ms": 0.0116
+      }
+    },
+    {
+      "name": "size_56_overlap",
+      "activities": 56,
+      "days": 14,
+      "conflicted_later_ids": [
+        "c_00000001",
+        "c_00000002",
+        "c_00000003",
+        "c_00000005",
+        "c_00000006",
+        "c_00000007",
+        "c_00000009",
+        "c_0000000a",
+        "c_0000000b",
+        "c_0000000d",
+        "c_0000000e",
+        "c_0000000f",
+        "c_00000011",
+        "c_00000012",
+        "c_00000013",
+        "c_00000015",
+        "c_00000016",
+        "c_00000017",
+        "c_00000019",
+        "c_0000001a",
+        "c_0000001b",
+        "c_0000001d",
+        "c_0000001e",
+        "c_0000001f",
+        "c_00000021",
+        "c_00000022",
+        "c_00000023",
+        "c_00000025",
+        "c_00000026",
+        "c_00000027",
+        "c_00000029",
+        "c_0000002a",
+        "c_0000002b",
+        "c_0000002d",
+        "c_0000002e",
+        "c_0000002f",
+        "c_00000031",
+        "c_00000032",
+        "c_00000033",
+        "c_00000035",
+        "c_00000036",
+        "c_00000037"
+      ],
+      "oracle_pair_checks": 84,
+      "scan_comparisons_model": 42,
+      "route_index_entries": 42,
+      "scan": {
+        "samples": 40,
+        "median_ms": 0.1353,
+        "p95_ms": 0.1494
+      },
+      "oracle": {
+        "samples": 40,
+        "median_ms": 0.0151,
+        "p95_ms": 0.0154
+      }
+    }
+  ]
+}

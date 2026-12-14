@@ -29,7 +29,7 @@ not database readiness, production serving, or a new business API. See the
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
-real API integration evidence only; PR #16 feasibility and PR #17 licensed
+real API integration evidence only; PR #16 feasibility and PR #18 licensed
 real-data orchestration/persistence remain separate. Earlier v1 failures remain
 documented, not removed from evaluation history. No broad quality guarantee.
 
@@ -70,7 +70,7 @@ synthetic fake. No live model, prompt/service, feasibility engine or persistence
 Keep the existing 1–14-day and 4,000-character trip limits; use up to 56 candidates
 and 56 activities (four/day), with a separate 64 KiB context bound. Provider token
 capacity is not inferred from bytes. See [ADR 0019](adr/0019-structured-itinerary-proposals.md)
-for measured maximum contexts, shared-team ownership and concrete PR #17 licensing
+for measured maximum contexts, shared-team ownership and concrete PR #18 licensing
 gates. No ordinary Google content may be sent to the LLM. Three future live calls
 would be smoke checks, not model-quality benchmarks. No live access is authorized.
 
@@ -819,15 +819,148 @@ One optional repair call receives the original proposal plus typed violation cod
 
 ## 8. Deterministic validation engine
 
-The validator accepts a provider-neutral trip snapshot and returns all discoverable issues:
+PR #16 Milestone 1 (2026-12-14) implements the synthetic-only contracts and
+validated input boundary in [ADR 0020](adr/0020-deterministic-feasibility-engine.md).
+It reuses PR #15 acceptance and produces a detached immutable snapshot with
+feasibility=not_checked, or a fixed-code invalid-input result. Further constraint
+algorithms, classification, repair and benchmarking below remain planned.
+Confirmed, estimated and unknown costs have separate certainty; estimate-based budget policy failures
+must not be described as confirmed real-world expenses. Output contracts retain
+ALREADY_FEASIBLE, REPAIRED, UNVERIFIED and FAILED repair outcomes.
+
+Milestone 1 is human-approved and committed as d0bb031. Milestone 2 adds the pure
+[temporal validator](../backend/app/domain/feasibility_temporal.py), returning frozen
+UTC intervals and existing structured issues. It checks inclusive local trip/day
+bounds and inclusive elapsed-duration policy limits. Destination-local endpoints
+must round-trip uniquely through UTC: nonexistent and ambiguous times are rejected;
+unambiguous endpoints spanning DST use actual elapsed seconds. Daily policy bounds
+remain wall-clock predicates; overnight proposals remain rejected by PR #15.
+No schema/reference/duplicate-day checks are reimplemented. A temporal pass does
+not certify a trip; the independent M3 scan checks overlaps. Complexity
+is O(days + activities) time and O(activities) result space with fixed timezone data.
+See ADR 0020 for diagnostics, DST edge cases, output inclusion rules and tests.
+
+Milestone 2 is human-approved/committed as a310e29. Milestone 3 adds the pure
+[schedule validator](../backend/app/domain/feasibility_schedule.py), consuming M2's
+resolved intervals and returning existing ACTIVITY_OVERLAP issues. It sorts a copy
+by local day/start/end/ID, then tracks the maximum prior end per day. Boundary-touching
+intervals do not overlap. Each later conflicting activity gets one representative
+pair, not every overlapping pair; identical/nested intervals are supported. Input
+ordering and identity remain unchanged. Complexity: O(n log n) sorting plus O(n)
+scan time, O(n) sorted-copy/result space. A quadratic test-only oracle verifies
+generated cases and diagnostics. M3 itself adds no schema, provider or database
+behavior changes.
+
+Milestone 3 is human-approved/committed as caeb3c5. Milestone 4 adds pure
+[directed travel checks](../backend/app/domain/feasibility_travel.py), consuming the
+prepared snapshot and matching temporal result. Hash indexes resolve candidate
+locations and (origin, destination, mode) estimates; only consecutive within-day
+legs are tested. Compare UTC gap seconds with integer route seconds plus explicit
+buffer, accepting equality and reporting shortfall. Missing/unavailable evidence
+is uncertainty, distinct from valid zero. Legs involving overlaps are explicitly
+skipped; unresolved multi-activity days are deferred rather than bridged. Frozen
+leg outcomes and issues preserve coverage and original inputs. With N source/m
+resolved activities, C candidate evidence records and R supplied routes, expected
+time is O(C+R+N+m log m), space O(C+R+N). M3/M4 share canonical ordering.
+
+Milestone 4 is human-approved/committed as c7e0387. Milestone 5 adds pure
+[availability checks](../backend/app/domain/feasibility_availability.py) using
+M1 hours and M2 UTC endpoint resolution. Normalize current and preceding overnight
+anchor windows into a UTC union, merging touching/overlapping windows while
+preserving real closures. Binary-search full containment; exact bounds pass.
+Known empty means no openings anchored on that date, not cancellation of preceding
+overnight carry. Missing anchors or unresolved DST endpoints cannot establish a
+closure: emit HOURS_UNKNOWN unless a proven window covers the complete activity.
+Complete relevant coverage outside the union yields PLACE_CLOSED. Frozen windows
+and pure containment helpers support future M8 queries without implementing repair.
+Normalization costs O(h log h), containment O(log h). ADR 0020 defines full bounds
+and coverage semantics. M5 itself adds no overall aggregation or repair;
+no provider calls or writes, and no real Places operating hours are assumed.
+
+Milestone 5 is human-approved/committed as 93b2750. Milestone 6 adds pure
+[budget validation](../backend/app/domain/feasibility_budget.py): integer USD
+per-person facts are multiplied by traveler count, group facts counted once, and
+group budget is per-person budget times travelers. Only selected effective activity
+costs and explicit shared expenses are covered; omitted categories are not assumed
+free. Keep confirmed, estimated and unknown separate; unknown charges remain null.
+Confirmed subtotal excess takes BUDGET_EXCEEDED precedence; otherwise a known-total
+excess is ESTIMATED_BUDGET_EXCEEDED, without implying confirmed real spending.
+Exact equality passes the comparison, but unknown/estimated prices retain warnings.
+M1 additionally rejects shared expense IDs colliding with context candidate IDs;
+it already rejects repeated IDs and replaces context estimates with overrides.
+See ADR 0020 for scope, diagnostics and O(N+C+S+K log K) total complexity including
+canonical charge ordering. M6 itself adds no cross-validator aggregation or repair.
+
+Milestone 6 is human-approved/committed as a97fa08. Milestone 7 adds
+[validate_feasibility](../backend/app/services/feasibility.py), revalidating existing
+PR #15/evidence models then running temporal, overlap, travel, hours and budget
+checks in fixed order. Coverage accounts for omitted intervals and skipped/unknown
+legs, preserving useful independent budget/hours results. Invalid inputs return
+separately; any error yields INFEASIBLE, otherwise warnings/incomplete required
+coverage yield UNVERIFIED, otherwise FEASIBLE. Estimated budget errors retain
+their distinct code and uncertainty. Issues are consistently sorted; nonempty free
+text receives a safe PREFERENCES_NOT_VERIFIED warning. Scope is explicitly
+synthetic_supported_constraints_v1, including only listed expense categories and
+supported checks, not real-world guarantees or nonbinding interest satisfaction.
+repair_eligible is a supported-error hint, never an implemented repair or success
+promise. ADR 0020 defines dependencies, coverage and O(L+V log V) total bounds
+including preparation and issue ordering. M7 itself does not run repair.
+
+Milestone 7 is human-approved/committed as 794b144; Milestone 8 is human-approved
+and verified committed as af95e6d. Milestone 8 adds
+[repair_schedule](../backend/app/services/feasibility_repair.py) and a pure
+[forward pass](../backend/app/domain/feasibility_repair.py). Direct earliest-start
+calculation plus known-window jumping preserves identity, dates, elapsed/local
+duration, chronological and storage order, and trusted fixed references. Starts
+never move earlier; missing data and unsupported local-time candidates are never
+guessed. Shared schema, preservation guards and full M7 revalidation gate every
+completed correction. Outcomes remain ALREADY_FEASIBLE, REPAIRED, UNVERIFIED, FAILED;
+failed prefixes are discarded and warning-bearing candidates are not successes.
+One pass visits each activity/window at most once after preprocessing, without
+minute search or retries. ADR 0020 documents correctness, complexity and verified
+examples where this greedy policy misses a broader feasible solution.
+
+Milestone 9 adds a lightweight [offline evaluator](../backend/scripts/evaluate_feasibility.py)
+using the unchanged engine/repair APIs, 28 deterministic synthetic cases and six
+supported input sizes through 56 activities. [Measured results and reproduction](benchmarks/feasibility.md)
+separate correctness from machine-dependent latency, qualify confirmed/estimated
+budget errors, define every denominator, compare equivalent overlap detection with
+a pairwise oracle and distinguish modeled predicates from actual repair counters.
+Only REPAIRED counts as repair success; failed prefixes retain original proposals
+and unverified corrections remain separate. No empirical optimality, asymptotic
+proof or real-world AI-quality claim follows.
+
+Milestone 9 is human-approved/committed as 4d6e728. Milestone 10 adds final
+[public-contract pipeline regressions](../backend/tests/test_feasibility_pipeline_regression.py),
+the [integration runbook and data flow](runbooks/feasibility.md), a
+[whole-PR review/handoff](pr16-final-review.md) and a separate benchmark rerun.
+All 28 deterministic correctness rows and corpus hash match the M9 run. No
+production algorithm/interface changes were required. Local final backend result:
+1,482 passed, 136 PostgreSQL opt-in skips, zero failures; local Docker/Compose
+verification is unavailable because Docker CLI is absent. M10 is ready for human
+final review, not committed. PR #18 orchestration/persistence remain planned;
+PR #17's future unified image is not certified by static no-conflict review.
+
+The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
+source-rights resolution and persistence to PR #18, superseding earlier PR #17
+orchestration references. PR #16 makes no live calls and adds no dependencies.
+The optional LLM repair described above is a separate future design; PR #16 implements
+one deterministic repair attempt and revalidation, with no LLM fallback.
+
+The unified service revalidates inputs into a provider-neutral snapshot and returns
+all discoverable supported issues, or the separate invalid-input result:
 
 ```text
-ValidationReport
-  is_valid: bool                 # no error-severity issues
+FeasibilityReport
+  status: FEASIBLE | INFEASIBLE | UNVERIFIED
+  scope: synthetic_supported_constraints_v1
+  coverage[]: category + passed | failed | unverified | not_applicable
+  budget: confirmed/estimated group subtotals + unknown count + group cap
+  repair_eligible: bool          # hint only; invoke M8 separately
   issues[]:
     code: stable string
     severity: error | warning
-    path/activity_id/day
+    candidate_ids/day/shared expense IDs
     safe message
     machine-readable context
 ```
@@ -844,11 +977,16 @@ ValidationReport
 | Known hours | `PLACE_CLOSED` | Full activity interval must fit a known open interval |
 | Lock integrity | `LOCKED_ACTIVITY_CHANGED` | Protected fields equal prior snapshot |
 | Replan scope | `OUT_OF_SCOPE_CHANGE` | Unaffected stable records unchanged |
-| Budget | `BUDGET_EXCEEDED` | Sum of known estimated per-person costs cannot exceed a hard user budget policy |
+| Confirmed budget | `BUDGET_EXCEEDED` | Confirmed supplied group subtotal exceeds the pooled group cap |
+| Estimated budget | `ESTIMATED_BUDGET_EXCEEDED` | Known total exceeds cap only when estimates are included |
 | Duplicate | `DUPLICATE_ACTIVITY` | Same place/time/day duplicate under defined rules |
 | Structural limits | `TRIP_LIMIT_EXCEEDED` | Day/activity/text/count bounds |
 
-Whether budget is a hard cap or a target must be explicit in the trip preferences. Default MVP behavior: if a numeric budget is supplied, exceeding known estimated cost is a hard error; unknown costs create a warning and prevent Roam from claiming budget compliance.
+Default MVP behavior: a supplied numeric budget is a hard planning cap. Confirmed
+subtotal excess is distinguished from an estimate-qualified known-total excess;
+both are errors under that policy. Unknown/estimated costs retain warnings and do
+not establish confirmed affordability. M6 covers selected activity facts plus
+explicit shared expenses, not unlisted trip costs or proof of actual expenditure.
 
 ### Warnings
 

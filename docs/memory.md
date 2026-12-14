@@ -1,12 +1,515 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-07
+> Last updated: 2026-12-14
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-14 PR #16 Milestone 10, owner: user with Codex assistance; implemented
+  locally for final human review, not committed. Verified M9 commit 4d6e728 at HEAD
+  before proceeding, superseding its local-review status below. Initial tracked
+  worktree was clean; unrelated untracked .vscode remains untouched and unstaged.
+- Completed local-main full-PR scope/production-interface review. Actual PR #15
+  proposal/context/result schemas and acceptance code are unchanged. No blocking
+  production correctness/security defect identified; no algorithm/signature changes,
+  speculative refactors, dependencies, external requests, LLM calls or database work.
+  Static diff shows no frontend, schema/API drift, migration, database, dependency,
+  lockfile, workflow or Compose changes. Existing redundant scans/revalidation have
+  bounded constant-factor cost and were retained for safe standalone interfaces.
+- Added 33 pipeline regression cases: actual fake PR #15 result roundtrip remains
+  not_checked, complete corpus outcome handling/revalidation, successful fixed-first
+  repair, ID/date/order/UTC and wall-duration/constraint preservation, deterministic
+  results, bounded counters, repaired-input idempotence, invalid bypassed policy and
+  AST domain import boundary checks. These tests perform in-process integration,
+  not PR #18 end-to-end orchestration, HTTP, authorization or persistence.
+- Final full backend: **1,482 passed, 136 skipped, zero failed**, one existing
+  Starlette/httpx deprecation warning; all 33 M10 pipeline cases pass. Ruff lint
+  and format pass (151 files); strict mypy app/scripts passes 80 sources; offline
+  uv lock check confirms 41 packages unchanged. Editor diagnostics pass for new
+  pipeline file; diff whitespace passes. No opt-in database test enabled, and
+  no development database accessed for destructive tests. Existing CI has a
+  disposable PostgreSQL/migration job; its final result is not observed here.
+- Ran unchanged benchmark again, preserving M9 JSON and writing
+  [final measurements](benchmarks/feasibility-final-results.json). Recorded
+  2026-12-14T22:54:24.893089+00:00, baseline 4d6e728, Python 3.12.16/Pydantic 2.14.3,
+  Windows 11 build 26300, AMD64 Intel Family 6 Model 186 Stepping 2. Forty samples
+  and three warmups/callable. Complete correctness and corpus SHA-256 exactly match
+  M9: 28 submissions; 15 initially infeasible attempts yield 8 REPAIRED, 6 FAILED,
+  1 UNVERIFIED. No already-feasible, rejected or unverified result credited as success.
+  Final maximum-size overlapping validation median/p95 5.5083/8.0774 ms; repair API
+  20.9920/25.7338 ms. These are local synthetic timings, not SLAs or AI quality.
+- Added [integration runbook](runbooks/feasibility.md) and
+  [final review packet](pr16-final-review.md): all ten milestone outcomes, complete
+  35-file inventory, architecture/data flow, public signatures, certainty/coverage
+  policies, invariants/complexity, rights/evidence gate, PR #18 handoff, interview
+  Q&A, measured resume drafts, PR title/body and pre-merge checklist. Updated DESIGN,
+  ADR 0020, README, contributor instructions, handoff and benchmark report.
+- Verification limits: Docker CLI is not installed; attempted Compose config could
+  not run. Available refs have no PR #17 unified application configuration; current
+  compose is database-only. No known static configuration conflict was found,
+  but unseen PR #17 branch/image and container execution remain unverified. No
+  new infrastructure installed to bypass this limit. Tracked credential/environment
+  review found only intended .env.example/migration env.py names and no matching
+  common private-key/provider/GitHub credential patterns; not exhaustive security
+  certification. Human final review/commit, required CI, fresh-base and eventual
+  unified-container checks remain. PR #17/#18 have not begun here.
+
+- 2026-12-14 PR #16 Milestone 9, owner: user with Codex assistance; implemented
+  locally for review, not committed. Verified M8 commit af95e6d at HEAD before
+  proceeding, superseding its local-review status below. Initial tracked tree
+  was clean; unrelated untracked .vscode remains untouched and unstaged.
+- Added reusable offline evaluator and seeded synthetic scenario generator using
+  actual PR #15 contracts, unified validation and repair. No production algorithm
+  edits, external requests, LLM calls, dependencies, database or Docker changes.
+  [Benchmark report](benchmarks/feasibility.md) preserves reproduction commands,
+  [measured JSON](benchmarks/feasibility-results.json), fixture SHA-256, baseline
+  revision, environment and precise metric populations. M10/PR #18 remain pending.
+- Measured 28 submissions (27 accepted, one rejected); initial FEASIBLE 9/28,
+  post-policy FEASIBLE 17/28. Fifteen initially infeasible correction attempts:
+  eight REPAIRED, six FAILED, one UNVERIFIED; 12 actually enter the greedy pass.
+  Nine ALREADY_FEASIBLE and three initially unverified inputs are separate.
+  No rejected, unchanged or unverified outcome counts as successful repair.
+- Representative overlap errors 99 -> 6 and travel shortfalls 3 -> 0; failed
+  attempts retain original proposals in before/after metrics. Budget remains one
+  confirmed and one estimated violation, explicitly qualified; no real expense
+  claim. Twenty-one returned complete candidates preserve ID multisets 21/21 and
+  independently resolved UTC durations 270/270. Nine changed candidates shift
+  100 activities by 543,600 total seconds, including one unverified correction.
+  Existing repair counters total 137 activity visits and 105 candidate-window
+  visits, including failed prefixes, not all engine/normalization work.
+- Recorded run 2026-12-14T21:19:48.020145+00:00: Windows 11 build 26300, AMD64,
+  Intel Family 6 Model 186 Stepping 2, Python 3.12.16, Pydantic 2.14.3. Forty
+  sequential samples and three warmups per callable; all per-case median/p95 data
+  in report. At 56 overlapping activities, validation median/p95 4.5940/4.8453 ms,
+  repair API 18.0760/32.0572 ms. Four-to-56 activity growth is 14x input count,
+  about 9.49x validation and 10.33x repair median; no asymptotic proof or SLA.
+- Equivalent-task overlap comparison agrees with quadratic pairwise oracle.
+  At supported maximum, derived scan overlap predicates 42 vs measured oracle
+  predicates 84; route-index entries 42. Production structured-issue detector
+  is slower than the low-allocation oracle on overlap-heavy small inputs;
+  no algorithm tuning or speedup claim. Four activities/day bounds pair counts.
+- Final full backend checks: 1,449 passed, 136 PostgreSQL opt-in skips, one existing
+  Starlette/httpx deprecation warning. Ruff lint passes; formatting checks 150 files;
+  strict mypy app/scripts passes 80 sources; offline uv lock check resolves 41
+  packages unchanged; editor diagnostics show no errors for all three new Python
+  files. M9 adds nine tests for reproducibility, exact accounting, uncertainty,
+  certainty, preservation failures, oracle equivalence, offline execution and
+  percentile/sample logic. Focused M9 run: nine passed; independent rerun exactly
+  reproduced all 28 saved correctness rows and the aggregate summary. No wall-clock
+  CI assertions. PostgreSQL checks remain
+  unrun; synthetic measurements do not imply real-world AI or provider quality.
+
+- 2026-12-14 PR #16 Milestone 8, owner: user with Codex assistance; local review,
+  not committed. Verified approved M7 commit 794b144 at HEAD before work, superseding
+  its local-review status below. Tracked worktree was clean except untracked .vscode.
+  Only bounded deterministic repair was authorized; comprehensive benchmarks are M9.
+- Added pure forward_shift/preservation guard and repair_schedule service, reusing
+  M1 schemas, M2 time resolution, M3 ordering, M5 normalization/containment and M7
+  full validation. Extracted the small existing M4 directed/mode index helper for
+  reuse without changing route validation. No provider/LLM call or database access.
+- One greedy pass computes max(original start,daily start,corrected previous end+
+  directed duration+buffer), rounds upward to a local minute, and jumps proven
+  opening windows. It preserves identity, count, date, intended chronological and
+  original storage order, UTC elapsed duration AND original wall-clock span. Optional
+  immutable fixed IDs are validated against selected records; fixed fields never
+  change. Invalid fixed input returns INVALID_REPAIR_CONSTRAINTS. No saved locking,
+  auth change or manual editing/persistence feature is implied.
+- Missing/wrong-mode/unavailable routes are never zero; shifted activities need
+  proven hours. An unchanged unknown-hours record can remain uncertain, never an
+  invented opening. Ambiguous/unrepresentable direct timezone candidates or changed
+  local spans fail explicitly, without minute fallback/fold guessing. Overflow is
+  typed failure. PR #15's last representable end 23:59 bounds policy end=1440.
+- Existing four outcomes preserved: original FEASIBLE -> ALREADY_FEASIBLE unchanged;
+  warning-only original -> UNVERIFIED unchanged; eligible completed candidate with
+  final M7 FEASIBLE -> REPAIRED; completed uncertainty -> UNVERIFIED; unfinished or
+  remaining-invalid attempts -> FAILED. Unsupported budget/duration/time errors
+  trigger no greedy work. Completed candidates pass shared schema, independent
+  preservation guard and full M7 revalidation. At most one pass and two M7 runs.
+- Failed prefixes return no partial proposal and empty changes; attempted_changes
+  explicitly holds tentative work with blocked_candidate_id. Final report is absent
+  before a complete candidate, or retains rejected full-candidate validation after
+  a final failure. ScheduleChange appends shift_seconds and typed reasons; repair
+  results append bounded work counters. Inputs and original reports remain intact.
+- Prefix/window invariants and finite loops establish sound output and termination:
+  each activity/window considered at most once, no recursion/retry/time-slot loop.
+  After preprocessing, best traversal is O(N) with one merged window/activity;
+  general containment queries plus candidate visits are bounded O(N+H). Full pass
+  O(C+R+D+N log N+H log H) expected time, O(C+R+D+N+H) space. Original validation is
+  still required when no pass runs. Including gates/preservation/M7, conservative
+  public bounds remain O(L+V log V), O(L+V) space. No global optimality/completeness
+  claim: tests verify feasible earlier-move and later timezone-safe alternatives
+  that this restricted forward/direct policy intentionally misses.
+- Actual Python 3.12.16 verification in existing .venv, no install:
+  focused M1–M8: 508 passed (1.36s), including 54 repair cases and 454 earlier cases.
+  Covers already feasible, overlap/travel/cascades, ceil-second/minute boundaries,
+  opening jumps/split hours, fixed preservation/conflicts, discarded prefix work,
+  daily limits, missing evidence, budget/duration blocks, unknown-cost/hour outcomes,
+  invalid constraints, DST limits, overflow, unsorted identity/order, determinism,
+  guard/final-validation rejection and seeded invariants against a test-only minute
+  oracle (16 seeds). Max 14-day/56-activity fixture repairs with 42 moves and exactly
+  56 activity/42 window visits. Those counters are unit evidence, not benchmarks.
+- Full pytest: 1440 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (9.65s). Database opt-in not enabled; hosted CI
+  and PostgreSQL regression remain unverified. Final diff review removed one unused
+  private helper after semantic usages confirmed no caller; focused repair rerun
+  then reports 54 passed (0.61s). Final Ruff lint/format passes (147 files), strict
+  mypy app scripts passes 78 sources. Offline uv lock --check --offline --no-cache
+  --python .venv/Scripts/python.exe passes (41 packages). Editor diagnostics found
+  no errors in the new/modified Python files. No performance benchmark claims.
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for M7 commit,
+  direct-versus-minute choice, invariants, outcomes, tentative work, complexity and
+  verified limitations. No new dependencies, real provider data, external requests,
+  environment/Docker/frontend/database changes, orchestration, editing or later
+  milestones. No staging/commit/push/merge; .vscode untouched. Stop for review before M9.
+
+- 2026-12-14 PR #16 Milestone 7, owner: user with Codex assistance; local review,
+  not committed. Verified approved M6 commit a97fa08 at HEAD before work, superseding
+  its local-review status below. Tracked working tree was clean except unrelated
+  untracked .vscode. User authorized unified validation/classification only.
+- Added validate_feasibility(proposal, context, evidence, policy) in the existing
+  service, reusing actual PR #15 contracts, M1 preparation and all M2–M6 functions.
+  Fixed order: preparation, temporal, overlap, travel, availability, budget, then
+  free-text warning/coverage/ordering/classification. Invalid inputs return their
+  existing typed result before domain checks. Domain failures do not stop useful
+  independent checks, and M4's reused overlap issues are not appended twice.
+- Reports reuse frozen FeasibilityReport/CheckCoverage/BudgetSummary and append
+  scope=synthetic_supported_constraints_v1. Coverage is fixed temporal/overlap/
+  travel/hours/budget/preferences order, with passed/failed/unverified/not_applicable.
+  Unresolved activity counts, source required leg counts, skipped/unknown legs,
+  unresolved hours and expected charge counts prevent empty issues from certifying
+  missing work. Singleton days require no overlap/travel check. Positive proven
+  activity hours retain M5 semantics despite irrelevant unknown calendar periods.
+- Classification: InvalidFeasibilityInput is separate; any error -> INFEASIBLE;
+  otherwise any warning/incomplete required coverage -> UNVERIFIED; otherwise
+  FEASIBLE within the explicit synthetic supported scope. Estimated budget errors
+  remain estimate-qualified codes/details and retain COST_ESTIMATED. All warnings
+  survive alongside hard errors. Scope excludes real-world guarantees, unlisted
+  expenses, nonbinding interest satisfaction and later persistence/lock/replan rules.
+- Nonempty free text emits PREFERENCES_NOT_VERIFIED without copying private text;
+  absent/normalized-blank free text has no mechanically checkable preference and
+  is not_applicable. Issues sort by category priority, errors first within category,
+  local day with None last, candidate/shared IDs, code and safe message. Input
+  proposal/context/evidence/policy remain unchanged; PR #15 ProposalResult and M1
+  snapshot retain not_checked. The separate report is the validation-run result.
+- repair_eligible is a conservative hint only: at least one error, every error code
+  in overlap/travel-gap/daily-window/known-hours classes, and all activities temporally
+  resolved. Budget/duration/unresolvable-time errors exclude it. Uncertainty may
+  remain and eligibility does not promise a fitting window or eventual FEASIBLE
+  result. No repair, slot search, benchmark, persistence or later milestone added.
+- Complexity: existing validators plus linear coverage/classification and O(I log I)
+  sorting for I issues. Including M1 serialization/canonical sorting, conservative
+  expected total O(L+V log V) time, O(L+V) space for serialized input size L and total
+  candidate/activity/hour/route/shared-expense/issue records V. Reused sorts change
+  constants; no new quadratic pair enumeration or orchestration framework.
+- Actual Windows Python 3.12.16 verification in existing .venv, no install:
+  focused M1–M7 suite: 454 passed (1.13s), including 30 new service cases and 424 prior
+  cases. Covers scoped feasible plans, each/mixed failures, unknown-only evidence,
+  confirmed errors with uncertainty, estimated excess, invalid-input fail-fast,
+  execution order, dependent omissions, missing-result coverage, stable ordering,
+  immutability/repeated/permuted inputs and repair hints. Maximum actual PR #15
+  14-day/56-activity case passes with 42 within-day routes; no inter-day requirement
+  or live model/provider call. These are software tests, not benchmark/quality claims.
+- Full pytest: 1386 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.91s). PostgreSQL opt-in not enabled; no
+  database/hosted CI pass claimed. Ruff check passes; format --check . passes 144
+  files; strict mypy app scripts passes 76 sources. Offline uv lock --check --offline
+  --no-cache --python .venv/Scripts/python.exe passes (41 packages). Editor problems
+  inspection found no errors in the two modified and one new Python file.
+- Updated ADR 0020, DESIGN, instructions, backend README and handoff for M6 commit,
+  composition/coverage/precedence, report scope, stable interface for M8/PR #18,
+  eligibility hint and limits. No external requests, dependencies, database/schema,
+  environment, Docker, frontend or infrastructure changes. No staging/commit/push/
+  merge; .vscode untouched. Stop for human review before M8 scheduling repair.
+
+- 2026-12-14 PR #16 Milestone 6, owner: user with Codex assistance; local review,
+  not committed. Verified approved M5 commit 93b2750 at HEAD before work, superseding
+  its earlier local-review status below. Tracked working tree was clean except
+  unrelated untracked .vscode. User authorized only budget/monetary validation.
+- Added pure validate_budget(snapshot), immutable BudgetValidation/BudgetCharge,
+  and reuse of existing CostFact, BudgetSummary and structured issues. Integer USD
+  per-person costs multiply by travelers once; group/shared facts count once.
+  Group budget is whole-trip per-person budget times travelers, not per-day/night
+  allowance or an individual payment allocation. Only selected effective activity
+  facts and explicit shared expenses are covered; unused candidates are excluded,
+  and unlisted lodging/transport/taxes/other categories are not inferred as free.
+- Confirmed/estimated subtotals are separate; unknown charge amounts remain None
+  and unknown_cost_count counts records. Confirmed excess uses BUDGET_EXCEEDED;
+  otherwise a known-total excess uses ESTIMATED_BUDGET_EXCEEDED. Codes are mutually
+  exclusive with confirmed precedence. Exact equality is not an excess. Unknown,
+  estimated (including zero estimates) and null-budget warnings persist alongside
+  applicable errors. Confirmed is synthetic evidence certainty, not actual spend.
+- Diagnostics retain group confirmed/estimated/budget values and append optional
+  expense_ids/excess_minor fields to IssueDetails. Over-budget references include
+  positive contributors, not known-free activities. Charge breakdown preserves
+  basis/certainty/source. No floating arithmetic, division, rounding, saturation or
+  currency conversion in the production algorithm. Python integers handle totals
+  beyond 32-bit. Original proposal and not_checked marker remain unchanged.
+- M1 still rejects invalid money/currency, duplicate candidate/shared references
+  and chooses one effective override over context estimates. Extended its service
+  check to reject a shared expense ID colliding with ANY context candidate ID,
+  including unused candidates, as safe INVALID_EVIDENCE. Distinct equal-value items
+  both count; different IDs for the same economic expense remain a caller limitation,
+  explicitly documented rather than guessed from text/amounts. No schema/migration
+  or external API change. This completes money checks only, not M7 aggregation.
+- For N selected activities, C candidate facts, S shared records, K=N+S charges,
+  arithmetic/selection takes O(N+C+S) expected time. Canonical charge ordering adds
+  O(K log K); total O(N+C+S+K log K), O(N+K) auxiliary/output space. Partition/sum
+  invariants keep each known charge in exactly one subtotal and each unknown as
+  an unresolved record. No all-pairs calculation or allocation optimizer.
+- Actual Python 3.12.16 checks using existing .venv, no install:
+  focused M1–M6 suite: 424 passed (1.14s), including 65 new budget cases and 359
+  earlier regressions. Covers below/equal/above, parties 1/2/3/20, per-person/group,
+  shared/unknown expenses, certainty precedence, null budget, exact cents, large
+  totals, unused candidates, override replacement, duplicate/cross-namespace IDs,
+  malformed values/currencies, immutable deterministic output and 16 fixed-seed
+  Decimal-oracle comparisons. Decimal is used only as a test oracle/malformed-input
+  case; production monetary arithmetic uses integers exclusively.
+- Full pytest: 1356 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.57s). PostgreSQL opt-in not enabled; no
+  database/hosted CI pass claimed. Ruff check clean; format --check . passes 143
+  files; strict mypy app scripts passes 76 sources. Offline uv lock --check --offline
+  --no-cache --python .venv/Scripts/python.exe passes (41 packages). Editor problems
+  inspection reports no errors in both new and both modified Python files.
+- Updated ADR 0020, DESIGN, instructions, backend README and handoff with M5 commit,
+  M6 cost scope, certainty codes, duplicate identity policy, complexity and limits.
+  No real provider/price data, external requests, new dependencies, database,
+  environment, Docker, frontend, unified aggregation, repair or later milestones.
+  No staging/commit/push/merge; unrelated .vscode untouched. Stop before M7 for
+  human review. Real-data source/licensing/completeness remains PR #18's gate.
+
+- 2026-12-14 PR #16 Milestone 5, owner: user with Codex assistance; local review,
+  not committed. Verified approved M4 commit c7e0387 at HEAD before work, superseding
+  M4's local-review status below. Tracked working tree was clean; unrelated .vscode
+  remained untracked. Only M5 operating hours was authorized; stop before M6.
+- Added pure validate_availability(snapshot, temporal), immutable operating windows,
+  coverage/check/result values, normalization and binary-search containment helpers.
+  M1 schema and PR #15 proposal contracts are unchanged. Semantic usages found only
+  the M2 private resolver definition and its two calls; made that unchanged algorithm
+  public as resolve_local_time for M2/M5 reuse. No duplicate DST interpretation.
+- Normalize current anchor and preceding overnight carry into positive uniquely
+  resolved UTC half-open intervals, merge overlaps/touching endpoints without
+  bridging actual gaps, and require full scheduled containment. Exact opening and
+  closing equality passes. Helpers expose immutable proven windows for future M8
+  queries; no shifting/search/repair is implemented. Inputs/order/IDs stay unchanged.
+- Clarified ADR 0020's earlier "closed day" shorthand: known-empty means no openings
+  anchored on that date, not cancellation of a declared previous overnight window.
+  A known positive window can prove complete activity coverage even if other hours
+  are unknown. A negative conclusion requires both relevant anchors known and all
+  relevant windows resolved; otherwise HOURS_UNKNOWN/warning, never fabricated
+  closure. Complete evidence excluding any part emits PLACE_CLOSED/error. Missing
+  previous hours may conceal overnight carry, including into a known-empty current
+  anchor. Previous non-carry windows are irrelevant and not needlessly resolved.
+- Ambiguous/nonexistent hour endpoints, nonpositive UTC windows or date/UTC overflow
+  make that evidence unresolved; never guess a fold/shift or claim closure from it.
+  Other proven windows can still establish containment. Date.min cannot supply a
+  preceding anchor, so negative closure remains unknown. M2-omitted activities are
+  tracked in unresolved_candidate_ids without redundant hours errors. Keep previous
+  validator issues and inspect coverage; no overall feasibility certificate.
+- Complexity: h-window normalization O(h log h) time/O(h) space; normalized interval
+  containment O(log h) time/O(1) auxiliary space. For N activities, C candidate
+  evidence records, D hours records and H relevant windows, a conservative total
+  bound is O(C+D+(N+H) log(N+H)) time, O(C+D+N+H) space with fixed timezone data.
+  Globally unique PR #15 candidates keep each candidate's record processing once
+  per validation; no recurring-calendar expansion, time-slot scan or all-pairs work.
+- Actual Python 3.12.16 checks in existing .venv, no installation:
+  focused M1–M5 pytest suite: 359 passed (1.05s), including 59 new availability cases
+  and 300 unchanged earlier cases. Covers within/before/after hours, exact bounds,
+  split/midday closures, overlapping/touching/nested unions, known-empty versus
+  unknown/missing anchors, overnight/current/previous dates, destination offsets,
+  DST gaps/folds/half-hour transitions, skipped dates, calendar limits, immutable
+  deterministic output and 12 seeded union-oracle/idempotence cases. M1–M4 regressions
+  and shared M2 resolver behavior remain passing.
+- Full pytest: 1291 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.56s). Database opt-in was not enabled;
+  hosted CI and database regression remain unverified. Ruff check clean; format
+  --check . passes 141 files; strict mypy app scripts passes 75 sources. Offline uv
+  lock --check --offline --no-cache --python .venv/Scripts/python.exe passes
+  (41 packages). Editor problems inspection reports no errors in both new and the
+  modified Python file. No benchmark/performance or real-world availability claim.
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for M4 commit,
+  M5 anchor/uncertainty semantics, normalization proof, helpers, complexity and
+  limitations. Actual Places discovery still supplies no hours. PR #18 must resolve
+  real-data provenance/coverage/licenses before orchestration. No external calls,
+  dependencies, database/migrations, environment, Docker/frontend, budget checks,
+  aggregation, repair or later milestones. No staging/commit/push/merge; .vscode
+  untouched. Stop for human review before M6.
+
+- 2026-12-14 PR #16 Milestone 4, owner: user with Codex assistance; local review,
+  not committed. Verified M3 commit caeb3c5 at HEAD before beginning M4, superseding
+  its local-review status below. Tracked working tree was clean except unrelated
+  untracked .vscode. User authorized only route-aware feasibility, then review.
+- Added pure validate_travel(snapshot, temporal) plus immutable TravelValidation
+  and TravelLeg contracts. Uses M1-prepared synthetic evidence and matching M2
+  intervals, builds candidate/location and directed (origin,destination,mode) hash
+  indexes, and checks only consecutive same-day legs. Shared chronological_activities
+  helper is extracted from M3 with identical ordering/scan behavior. No matrices,
+  provider requests, distance-to-duration approximations or alternate-mode/reverse
+  fallbacks. Appended optional travel diagnostics to existing IssueDetails:
+  shortfall, route duration, buffer and selected mode; actual_seconds is available
+  UTC gap, required_seconds is route duration plus buffer. Equality passes.
+- Leg statuses distinguish satisfied, insufficient, missing_location, missing_route,
+  unavailable and skipped_overlap. Known shortfalls emit INSUFFICIENT_TRAVEL_TIME;
+  missing/unavailable evidence emits ROUTE_UNVERIFIED warnings without invented
+  required time/shortfall. Explicit zero remains valid; buffer is still required.
+  Co-located IDs without an authoritative route stay unknown. Existing PR #14
+  conversion owns upward rounding; tests pass fictional conversion results into
+  mock evidence without a provider invocation.
+- To avoid duplicate/misleading travel issues, reuse M3 witness ID union and mark
+  legs involving overlap participants skipped, including positive nested gaps.
+  Other unaffected legs still validate. Multi-activity days with omitted M2 records
+  appear in unresolved_days and are deferred wholesale, preventing invented A/C
+  adjacency around invalid B. Keep M2/M3 issues and inspect skipped/unresolved
+  coverage; no overall feasibility report/certification or repair is implemented.
+  Inputs and original order remain unchanged; traversal/results are deterministic.
+- Complexity: for N source/m resolved activities, C candidate evidence records and
+  R supplied routes, expected time O(C+R+N+m log m), space O(C+R+N). Hash indexes cost
+  O(C+R); route leg checks after ordering are O(m). M3 overlap reuse and travel order
+  currently use two canonical sorts, still O(m log m), preserving one tested overlap
+  implementation rather than adding another detector. No quadratic comparisons.
+- Actual Windows Python 3.12.16 verification in the existing .venv, no install:
+  focused M1–M4 plus routing schemas/Google duration-conversion regressions: 429 passed
+  (2.00s), including 42 new travel cases. Covers exact/insufficient gaps, directed
+  asymmetry, modes, unknown/unavailable/zero, buffers, mappings, integer/ceil units,
+  DST gap arithmetic, unsorted inputs, overlap suppression, missing-middle temporal
+  records, singleton/empty subsets, multiple days, nonconsecutive evidence,
+  immutability, permutation determinism and live-evidence boundary rejection.
+- Full pytest: 1232 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.30s). PostgreSQL opt-in was not enabled;
+  hosted CI and database regression remain unverified. Ruff check passes; final
+  format --check . passes 139 files after correcting one formatting issue. Strict
+  mypy app scripts passes 74 sources; offline uv lock --check --offline --no-cache
+  --python .venv/Scripts/python.exe passes (41 packages). Editor problems inspection
+  reports no errors in both new and both modified Python files. Diff whitespace
+  check clean. No benchmark claims; M9 is still planned.
+- Updated ADR 0020, DESIGN, instructions, backend README and handoff with M3 commit,
+  M4 caller/coverage rules, directed lookup semantics, exact example, complexity and
+  limitations. No operating-hours/budget validation, overall aggregation, repair,
+  API, migration, database, environment, dependency, frontend or Docker changes.
+  No external provider calls or paid services; .vscode untouched and unstaged.
+  No staging, commit, push or merge. Stop for human review before M5.
+
+- 2026-12-14 PR #16 Milestone 3, owner: user with Codex assistance; local review,
+  not committed. Verified current HEAD a310e29 commits M2 before beginning M3;
+  this supersedes M2's local-review status below. Tracked working tree was clean,
+  with only unrelated untracked .vscode. User authorized M3 only, then review.
+- Added pure domain validate_schedule(temporal.activities), using existing M2
+  ResolvedActivity and M1 FeasibilityIssue/IssueDetails. Sort a separate list by
+  local day, UTC start, UTC end and stable candidate ID, then scan with the maximum
+  previous end owner per local day. Strict start < maximum_end detects conflict;
+  equality is non-overlap. Equal-end ties retain the first canonical owner.
+  Original proposal/temporal order and identities are unchanged. Inputs are the
+  already-resolved positive UTC intervals; M1/M2 schema/time rules are not repeated.
+- ACTIVITY_OVERLAP diagnostics contain one representative pair per later activity
+  overlapping any prior activity, not every overlapping pair. They include day,
+  IDs, severity/category, safe message and intersection duration in actual_seconds.
+  Empty/singleton resolved subsets return no overlap issues, without certifying a
+  trip or suppressing separate M2 issues. Maximum-end invariant catches nested
+  intervals that adjacent-only comparisons miss. Complexity: O(n log n) sorting,
+  O(n) scan and O(n) sorted-copy/result space; O(1) scan state. No travel validation,
+  overall classification, scheduling repair or subsequent milestone implemented.
+- Actual Windows Python 3.12.16 checks in existing backend .venv, no install:
+  focused schedule/temporal/contracts suite: 258 passed (1.29s), including 119 new
+  schedule cases and 139 existing M1/M2 cases. New tests cover empty/single/disjoint,
+  partial/nested/identical/simultaneous/touching/unsorted intervals, deterministic
+  tie owners and permutations, immutable inputs/results, local days crossing UTC
+  midnight, separate days, retained M2 policy conflicts and unresolved empty subsets.
+  A quadratic test-only oracle evaluates all same-day pairs; 100 generated cases
+  (20 fixed seeds x 5 sizes: 0,1,4,16,64) verify true witnesses, affected identity
+  sets, exactly one witness per canonical later conflicting activity and reorder
+  invariance. Larger kernel subsets do not change PR #15 limits. No performance
+  benchmark or real-world quality claim; M9 remains planned.
+- Full pytest: 1190 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.32s). PostgreSQL opt-in not enabled; hosted
+  CI and database regression remain unverified. Ruff check clean; format --check .
+  passes 137 files; strict mypy app scripts passes 73 sources. Offline uv lock
+  --check --offline --no-cache --python .venv/Scripts/python.exe passes (41 packages).
+  Editor problems inspection reports no errors in both new Python files.
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for M2 commit,
+  M3 call/diagnostic semantics, correctness proof, complexity and representative
+  versus all-pairs limitations. No external provider calls, added dependencies,
+  database, environment, Docker, frontend or infrastructure changes. No staging,
+  commit, push or merge; unrelated untracked .vscode remains untouched. Stop here
+  for human review before travel-time validation (M4).
+
+- 2026-12-14 PR #16 Milestone 2, owner: user with Codex assistance; local review,
+  not committed. User reviewed/approved/committed M1 as d0bb031 (current HEAD),
+  superseding M1's local-review status below. User authorized M2 only; all ten
+  milestones retain separate review boundaries and M3 is not started.
+- Added pure domain validate_temporal plus immutable TemporalValidation and
+  ResolvedActivity values, reusing M1 snapshots and FeasibilityIssue/IssueDetails.
+  Added OUTSIDE_TRIP_DATES to the existing issue-code contract. M1 boundary behavior
+  and all PR #15 schemas/acceptance remain unchanged; service docstring now notes
+  independent validators. No overlap detection, overall classification or repair.
+- M2 checks inclusive destination-local trip/day bounds and elapsed-duration policy
+  limits in integer UTC seconds. Both fold choices round-trip through UTC; missing
+  or ambiguous local endpoints are errors, never shifted/guessed. Representational
+  UTC overflow produces a safe issue. Daily windows remain wall-clock predicates;
+  candidate duration estimates are not hard policy limits. Overnight/equal/reversed
+  or malformed local clocks remain PR #15 boundary rejections. Frozen UTC intervals
+  survive daily/duration violations for later independent checks; invalid instants,
+  nonpositive duration and out-of-trip records are omitted. Original snapshots stay
+  unchanged/not_checked. Complexity O(days+activities) time, O(activities) result
+  space for a fixed installed timezone database; no sorting/pair comparisons.
+- Actual Python 3.12.16 checks in existing backend .venv, no install:
+  focused pytest tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
+  reports 139 passed (1.04s): 80 new temporal cases and 59 unchanged M1 cases.
+  Covers exact bounds, invalid input regression, DST gaps/folds/spanning intervals,
+  half-hour transitions, skipped destination dates, fractional offsets, UTC dates
+  differing from local dates, year limits, leap day, determinism/immutability, and
+  14-day/56-activity compatibility. Overlapping/unsorted/touching activities pass
+  temporal-only checks intentionally; no M3 algorithm was added.
+- Full pytest: 1071 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (8.69s). Database opt-in was not enabled;
+  no PostgreSQL or hosted CI pass claimed. Ruff check clean; format --check . passes
+  135 files; strict mypy app scripts passes 72 sources. Offline uv lock --check
+  --offline --no-cache --python .venv/Scripts/python.exe passes (41 packages).
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for actual
+  temporal behavior, caller preconditions, output inclusion policy, time complexity
+  and limitations. Ambiguous endpoints remain unsupported without offset/fold in
+  the shared proposal; overnight activities remain unsupported. Results depend on
+  installed timezone rules, not server-local time. No external provider requests,
+  paid services, dependencies, database/environment/Docker/frontend changes,
+  staging, commit, push or merge. Unrelated untracked .vscode remains untouched.
+  Stop for human review before M3.
+
+- 2026-12-14 PR #16 Milestone 1, owner: user with Codex assistance; local review,
+  not committed. Base HEAD 0597174 includes PR #1 through #15 merge ancestry.
+  Current branch remains feat/determinisitic-feasibility-engine (existing spelling).
+  User approved all ten milestones, one at a time, and explicit synthetic-only/$0
+  scope. PR #17 now owns unified Docker; PR #18 owns orchestration/rights resolution,
+  superseding the earlier PR #17 assignment recorded below and in ADR 0019.
+- Added domain/schema contracts and prepare_feasibility, reusing unchanged PR #15
+  acceptance and proposal conversion. Returns detached immutable not_checked
+  snapshots or fixed-code invalid-input results. No temporal/overlap/travel/hours/
+  budget algorithm, classification, repair, benchmark, endpoint or persistence yet.
+  Confirmed/estimated/unknown costs and per-person/group basis remain distinct;
+  explicit cost evidence replaces context estimates, including an unknown override.
+  Synthetic confirmed prices are fixture facts, not proof of actual spending.
+- Boundary tests caught Pydantic JSON serialization normalizing a bypassed boolean
+  integer to 1. M1 extracts original model storage values before JSON revalidation;
+  regression proves bool rejection and safe model_copy/model_construct handling.
+  Snapshot tuples detach mutable interests and route warnings. Evidence rejects
+  non-synthetic/live routes, invalid measurements, duplicate keys, unsupported
+  references/dates, count/byte excess, inconsistent hours/costs and invalid policies.
+- Actual Windows Python 3.12.16 checks using the existing backend .venv, no install:
+  focused pytest tests/test_feasibility_contracts.py: 59 passed (1.24s).
+  Full pytest: 991 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (9.15s). PostgreSQL opt-in was not enabled;
+  no database test pass is claimed. Ruff check clean; Ruff format --check . reports
+  133 files already formatted; strict mypy app scripts passes 71 sources. Offline
+  uv lock --check --offline --no-cache --python .venv/Scripts/python.exe passes
+  (41 packages resolved, no install). Final editor problems inspection found no
+  errors in the five new Python files. git diff --check is clean.
+- New ADR 0020 records contracts, units/bounds, ten test/acceptance/commit boundaries,
+  future repair alternatives and benchmark requirements, and PR #18 licensing/
+  evidence gates. Updated design, instructions, handoff, backend README and ADR 0019.
+  No live provider calls, keys, billing changes, dependencies, environment/Docker/
+  frontend/migration changes, commits, pushes or merges. Unrelated untracked .vscode
+  is untouched and unstaged. Hosted CI, teammate review and PostgreSQL regression
+  remain unverified. Stop here for human review; M2 is not authorized in this turn.
 
 - 2026-12-07 final authorized remaining-v2 smoke, owner: user with Codex assistance.
   Added/tested a bounded remaining-two selector and explicit two-request gate;

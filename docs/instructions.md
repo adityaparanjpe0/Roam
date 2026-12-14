@@ -5,6 +5,118 @@
 
 ## 1. Working agreement
 
+PR #16 Milestone 1 callers use prepare_feasibility with the existing PR #15
+proposal/context plus FeasibilityEvidence and FeasibilityPolicyInput. A returned
+snapshot is not_checked, never a feasibility certificate. Keep all evidence and
+fixtures synthetic, costs explicitly confirmed/estimated/unknown, and provider
+HTTP blocked. See [ADR 0020](adr/0020-deterministic-feasibility-engine.md) for the
+contracts and ten review boundaries. After each approved milestone, run focused
+tests and applicable existing backend gates, record evidence, then stop for human
+review/commit. Do not advance automatically. No live calls or installs are needed.
+PR #17 owns unified Docker configuration; PR #18 owns orchestration and real-data
+rights/evidence resolution. Do not alter their infrastructure in PR #16.
+
+PR #16 Milestone 2: handle prepare_feasibility's invalid-input result before calling
+app.domain.feasibility_temporal.validate_temporal(snapshot). The temporal result
+contains resolved UTC intervals and issues, not an overall feasibility verdict.
+Do not ignore issues when consuming intervals: duration/daily-window violations
+retain resolvable intervals for independent checks. Nonexistent/ambiguous local
+endpoints are rejected, not shifted or assigned an implicit fold. Keep schema,
+overnight and requested-date coverage rejection in the existing PR #15 boundary.
+Focused regression: uv run --locked pytest tests/test_feasibility_temporal.py
+tests/test_feasibility_contracts.py (one command, both file arguments).
+
+PR #16 Milestone 3 is authorized after verified M2 commit a310e29. Call
+app.domain.feasibility_schedule.validate_schedule(temporal.activities) using M2's
+resolved tuple and retain its separate temporal issues. The schedule function
+returns representative ACTIVITY_OVERLAP witnesses, not all overlapping pairs or an
+overall trip verdict. It sorts a copy, preserving proposal and temporal order.
+Run tests/test_feasibility_schedule.py alongside the M1/M2 suites and existing
+backend gates. Seeded pairwise-oracle tests stay offline and test-only; do not put
+quadratic comparisons in the production scan.
+
+PR #16 Milestone 4 follows verified M3 commit caeb3c5. Call
+app.domain.feasibility_travel.validate_travel(snapshot, temporal) with a matching
+M1 snapshot/M2 result. Use synthetic evidence only; retain M2/M3 issues and inspect
+travel legs and unresolved_days, not merely the travel issue tuple. Missing and
+unavailable routes remain unverified; a skipped leg is not a pass. The domain
+uses integer route seconds plus buffer and exact directed/mode keys. Do not round
+down to minutes, request routes, fabricate co-located durations, or bridge missing
+temporal activities. Focused tests add tests/test_feasibility_travel.py to M1–M3 and
+existing routing schema/provider-conversion regressions.
+
+PR #16 Milestone 5 follows verified M4 commit c7e0387. Call
+app.domain.feasibility_availability.validate_availability(snapshot, temporal) with
+matching M1/M2 values. Check hours issues, per-activity available/closed/unknown
+outcomes and unresolved_candidate_ids; retain earlier issues. Anchor dates include
+previous overnight carry: known-empty current and missing previous is incomplete,
+not confirmed closure. Full containment in a proven window can pass even when
+other hours are unknown; never infer unrestricted availability. DST-ambiguous or
+nonexistent hour endpoints remain uncertainty. Reuse normalize/merge/containment
+helpers in future repair, but do not implement repair yet. Focused tests add
+tests/test_feasibility_availability.py to M1–M4. Keep fixtures synthetic; actual
+Places discovery does not retrieve hours.
+
+PR #16 Milestone 6 follows verified M5 commit 93b2750. Call
+app.domain.feasibility_budget.validate_budget(snapshot) only after M1 preparation.
+Use integer USD cents; no float arithmetic, currency conversion or implicit rounding.
+Count selected effective facts and explicit shared expenses only. Per-person facts
+multiply by traveler count; group facts do not. Keep confirmed/estimated/unknown
+amounts separate; do not summarize a known subtotal as full trip affordability.
+Expense IDs must be unique and distinct from context candidate IDs; represent each
+economic expense once. Equal amounts under different IDs are not duplicates.
+M1 rejects invalid money/currency, duplicate references and ID collisions. Budget
+validation never adds a context estimate on top of its explicit override. Keep
+uncertainty warnings alongside budget errors. Add tests/test_feasibility_budget.py
+to M1–M5 checks and run existing backend gates.
+
+PR #16 Milestone 7 follows verified M6 commit a97fa08. Use
+app.services.feasibility.validate_feasibility(proposal, context, evidence, policy)
+for a fresh M1-vetted run through M2–M6. Handle InvalidFeasibilityInput separately
+from FeasibilityReport. Inspect coverage and warnings as well as status; skipped
+checks are not passes. FEASIBLE is scoped to supported synthetic constraints and
+listed costs, not guaranteed real travel, complete spending or natural-language
+preferences. Nonempty free text remains explicitly unverified. Do not rewrite
+PR #15 ProposalResult.feasibility or mutate original inputs from the report.
+Reuse this entry point for later repaired proposals/PR #18; do not bypass it with
+unchecked domain instances. repair_eligible is a hint, not permission to implement
+or invoke repair in M7. Add tests/test_feasibility_service.py to earlier suites
+and existing gates. No benchmarks/persistence in M7.
+
+PR #16 Milestone 8 follows verified M7 commit 794b144. Call
+app.services.feasibility_repair.repair_schedule with M7's four input models and
+optional immutable fixed_candidate_ids containing only selected IDs. Do not treat
+this seam as saved locks or ownership authorization. Only REPAIRED counts as repair
+success; ALREADY_FEASIBLE, UNVERIFIED and FAILED stay separate. On failure, changes
+is empty and attempted_changes is tentative, never applied edits; no partial proposal
+is delivered. Retain original/final reports and blocker/work diagnostics. Unknown
+prices/hours/preferences can leave a completed correction unverified. Do not retry,
+call an LLM, reorder/drop activities or shorten durations to force success. Add
+tests/test_feasibility_repair.py to prior suites and gates, then stop for review.
+Minute-search comparisons and bounded work assertions are unit tests, not permission
+to implement PR #18 orchestration/persistence.
+
+PR #16 Milestone 9 follows verified M8 commit af95e6d. Run the offline evaluator
+and reproduction commands in [the benchmark report](benchmarks/feasibility.md).
+Keep deterministic correctness separate from timing/environment fields; compare
+the corpus SHA-256 and correctness section across runs. Report numerator and
+denominator, per-case median/p95/sample count, and modeled versus measured work.
+Only REPAIRED is success; rejected, unchanged, failed and unverified results remain
+separate. Preserve failed originals in before/after metrics; exclude discarded
+prefixes from delivered activity preservation. Do not tune algorithms against this
+small corpus or assert wall-clock thresholds in CI.
+
+PR #16 Milestone 10 follows verified M9 commit 4d6e728. The maintained
+[integration runbook](runbooks/feasibility.md) defines the public validation/repair
+seam, classification/outcomes, constraints, bounds, algorithms and PR #18 rights
+gate. Add tests/test_feasibility_pipeline_regression.py to prior coverage; run the
+complete backend checks and unchanged evaluator. Preserve original M9 measurements;
+write final rerun measurements separately and compare full correctness/corpus hash.
+The [final review packet](pr16-final-review.md) contains the complete file inventory,
+PR text and pre-merge checklist. Record unavailable Docker and skipped database
+checks explicitly; never use the development database to satisfy them. M10 remains
+local final review; do not commit, publish or start PR #17/#18 without instruction.
+
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.
 Never put live smoke mode in CI, expose keys, add retries or rerun without renewed

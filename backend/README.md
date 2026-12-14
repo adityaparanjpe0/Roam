@@ -1,5 +1,119 @@
 # Roam backend
 
+## Feasibility checks and repair — PR #16 Milestones 1–8
+
+`app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
+reuses PR #15 acceptance and returns an immutable, detached snapshot explicitly
+marked `not_checked`, or a safe invalid-input result. It accepts synthetic evidence
+only. Cost certainty, per-person/group basis, unknown/closed hours and directed
+route measurements remain distinct. This boundary does not evaluate feasibility.
+
+After handling invalid input, call
+`app.domain.feasibility_temporal.validate_temporal(snapshot)` for local daily bounds,
+inclusive elapsed-duration limits and destination timezone/DST checks. It returns
+immutable resolved UTC intervals and structured issues. Nonexistent/ambiguous
+endpoints are rejected; unambiguous endpoints spanning DST use actual elapsed
+seconds. PR #15 still rejects overnight/malformed proposals. A temporal pass is not
+an overall feasibility verdict. The temporal stage alone does not check overlaps.
+
+Pass its activities tuple to
+`app.domain.feasibility_schedule.validate_schedule(temporal.activities)` for overlap
+issues. M3 sorts a separate copy and scans each local day with the maximum prior
+end, preserving original ordering/IDs. Boundary-touching intervals are valid;
+nested and identical intervals are detected. Diagnostics contain one representative
+pair per later conflicting activity, not every overlapping pair. Retain temporal
+issues alongside overlap issues; empty overlap output does not certify a trip.
+
+Call `app.domain.feasibility_travel.validate_travel(snapshot, temporal)` for M4
+directed travel checks. Exact (origin, destination, mode) lookups compare the UTC
+gap with integer route seconds plus buffer. Missing mappings/routes or unavailable
+estimates produce uncertainty, never zero; exact boundaries pass. Results include
+immutable leg outcomes and available/required/shortfall seconds. Overlapping legs
+are skipped, and days with unresolved activity times are deferred without joining
+across missing activities. Retain M2/M3 issues and inspect skipped/unresolved coverage;
+no overall feasibility certificate is produced.
+
+Call `app.domain.feasibility_availability.validate_availability(snapshot, temporal)`
+for M5 operating hours. It normalizes proven current/previous-date overnight windows
+in UTC, merges overlap/touching intervals, and checks full activity containment.
+Known conflicts emit PLACE_CLOSED; incomplete hours emit HOURS_UNKNOWN. Missing
+previous hours cannot rule out overnight carry. Known-empty anchor records do not
+cancel prior overnight windows. Inspect available/closed/unknown outcomes, normalized
+coverage and unresolved activity IDs, retaining earlier issues. Helpers support
+future repair queries but do not move activities. Actual Places discovery supplies
+no hours; these checks consume synthetic evidence only.
+
+Call `app.domain.feasibility_budget.validate_budget(snapshot)` for M6. Integer USD
+cents aggregate selected effective activity costs and explicit shared expenses;
+per-person amounts multiply by travelers, group amounts count once. Confirmed and
+estimated subtotals remain separate and unknown charges remain null. Exact budget
+equality passes; unknown/estimated costs and null budgets retain warnings. A confirmed
+excess uses BUDGET_EXCEEDED; estimate-qualified excess uses ESTIMATED_BUDGET_EXCEEDED.
+Shared IDs cannot collide with context candidate IDs, and overrides replace context
+estimates rather than adding to them. Unlisted lodging/transport/taxes/other costs
+are not inferred or assumed free.
+
+For M7 use `app.services.feasibility.validate_feasibility(proposal, context, evidence, policy)`.
+It reuses preparation and all individual checks in fixed temporal → overlap → travel
+→ hours → budget order, then returns InvalidFeasibilityInput or a frozen report.
+Errors yield INFEASIBLE; otherwise warnings or incomplete required coverage yield
+UNVERIFIED; otherwise FEASIBLE within synthetic_supported_constraints_v1. Estimated
+budget violations retain their qualified code; nonempty free text is explicitly
+unverified. Reports contain ordered issues, check coverage, budget summary and a
+repair-eligibility hint. Skipped work cannot silently pass, and earlier failures
+do not suppress independent findings. The report is no real-world guarantee.
+
+For M8 call `app.services.feasibility_repair.repair_schedule` with the same four
+input models and optional `fixed_candidate_ids=frozenset(...)`. One bounded forward
+pass uses directed travel/buffer and proven opening windows, preserving IDs, dates,
+UTC/local durations, order and fixed records. Completed corrections pass preservation
+guards and full M7 revalidation. Only REPAIRED is successful; ALREADY_FEASIBLE and
+UNVERIFIED are distinct. Failed prefixes return no partial proposal, with tentative
+attempted_changes and blocker/work diagnostics. No earlier moves, duration cuts,
+guessed evidence, minute search or LLM calls. Timezone cases the direct candidate
+cannot represent fail explicitly; greedy failure does not prove no feasible plan.
+No endpoint, persistence or editing feature is added.
+
+M9 adds an offline evaluator using the actual engine/repair APIs. From this folder:
+
+```powershell
+& .venv/Scripts/python.exe -m scripts.evaluate_feasibility --repetitions 40 --warmups 3 --output ../docs/benchmarks/feasibility-results.json
+& .venv/Scripts/python.exe -m pytest tests/test_feasibility_evaluation.py -q
+```
+
+See [measured benchmark methodology/results](../docs/benchmarks/feasibility.md) for
+28 synthetic scenarios, supported-scale growth, denominators and limitations.
+No credentials, network, database, extra packages or live mode are required.
+Only REPAIRED is a successful correction; unchanged/unverified/failed/rejected
+items are counted separately. Repeated timings are machine-dependent evidence,
+never CI speed thresholds or real-world AI quality measurements.
+
+PR #16 M10 final architecture, public integration signatures, outcome policies,
+supported constraints and PR #18 handoff are maintained in the
+[feasibility runbook](../docs/runbooks/feasibility.md).
+[Final review evidence](../docs/pr16-final-review.md) includes 33 pipeline
+regressions, the full file inventory and remaining CI/container checks. From here:
+
+```powershell
+& .venv/Scripts/python.exe -m pytest tests/test_feasibility_pipeline_regression.py -q
+& .venv/Scripts/python.exe -m scripts.evaluate_feasibility --repetitions 40 --warmups 3 --output ../docs/benchmarks/feasibility-final-results.json
+```
+
+The final rerun preserves M9 results separately and exactly reproduces their
+correctness section. It does not modify or optimize the algorithms.
+
+See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
+evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
+the focused offline checks from the backend directory using the installed locked
+environment (no credentials or database required):
+
+```text
+uv run --locked pytest tests/test_feasibility_repair.py tests/test_feasibility_service.py tests/test_feasibility_budget.py tests/test_feasibility_availability.py tests/test_feasibility_travel.py tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
+```
+
+PR #17 owns the separate unified Docker environment; this milestone changes no
+dependency, environment, Docker, migration or frontend configuration.
+
 The backend includes FastAPI liveness, PostgreSQL/SQLAlchemy migrations and
 Google OIDC with database-backed Roam sessions. Health-only startup needs no
 credentials or database. Actual login/session APIs require configured backend

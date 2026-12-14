@@ -1,5 +1,63 @@
 # Roam MVP handoff
 
+2026-12-14 PR #16: ten implementation milestones approved; Milestone 1 is reviewed
+and human-committed as d0bb031. Milestone 2 is committed as a310e29:
+pure temporal validation returns immutable UTC intervals and structured issues
+for local daily/trip bounds, elapsed duration and DST. Exact bounds pass;
+ambiguous/nonexistent endpoints fail without guessing. The synthetic input
+boundary still reuses PR #15 and returns not_checked snapshots or safe invalid-input
+codes; malformed/overnight proposals remain its responsibility. Milestone 3 is
+committed as caeb3c5: sorted maximum-end scanning returns deterministic
+representative overlap witnesses, including nested/identical/unsorted intervals;
+touching boundaries pass. A quadratic seeded test oracle checks detection while
+inputs/IDs/order remain unchanged. Milestone 4 is committed as c7e0387: directed/mode-specific
+hash lookups check consecutive within-day travel gaps plus buffer. Exact boundaries
+pass; missing/unavailable measurements stay unknown. Overlap legs and unresolved
+days have explicit skipped coverage, with no bridging across invalid activity times.
+Required/available/shortfall seconds are structured diagnostics. Milestone 5 is
+committed as 93b2750: operating hours use current/previous-anchor UTC interval unions and
+full containment, with exact bounds and real closure gaps preserved. Unknown or
+DST-unresolved hours remain uncertainty; confirmed activity conflicts require
+complete relevant coverage. Prior overnight carry can apply to a current empty
+anchor. Immutable normalization/containment helpers support future repair without
+implementing it. Milestone 6 is committed as a97fa08: integer budget validation covers selected
+effective costs and explicit shared expenses, with traveler scaling, confirmed and
+estimated subtotals, unknown records, exact comparisons and qualified violations.
+Shared IDs colliding with context candidate IDs are rejected alongside existing
+duplicate checks; equal-value distinct expenses remain separate. Unlisted trip costs
+are not assumed free. Milestone 7 is committed as 794b144: one revalidating service runs
+M2–M6 and returns distinct invalid inputs or frozen scoped reports. Errors dominate
+uncertainty; absent warnings alone cannot pass skipped required checks. Stable
+coverage/issues preserve independent findings, estimate qualification and private
+free-text uncertainty. Eligibility remains a hint. Milestone 8 is human-approved
+and verified committed as af95e6d:
+one deterministic forward pass jumps known windows using directed travel/buffer,
+preserving identity/date/duration/order/fixed references. Full schema/preservation/
+M7 checks gate complete candidates. Already-feasible, repaired, unverified and failed
+results remain distinct; tentative prefixes are discarded, never partial successes.
+No optimality/completeness claim, evidence fabrication or LLM repair. Comprehensive
+benchmarks are human-approved/committed in Milestone 9 as 4d6e728: the
+[offline evaluation report](benchmarks/feasibility.md) records 28 synthetic cases,
+precise outcome/metric populations, actual repeated latency, operation counts,
+preservation and oracle agreement through the supported 56-activity maximum.
+Milestone 10 is implemented locally for final review: 33 new public pipeline
+regressions, complete backend gates and an unchanged-correctness benchmark rerun.
+See the [integration runbook](runbooks/feasibility.md) and
+[final review packet](pr16-final-review.md) for public signatures, supported scope,
+known limits, precise evidence, PR #18 boundaries and pre-merge checks. Final local
+backend: 1,482 passed, 136 PostgreSQL skips, no failures. Docker CLI is absent;
+unified PR #17 container compatibility and CI database results remain unverified.
+Only final human review/commit/CI/merge remain for PR #16; PR #17/#18 work has not
+begun here. Orchestration and persistence remain planned. Acceptance:
+preserve the shared contracts, unknown data and cost certainty; reject
+malformed/non-synthetic evidence;
+detach nested mutable inputs; perform no provider or database work. See
+[ADR 0020](adr/0020-deterministic-feasibility-engine.md) and memory for test evidence.
+Stop for review after each milestone; the human commits. The current assignment
+supersedes older entries: PR #17 is unified Docker; PR #18 is orchestration and
+source-rights resolution. PR #16 is strictly offline/synthetic with $0 provider
+charges, no new dependencies and no infrastructure changes.
+
 PR #15 final v2 smoke: remaining two explicitly approved synthetic cases passed,
 two requests/one 61-second pause/no retry; all three v2 smoke scenarios now pass.
 Proposals stay feasibility-not-checked and unsaved. See the proposal runbook for
@@ -21,7 +79,7 @@ temporary configuration, failure accounting and live approval gates.
 PR #15 Milestone 4 adds internal service/acceptance/admission, with no public API
 or persistence. Milestone 3 is committed as 2883cfb. Remaining is Milestone 5's
 reusable evaluation/runbook/final review. Explicit live permission, actual token
-capacity and PR #17 source-rights gates remain unverified. No feasibility claim.
+capacity and PR #18 source-rights gates remain unverified. No feasibility claim.
 
 PR #15 Milestone 3 adds Groq transport and mocked envelope/usage/failure tests.
 Milestone 2 is committed as 4f6caf0. Remaining: semantic acceptance/service and
@@ -32,7 +90,7 @@ evidence is inferred from mocked transport. See ADR 0019.
 PR #15 Milestone 2 now adds canonical context, a private ID lookup, prompt v1 and
 explicit schema projection, with no provider calls or shared-contract changes.
 Milestone 1 is committed as 2d8156a. Next is the provider adapter after review;
-live permission, token-account capacity and PR #17 grounding rights remain gated.
+live permission, token-account capacity and PR #18 grounding rights remain gated.
 
 2026-12-07: PR #14 is merged at main `806d821`. PR #15 Milestone 1 on
 feat/llm-itinerary-generation adds shared proposal/context contracts, offline
