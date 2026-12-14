@@ -765,7 +765,20 @@ ALREADY_FEASIBLE, REPAIRED, UNVERIFIED, FAILED. Only REPAIRED counts as a succes
 correction; rejected/unverified inputs never do. Explain termination, complexity
 and greedy incompleteness without claiming global optimization. Do not add a solver.
 
-M9 must preserve reproducible synthetic scenarios and actual results: precise
+M9 now implements [offline evaluation](../../backend/scripts/evaluate_feasibility.py)
+and [fixed synthetic scenarios](../../backend/scripts/feasibility_scenarios.py).
+See [measured results and reproduction](../benchmarks/feasibility.md) for the
+28-case corpus, six supported sizes, correctness population definitions, 40-sample
+median/p95 latency and equivalent-task overlap oracle comparison. The algorithms
+were unchanged. Production diagnostic allocation remains included in detector
+latency; the simpler oracle does less output allocation, explicitly limiting the
+timing comparison. Same-day pair counts are bounded by four activities/day in
+full proposals, so increasing trip days cannot empirically establish quadratic
+single-day growth. Scan predicate counts are derived, not instrumented. Existing
+repair activity/window counters measure bounded pass work, not all validation.
+M8 commit af95e6d was verified before M9; M9 remains local review, M10 pending.
+
+M9 preserves reproducible synthetic scenarios and actual results: precise
 denominators, operation counts, validation and repair latency, conflict reduction,
 and activity preservation. Timing is measured evidence, not deterministic report
 content. Synthetic performance is not real-world itinerary-quality evidence.

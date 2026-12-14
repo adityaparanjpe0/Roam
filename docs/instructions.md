@@ -94,7 +94,17 @@ prices/hours/preferences can leave a completed correction unverified. Do not ret
 call an LLM, reorder/drop activities or shorten durations to force success. Add
 tests/test_feasibility_repair.py to prior suites and gates, then stop for review.
 Minute-search comparisons and bounded work assertions are unit tests, not permission
-to implement M9's benchmark suite or PR #18 orchestration/persistence in this milestone.
+to implement PR #18 orchestration/persistence.
+
+PR #16 Milestone 9 follows verified M8 commit af95e6d. Run the offline evaluator
+and reproduction commands in [the benchmark report](benchmarks/feasibility.md).
+Keep deterministic correctness separate from timing/environment fields; compare
+the corpus SHA-256 and correctness section across runs. Report numerator and
+denominator, per-case median/p95/sample count, and modeled versus measured work.
+Only REPAIRED is success; rejected, unchanged, failed and unverified results remain
+separate. Preserve failed originals in before/after metrics; exclude discarded
+prefixes from delivered activity preservation. Do not tune algorithms against this
+small corpus or assert wall-clock thresholds in CI. M10 and PR #18 remain pending.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.

@@ -906,7 +906,8 @@ repair_eligible is a supported-error hint, never an implemented repair or succes
 promise. ADR 0020 defines dependencies, coverage and O(L+V log V) total bounds
 including preparation and issue ordering. M7 itself does not run repair.
 
-Milestone 7 is human-approved/committed as 794b144. Milestone 8 adds
+Milestone 7 is human-approved/committed as 794b144; Milestone 8 is human-approved
+and verified committed as af95e6d. Milestone 8 adds
 [repair_schedule](../backend/app/services/feasibility_repair.py) and a pure
 [forward pass](../backend/app/domain/feasibility_repair.py). Direct earliest-start
 calculation plus known-window jumping preserves identity, dates, elapsed/local
@@ -917,8 +918,18 @@ completed correction. Outcomes remain ALREADY_FEASIBLE, REPAIRED, UNVERIFIED, FA
 failed prefixes are discarded and warning-bearing candidates are not successes.
 One pass visits each activity/window at most once after preprocessing, without
 minute search or retries. ADR 0020 documents correctness, complexity and verified
-examples where this greedy policy misses a broader feasible solution. Comprehensive
-benchmarks and persistence remain planned.
+examples where this greedy policy misses a broader feasible solution.
+
+Milestone 9 adds a lightweight [offline evaluator](../backend/scripts/evaluate_feasibility.py)
+using the unchanged engine/repair APIs, 28 deterministic synthetic cases and six
+supported input sizes through 56 activities. [Measured results and reproduction](benchmarks/feasibility.md)
+separate correctness from machine-dependent latency, qualify confirmed/estimated
+budget errors, define every denominator, compare equivalent overlap detection with
+a pairwise oracle and distinguish modeled predicates from actual repair counters.
+Only REPAIRED counts as repair success; failed prefixes retain original proposals
+and unverified corrections remain separate. No empirical optimality, asymptotic
+proof or real-world AI-quality claim follows. M10 integration, PR #18 orchestration
+and persistence remain planned; no algorithm, endpoint, dependency or Docker change.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17

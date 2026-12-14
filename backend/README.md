@@ -72,7 +72,21 @@ UNVERIFIED are distinct. Failed prefixes return no partial proposal, with tentat
 attempted_changes and blocker/work diagnostics. No earlier moves, duration cuts,
 guessed evidence, minute search or LLM calls. Timezone cases the direct candidate
 cannot represent fail explicitly; greedy failure does not prove no feasible plan.
-No comprehensive benchmark, endpoint, persistence or editing feature is added.
+No endpoint, persistence or editing feature is added.
+
+M9 adds an offline evaluator using the actual engine/repair APIs. From this folder:
+
+```powershell
+& .venv/Scripts/python.exe -m scripts.evaluate_feasibility --repetitions 40 --warmups 3 --output ../docs/benchmarks/feasibility-results.json
+& .venv/Scripts/python.exe -m pytest tests/test_feasibility_evaluation.py -q
+```
+
+See [measured benchmark methodology/results](../docs/benchmarks/feasibility.md) for
+28 synthetic scenarios, supported-scale growth, denominators and limitations.
+No credentials, network, database, extra packages or live mode are required.
+Only REPAIRED is a successful correction; unchanged/unverified/failed/rejected
+items are counted separately. Repeated timings are machine-dependent evidence,
+never CI speed thresholds or real-world AI quality measurements.
 
 See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
 evidence bounds, ten review milestones, and PR #18 licensing requirements. Run

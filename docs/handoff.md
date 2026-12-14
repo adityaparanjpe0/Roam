@@ -29,13 +29,18 @@ are not assumed free. Milestone 7 is committed as 794b144: one revalidating serv
 M2–M6 and returns distinct invalid inputs or frozen scoped reports. Errors dominate
 uncertainty; absent warnings alone cannot pass skipped required checks. Stable
 coverage/issues preserve independent findings, estimate qualification and private
-free-text uncertainty. Eligibility remains a hint. Milestone 8 is local review:
+free-text uncertainty. Eligibility remains a hint. Milestone 8 is human-approved
+and verified committed as af95e6d:
 one deterministic forward pass jumps known windows using directed travel/buffer,
 preserving identity/date/duration/order/fixed references. Full schema/preservation/
 M7 checks gate complete candidates. Already-feasible, repaired, unverified and failed
 results remain distinct; tentative prefixes are discarded, never partial successes.
 No optimality/completeness claim, evidence fabrication or LLM repair. Comprehensive
-benchmarks, orchestration and persistence remain planned. Acceptance:
+benchmarks are now implemented locally in Milestone 9 for review: the
+[offline evaluation report](benchmarks/feasibility.md) records 28 synthetic cases,
+precise outcome/metric populations, actual repeated latency, operation counts,
+preservation and oracle agreement through the supported 56-activity maximum.
+M10 integration, orchestration and persistence remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See

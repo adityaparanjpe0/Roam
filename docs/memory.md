@@ -8,6 +8,51 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 9, owner: user with Codex assistance; implemented
+  locally for review, not committed. Verified M8 commit af95e6d at HEAD before
+  proceeding, superseding its local-review status below. Initial tracked tree
+  was clean; unrelated untracked .vscode remains untouched and unstaged.
+- Added reusable offline evaluator and seeded synthetic scenario generator using
+  actual PR #15 contracts, unified validation and repair. No production algorithm
+  edits, external requests, LLM calls, dependencies, database or Docker changes.
+  [Benchmark report](benchmarks/feasibility.md) preserves reproduction commands,
+  [measured JSON](benchmarks/feasibility-results.json), fixture SHA-256, baseline
+  revision, environment and precise metric populations. M10/PR #18 remain pending.
+- Measured 28 submissions (27 accepted, one rejected); initial FEASIBLE 9/28,
+  post-policy FEASIBLE 17/28. Fifteen initially infeasible correction attempts:
+  eight REPAIRED, six FAILED, one UNVERIFIED; 12 actually enter the greedy pass.
+  Nine ALREADY_FEASIBLE and three initially unverified inputs are separate.
+  No rejected, unchanged or unverified outcome counts as successful repair.
+- Representative overlap errors 99 -> 6 and travel shortfalls 3 -> 0; failed
+  attempts retain original proposals in before/after metrics. Budget remains one
+  confirmed and one estimated violation, explicitly qualified; no real expense
+  claim. Twenty-one returned complete candidates preserve ID multisets 21/21 and
+  independently resolved UTC durations 270/270. Nine changed candidates shift
+  100 activities by 543,600 total seconds, including one unverified correction.
+  Existing repair counters total 137 activity visits and 105 candidate-window
+  visits, including failed prefixes, not all engine/normalization work.
+- Recorded run 2026-12-14T21:19:48.020145+00:00: Windows 11 build 26300, AMD64,
+  Intel Family 6 Model 186 Stepping 2, Python 3.12.16, Pydantic 2.14.3. Forty
+  sequential samples and three warmups per callable; all per-case median/p95 data
+  in report. At 56 overlapping activities, validation median/p95 4.5940/4.8453 ms,
+  repair API 18.0760/32.0572 ms. Four-to-56 activity growth is 14x input count,
+  about 9.49x validation and 10.33x repair median; no asymptotic proof or SLA.
+- Equivalent-task overlap comparison agrees with quadratic pairwise oracle.
+  At supported maximum, derived scan overlap predicates 42 vs measured oracle
+  predicates 84; route-index entries 42. Production structured-issue detector
+  is slower than the low-allocation oracle on overlap-heavy small inputs;
+  no algorithm tuning or speedup claim. Four activities/day bounds pair counts.
+- Final full backend checks: 1,449 passed, 136 PostgreSQL opt-in skips, one existing
+  Starlette/httpx deprecation warning. Ruff lint passes; formatting checks 150 files;
+  strict mypy app/scripts passes 80 sources; offline uv lock check resolves 41
+  packages unchanged; editor diagnostics show no errors for all three new Python
+  files. M9 adds nine tests for reproducibility, exact accounting, uncertainty,
+  certainty, preservation failures, oracle equivalence, offline execution and
+  percentile/sample logic. Focused M9 run: nine passed; independent rerun exactly
+  reproduced all 28 saved correctness rows and the aggregate summary. No wall-clock
+  CI assertions. PostgreSQL checks remain
+  unrun; synthetic measurements do not imply real-world AI or provider quality.
+
 - 2026-12-14 PR #16 Milestone 8, owner: user with Codex assistance; local review,
   not committed. Verified approved M7 commit 794b144 at HEAD before work, superseding
   its local-review status below. Tracked worktree was clean except untracked .vscode.
