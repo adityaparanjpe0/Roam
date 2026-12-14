@@ -1,13 +1,21 @@
 # Roam backend
 
-## Feasibility input boundary — PR #16 Milestone 1
+## Feasibility contracts and temporal checks — PR #16 Milestones 1–2
 
 `app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
 reuses PR #15 acceptance and returns an immutable, detached snapshot explicitly
 marked `not_checked`, or a safe invalid-input result. It accepts synthetic evidence
 only. Cost certainty, per-person/group basis, unknown/closed hours and directed
-route measurements remain distinct. There is no feasibility evaluation, repair,
-endpoint, database work or provider request in this milestone.
+route measurements remain distinct. This boundary does not evaluate feasibility.
+
+After handling invalid input, call
+`app.domain.feasibility_temporal.validate_temporal(snapshot)` for local daily bounds,
+inclusive elapsed-duration limits and destination timezone/DST checks. It returns
+immutable resolved UTC intervals and structured issues. Nonexistent/ambiguous
+endpoints are rejected; unambiguous endpoints spanning DST use actual elapsed
+seconds. PR #15 still rejects overnight/malformed proposals. A temporal pass is not
+an overall feasibility verdict, and overlaps are deliberately not checked yet.
+No repair, endpoint, database work or provider request is added.
 
 See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
 evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
@@ -15,7 +23,7 @@ the focused offline checks from the backend directory using the installed locked
 environment (no credentials or database required):
 
 ```text
-uv run --locked pytest tests/test_feasibility_contracts.py
+uv run --locked pytest tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
 ```
 
 PR #17 owns the separate unified Docker environment; this milestone changes no

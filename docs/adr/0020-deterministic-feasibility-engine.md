@@ -2,7 +2,7 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: plan approved; Milestone 1 implemented locally for review, not committed
+- Status: Milestone 1 human-approved/committed as d0bb031; Milestone 2 local review
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
@@ -78,6 +78,74 @@ FastAPI, database models, provider implementation or schema module.
   never silently truncate it. Existing proposal/context bounds remain unchanged.
 
 ## Approved later behavior, not implemented in M1
+
+### Milestone 2 temporal implementation (2026-12-14)
+
+The pure [validate_temporal](../../backend/app/domain/feasibility_temporal.py)
+function now consumes the M1-prepared snapshot and returns a frozen
+TemporalValidation containing ResolvedActivity intervals and the existing typed
+FeasibilityIssue values. This is temporal evidence only, not a FeasibilityReport or
+overall trip certificate. It leaves the snapshot's not_checked marker unchanged.
+No overlap detection, route/hours/budget validation, repair or aggregation is added.
+
+The caller first runs prepare_feasibility and handles InvalidFeasibilityInput. The
+domain function assumes that validated contract; it does not repeat HH:MM regex,
+candidate-reference checks, exact requested-date coverage/order, duplicate-day
+validation, empty-day checks or trip-range schema validation. PR #15 rejects
+overnight/equal/reversed local clocks as INVALID_SCHEMA before temporal validation.
+Do not interpret an end clock as tomorrow. A small domain containment guard returns
+OUTSIDE_TRIP_DATES for an out-of-trip day, and a positive-elapsed-time guard rejects
+nonpositive intervals even if a trusted snapshot was incorrectly assembled.
+
+Temporal rules and diagnostics:
+
+- Trip start/end dates are inclusive **destination-local** dates. UTC conversion
+  may place a valid activity on the preceding/following UTC date.
+- Each endpoint is resolved with the supplied IANA timezone and both fold choices,
+  then converted to UTC and back. Only UTC instants that reproduce the original
+  local date/hour/minute/second are retained. Zero distinct instants means a
+  nonexistent local time; two means ambiguous; one means uniquely resolvable.
+  Do not guess a fold or shift a nonexistent endpoint. INVALID_LOCAL_TIME messages
+  identify start/end and the reason. UTC representational overflow is also an
+  INVALID_LOCAL_TIME issue, without leaking a runtime exception.
+- Compute elapsed duration by subtracting **UTC** endpoints, with integer timedelta
+  division into seconds. Subtracting datetimes with the same local tzinfo can give
+  wall-clock arithmetic across DST instead of elapsed time. Unambiguous endpoints
+  spanning a transition are supported: New York 01:30–03:30 across spring-forward
+  is one elapsed hour; 00:30–02:30 across fall-back is three. Half-hour transitions
+  and skipped calendar dates are covered by synthetic tests.
+- Duration policy bounds are inclusive. INVALID_TIME_RANGE includes actual_seconds
+  and required_seconds (the failed minimum or maximum). Candidate estimated
+  duration is not an authoritative policy limit.
+- Daily start/end limits are inclusive containment bounds in local clock minutes:
+  start >= daily_start and end <= daily_end. Daily windows are wall-clock predicates,
+  not an attempt to guess an instant for an ambiguous/nonexistent window boundary.
+  OUTSIDE_DAILY_WINDOW is independent of endpoint resolution/duration issues. The
+  1440 daily-end sentinel means end-of-day; PR #15 still permits clocks only through
+  23:59 and does not introduce 24:00 or overnight activities.
+- Intervals use half-open [start_utc,end_utc) semantics. Positive, uniquely resolved,
+  in-trip intervals remain in the output when duration/daily policy fails, allowing
+  later independent checks to discover their own conflicts. Unresolvable,
+  nonpositive or out-of-trip intervals are omitted. Empty issues means only that
+  temporal checks passed; overlapping intervals intentionally pass this milestone.
+- Preserve proposal traversal order, identity and every original field. Outputs
+  and issues are frozen/tuple-based. Results are deterministic for identical inputs
+  under the same installed timezone rules, without reading a clock or server timezone.
+
+Complexity is O(d+n) time for d days/n activities, treating the installed timezone
+database as fixed. Each endpoint considers two folds, a constant amount of work;
+there is no sorting, pair comparison or time-slot search. Output space is O(n)
+(accepted contracts have nonempty days, so d <= n), with constant working state
+per activity apart from the result lists and fixed timezone data. Future overlap
+validation owns its separate sorting/maximum-end algorithm.
+
+Tests: [test_feasibility_temporal](../../backend/tests/test_feasibility_temporal.py)
+covers policy/date boundaries, duration, DST gaps/folds, half-hour changes, timezone
+offsets, skipped dates, calendar extremes, invalid shared inputs, immutability,
+determinism and maximum PR #15 schedules. M1 regression tests remain unchanged.
+See memory for actual focused/full checks. M3 remains unimplemented.
+
+### Remaining milestones
 
 Invalid contracts are separate from feasibility. Future classification precedence
 is INFEASIBLE (supported hard-policy violation), then UNVERIFIED (missing facts or

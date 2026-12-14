@@ -16,6 +16,17 @@ review/commit. Do not advance automatically. No live calls or installs are neede
 PR #17 owns unified Docker configuration; PR #18 owns orchestration and real-data
 rights/evidence resolution. Do not alter their infrastructure in PR #16.
 
+PR #16 Milestone 2: handle prepare_feasibility's invalid-input result before calling
+app.domain.feasibility_temporal.validate_temporal(snapshot). The temporal result
+contains resolved UTC intervals and issues, not an overall feasibility verdict.
+Do not ignore issues when consuming intervals: duration/daily-window violations
+retain resolvable intervals for independent checks. Nonexistent/ambiguous local
+endpoints are rejected, not shifted or assigned an implicit fold. Keep schema,
+overnight and requested-date coverage rejection in the existing PR #15 boundary.
+Focused regression: uv run --locked pytest tests/test_feasibility_temporal.py
+tests/test_feasibility_contracts.py (one command, both file arguments). Stop for
+review after M2; do not add overlap detection before M3 approval.
+
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.
 Never put live smoke mode in CI, expose keys, add retries or rerun without renewed

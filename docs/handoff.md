@@ -1,10 +1,15 @@
 # Roam MVP handoff
 
-2026-12-14 PR #16: ten implementation milestones approved; only Milestone 1 is
-implemented locally for review. The synthetic input boundary reuses PR #15 and
-returns immutable not_checked snapshots or safe invalid-input codes. Validators,
-aggregation, repair and benchmarks remain planned. Acceptance: preserve the shared
-contracts, unknown data and cost certainty; reject malformed/non-synthetic evidence;
+2026-12-14 PR #16: ten implementation milestones approved; Milestone 1 is reviewed
+and human-committed as d0bb031. Milestone 2 is implemented locally for review:
+pure temporal validation returns immutable UTC intervals and structured issues
+for local daily/trip bounds, elapsed duration and DST. Exact bounds pass;
+ambiguous/nonexistent endpoints fail without guessing. The synthetic input
+boundary still reuses PR #15 and returns not_checked snapshots or safe invalid-input
+codes; malformed/overnight proposals remain its responsibility. Overlap detection,
+other validators, aggregation, repair and benchmarks remain planned. Acceptance:
+preserve the shared contracts, unknown data and cost certainty; reject
+malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See
 [ADR 0020](adr/0020-deterministic-feasibility-engine.md) and memory for test evidence.
 Stop for review after each milestone; the human commits. The current assignment

@@ -1,4 +1,4 @@
-"""Validated, detached input boundary only; feasibility algorithms are later work."""
+"""Validated input boundary; independent domain validators consume its snapshot."""
 
 import json
 from datetime import date, timedelta

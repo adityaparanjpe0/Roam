@@ -17,6 +17,7 @@ CheckCategory = Literal[
     "temporal", "overlap", "travel", "hours", "budget", "preferences"
 ]
 IssueCode = Literal[
+    "OUTSIDE_TRIP_DATES",
     "INVALID_TIME_RANGE",
     "INVALID_LOCAL_TIME",
     "OUTSIDE_DAILY_WINDOW",

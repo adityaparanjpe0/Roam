@@ -822,11 +822,23 @@ One optional repair call receives the original proposal plus typed violation cod
 PR #16 Milestone 1 (2026-12-14) implements the synthetic-only contracts and
 validated input boundary in [ADR 0020](adr/0020-deterministic-feasibility-engine.md).
 It reuses PR #15 acceptance and produces a detached immutable snapshot with
-feasibility=not_checked, or a fixed-code invalid-input result. Constraint algorithms,
-classification, repair and benchmarking below remain planned. Confirmed, estimated
-and unknown costs have separate certainty; estimate-based budget policy failures
+feasibility=not_checked, or a fixed-code invalid-input result. Further constraint
+algorithms, classification, repair and benchmarking below remain planned.
+Confirmed, estimated and unknown costs have separate certainty; estimate-based budget policy failures
 must not be described as confirmed real-world expenses. Output contracts retain
 ALREADY_FEASIBLE, REPAIRED, UNVERIFIED and FAILED repair outcomes.
+
+Milestone 1 is human-approved and committed as d0bb031. Milestone 2 adds the pure
+[temporal validator](../backend/app/domain/feasibility_temporal.py), returning frozen
+UTC intervals and existing structured issues. It checks inclusive local trip/day
+bounds and inclusive elapsed-duration policy limits. Destination-local endpoints
+must round-trip uniquely through UTC: nonexistent and ambiguous times are rejected;
+unambiguous endpoints spanning DST use actual elapsed seconds. Daily policy bounds
+remain wall-clock predicates; overnight proposals remain rejected by PR #15.
+No schema/reference/duplicate-day checks are reimplemented. A temporal pass does
+not certify a trip; overlap and other checks remain later milestones. Complexity
+is O(days + activities) time and O(activities) result space with fixed timezone data.
+See ADR 0020 for diagnostics, DST edge cases, output inclusion rules and tests.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17

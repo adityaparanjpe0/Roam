@@ -8,6 +8,47 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 2, owner: user with Codex assistance; local review,
+  not committed. User reviewed/approved/committed M1 as d0bb031 (current HEAD),
+  superseding M1's local-review status below. User authorized M2 only; all ten
+  milestones retain separate review boundaries and M3 is not started.
+- Added pure domain validate_temporal plus immutable TemporalValidation and
+  ResolvedActivity values, reusing M1 snapshots and FeasibilityIssue/IssueDetails.
+  Added OUTSIDE_TRIP_DATES to the existing issue-code contract. M1 boundary behavior
+  and all PR #15 schemas/acceptance remain unchanged; service docstring now notes
+  independent validators. No overlap detection, overall classification or repair.
+- M2 checks inclusive destination-local trip/day bounds and elapsed-duration policy
+  limits in integer UTC seconds. Both fold choices round-trip through UTC; missing
+  or ambiguous local endpoints are errors, never shifted/guessed. Representational
+  UTC overflow produces a safe issue. Daily windows remain wall-clock predicates;
+  candidate duration estimates are not hard policy limits. Overnight/equal/reversed
+  or malformed local clocks remain PR #15 boundary rejections. Frozen UTC intervals
+  survive daily/duration violations for later independent checks; invalid instants,
+  nonpositive duration and out-of-trip records are omitted. Original snapshots stay
+  unchanged/not_checked. Complexity O(days+activities) time, O(activities) result
+  space for a fixed installed timezone database; no sorting/pair comparisons.
+- Actual Python 3.12.16 checks in existing backend .venv, no install:
+  focused pytest tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
+  reports 139 passed (1.04s): 80 new temporal cases and 59 unchanged M1 cases.
+  Covers exact bounds, invalid input regression, DST gaps/folds/spanning intervals,
+  half-hour transitions, skipped destination dates, fractional offsets, UTC dates
+  differing from local dates, year limits, leap day, determinism/immutability, and
+  14-day/56-activity compatibility. Overlapping/unsorted/touching activities pass
+  temporal-only checks intentionally; no M3 algorithm was added.
+- Full pytest: 1071 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (8.69s). Database opt-in was not enabled;
+  no PostgreSQL or hosted CI pass claimed. Ruff check clean; format --check . passes
+  135 files; strict mypy app scripts passes 72 sources. Offline uv lock --check
+  --offline --no-cache --python .venv/Scripts/python.exe passes (41 packages).
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for actual
+  temporal behavior, caller preconditions, output inclusion policy, time complexity
+  and limitations. Ambiguous endpoints remain unsupported without offset/fold in
+  the shared proposal; overnight activities remain unsupported. Results depend on
+  installed timezone rules, not server-local time. No external provider requests,
+  paid services, dependencies, database/environment/Docker/frontend changes,
+  staging, commit, push or merge. Unrelated untracked .vscode remains untouched.
+  Stop for human review before M3.
+
 - 2026-12-14 PR #16 Milestone 1, owner: user with Codex assistance; local review,
   not committed. Base HEAD 0597174 includes PR #1 through #15 merge ancestry.
   Current branch remains feat/determinisitic-feasibility-engine (existing spelling).
