@@ -33,8 +33,18 @@ returns representative ACTIVITY_OVERLAP witnesses, not all overlapping pairs or 
 overall trip verdict. It sorts a copy, preserving proposal and temporal order.
 Run tests/test_feasibility_schedule.py alongside the M1/M2 suites and existing
 backend gates. Seeded pairwise-oracle tests stay offline and test-only; do not put
-quadratic comparisons in the production scan. Stop after M3 for review; do not add
-travel-time validation or repair before their milestones are authorized.
+quadratic comparisons in the production scan.
+
+PR #16 Milestone 4 follows verified M3 commit caeb3c5. Call
+app.domain.feasibility_travel.validate_travel(snapshot, temporal) with a matching
+M1 snapshot/M2 result. Use synthetic evidence only; retain M2/M3 issues and inspect
+travel legs and unresolved_days, not merely the travel issue tuple. Missing and
+unavailable routes remain unverified; a skipped leg is not a pass. The domain
+uses integer route seconds plus buffer and exact directed/mode keys. Do not round
+down to minutes, request routes, fabricate co-located durations, or bridge missing
+temporal activities. Focused tests add tests/test_feasibility_travel.py to M1–M3 and
+existing routing schema/provider-conversion regressions. Stop after M4 review;
+operating hours, budget, aggregation and repair belong to later milestones.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.

@@ -7,11 +7,15 @@ for local daily/trip bounds, elapsed duration and DST. Exact bounds pass;
 ambiguous/nonexistent endpoints fail without guessing. The synthetic input
 boundary still reuses PR #15 and returns not_checked snapshots or safe invalid-input
 codes; malformed/overnight proposals remain its responsibility. Milestone 3 is
-implemented locally for review: sorted maximum-end scanning returns deterministic
+committed as caeb3c5: sorted maximum-end scanning returns deterministic
 representative overlap witnesses, including nested/identical/unsorted intervals;
 touching boundaries pass. A quadratic seeded test oracle checks detection while
-inputs/IDs/order remain unchanged. Other validators, aggregation, repair and
-benchmarks remain planned. Acceptance:
+inputs/IDs/order remain unchanged. Milestone 4 is local review: directed/mode-specific
+hash lookups check consecutive within-day travel gaps plus buffer. Exact boundaries
+pass; missing/unavailable measurements stay unknown. Overlap legs and unresolved
+days have explicit skipped coverage, with no bridging across invalid activity times.
+Required/available/shortfall seconds are structured diagnostics. Operating hours,
+budget, aggregation, repair and benchmarks remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See

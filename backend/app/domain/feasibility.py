@@ -138,6 +138,10 @@ class IssueDetails:
     confirmed_minor: int | None = None
     estimated_minor: int | None = None
     budget_minor: int | None = None
+    shortfall_seconds: int | None = None
+    route_duration_seconds: int | None = None
+    travel_buffer_seconds: int | None = None
+    travel_mode: TravelMode | None = None
 
 
 @dataclass(frozen=True)

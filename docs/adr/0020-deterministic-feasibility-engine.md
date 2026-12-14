@@ -2,7 +2,7 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: M1 committed d0bb031; M2 committed a310e29; M3 implemented locally for review
+- Status: M1 committed d0bb031; M2 a310e29; M3 caeb3c5; M4 local review
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
@@ -208,6 +208,103 @@ that every reported witness is a true pair, affected identities match, and every
 canonical later endpoint of any oracle pair gets exactly one issue. Larger kernel
 fixtures do not expand PR #15's four/day or 56/trip limits. No benchmark performance
 claim is made; reproducible measurements remain M9. See memory for actual checks.
+
+### Milestone 4 directed travel feasibility (2026-12-14)
+
+M3 was verified committed as caeb3c5 before M4 work. The pure
+[validate_travel](../../backend/app/domain/feasibility_travel.py) function consumes
+an M1-prepared FeasibilitySnapshot and the matching M2 TemporalValidation. It opens
+no database/client/provider and never makes a request. Existing synthetic-only
+route/mapping/unit validation remains at M1; direct unchecked domain construction
+is not a supported input boundary.
+
+Reuse M3's [chronological_activities](../../backend/app/domain/feasibility_schedule.py)
+helper to sort a new list by local day, UTC start/end and candidate ID. M3 now uses
+that same helper with unchanged behavior. Build two hash indexes: candidate ID to
+location ID, and (origin location ID, destination location ID, travel mode) to the
+existing RouteEstimate. M1 guarantees unique route keys. Never reverse a route,
+substitute another mode, infer a co-located zero, or derive time from distance.
+No all-pairs matrix is constructed; only supplied estimates are indexed.
+
+For each consecutive same-local-day pair in canonical order:
+
+```text
+available_seconds = next.start_utc - current.end_utc
+required_seconds = route.duration_seconds + policy.travel_buffer_seconds
+shortfall_seconds = max(0, required_seconds - available_seconds)
+```
+
+All quantities are integer seconds; use UTC timedelta division, never floating
+point or rounded-down minute arithmetic. Equality passes. For A ending 10:00 and B
+starting 10:15, 600 route seconds + 300 buffer seconds exactly fits the 900-second
+gap. Starting B at 10:14 instead leaves a 60-second shortfall. Synthetic route
+measurements are estimates, not guarantees of real travel or provider rights.
+
+Return frozen TravelValidation with legs, issues and unresolved_days. Each TravelLeg
+has local day, both candidate IDs, typed status and IssueDetails. Append-only optional
+IssueDetails fields add shortfall_seconds, route_duration_seconds,
+travel_buffer_seconds and travel_mode without changing earlier constructors.
+For travel, existing actual_seconds means available UTC gap, and required_seconds
+means route plus buffer. Known satisfied legs have shortfall 0. Unknown/skipped legs
+keep required/route/shortfall null; do not report unknown travel as zero.
+
+| Leg status | Meaning and issue behavior |
+| --- | --- |
+| satisfied | Known estimate plus buffer fits; no issue, not an overall trip verdict |
+| insufficient | INSUFFICIENT_TRAVEL_TIME error with available/required/shortfall |
+| missing_location | Candidate mapping absent/null; ROUTE_UNVERIFIED warning |
+| missing_route | Exact directed/mode key absent; ROUTE_UNVERIFIED warning |
+| unavailable | Supplied normalized estimate unavailable; ROUTE_UNVERIFIED warning |
+| skipped_overlap | At least one endpoint participates in an M3 overlap; no duplicate travel issue |
+
+An unavailable estimate does not prove permanent unreachability. An opposite-mode
+or reverse-only estimate leaves the exact key missing. Explicit 0 duration is valid,
+but a nonzero buffer can still fail a zero-length gap. Two candidates mapped to the
+same location do not imply an authoritative zero leg: the existing contract forbids
+self-routes, so such a leg remains unverified without a future explicit decision.
+PR #14 owns provider duration rounding upward. Tests feed its existing pure converter
+fictional strings such as 60.000000001s -> 61, then place that integer in synthetic
+mock evidence; the domain adds no vendor parsing or provider call.
+
+Avoid misleading travel diagnostics on an inconsistent schedule:
+
+- Reuse M3 overlap witnesses and collect both IDs; their union covers all overlap
+  participants (also checked against the M3 pairwise oracle). Skip legs touching
+  any such participant, even if that particular adjacent gap is positive in a
+  nested case. Record skipped_overlap, not an extra overlap/travel error or a pass.
+  Unaffected consecutive legs on the same day still validate.
+- If a multi-activity day has any activity omitted by M2, record it in unresolved_days
+  and skip that day's travel. Do not join A to C after unresolved B disappears.
+  This intentionally conservative day-level rule avoids guessing adjacency; it
+  may defer otherwise resolvable legs until temporal errors are fixed.
+- Empty/singleton subsets need no pair comparison; never create a cross-day leg.
+  Single unresolved activities retain their M2 error without a travel requirement.
+  Future M7 aggregation must retain temporal/overlap issues and inspect leg statuses
+  and unresolved_days. Empty travel issues are not evidence that all legs passed.
+
+Correctness: canonical sorting defines the intended consecutive pairs; pairwise
+iteration visits each once, retaining direction. Exact hash keys prevent mode or
+reverse substitution. After excluding invalid adjacency/overlap cases, the UTC gap
+inequality is equivalent to origin.end + route + buffer <= destination.start.
+Missing evidence branches never compute a required duration. Bounded loops consume
+only supplied activities/evidence; no search, repair, retries or provider work occurs.
+
+Let N be source proposal activities, m <= N resolved intervals, C candidate evidence
+records and R supplied route estimates. Index construction is O(C+R) time/space;
+resolved/overlap sets and source-day checks are O(N) space/time. M3 overlap reuse and
+travel ordering currently perform two canonical sorts, still O(m log m) time and
+O(m) space; retaining reuse is simpler than a second overlap implementation or a
+new caller-controlled coverage contract. With expected O(1) hash operations, the
+overall bound is O(C+R+N+m log m) time, O(C+R+N) space. Once ordered/indexed, leg
+checks are O(m). No quadratic pair checks or all-pairs matrix belong in production.
+
+[Travel tests](../../backend/tests/test_feasibility_travel.py) cover exact/insufficient
+gaps, buffers, zero/null, directed asymmetry, mode selection, missing mappings/routes,
+unavailable data, normalized units/ceil boundaries, unsorted input, overlap suppression,
+unresolved adjacency, within-day-only travel, DST gaps, immutable/deterministic output,
+synthetic-only enforcement and nonconsecutive evidence. M1–M3 and routing regressions
+remain in the verification run. See memory for actual results. Operating hours,
+budget, overall aggregation, repair and benchmarking remain subsequent milestones.
 
 ### Remaining milestones
 

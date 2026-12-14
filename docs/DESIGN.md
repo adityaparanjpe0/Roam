@@ -848,8 +848,21 @@ intervals do not overlap. Each later conflicting activity gets one representativ
 pair, not every overlapping pair; identical/nested intervals are supported. Input
 ordering and identity remain unchanged. Complexity: O(n log n) sorting plus O(n)
 scan time, O(n) sorted-copy/result space. A quadratic test-only oracle verifies
-generated cases and diagnostics. Travel/hours/budget checks, repair and overall
-aggregation remain later work; no schema, provider or database behavior changes.
+generated cases and diagnostics. M3 itself adds no schema, provider or database
+behavior changes.
+
+Milestone 3 is human-approved/committed as caeb3c5. Milestone 4 adds pure
+[directed travel checks](../backend/app/domain/feasibility_travel.py), consuming the
+prepared snapshot and matching temporal result. Hash indexes resolve candidate
+locations and (origin, destination, mode) estimates; only consecutive within-day
+legs are tested. Compare UTC gap seconds with integer route seconds plus explicit
+buffer, accepting equality and reporting shortfall. Missing/unavailable evidence
+is uncertainty, distinct from valid zero. Legs involving overlaps are explicitly
+skipped; unresolved multi-activity days are deferred rather than bridged. Frozen
+leg outcomes and issues preserve coverage and original inputs. With N source/m
+resolved activities, C candidate evidence records and R supplied routes, expected
+time is O(C+R+N+m log m), space O(C+R+N). M3/M4 share canonical ordering. Hours,
+budget, overall aggregation and repair remain planned; no provider calls or writes.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17

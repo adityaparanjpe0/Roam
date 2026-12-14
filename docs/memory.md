@@ -8,6 +8,60 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 4, owner: user with Codex assistance; local review,
+  not committed. Verified M3 commit caeb3c5 at HEAD before beginning M4, superseding
+  its local-review status below. Tracked working tree was clean except unrelated
+  untracked .vscode. User authorized only route-aware feasibility, then review.
+- Added pure validate_travel(snapshot, temporal) plus immutable TravelValidation
+  and TravelLeg contracts. Uses M1-prepared synthetic evidence and matching M2
+  intervals, builds candidate/location and directed (origin,destination,mode) hash
+  indexes, and checks only consecutive same-day legs. Shared chronological_activities
+  helper is extracted from M3 with identical ordering/scan behavior. No matrices,
+  provider requests, distance-to-duration approximations or alternate-mode/reverse
+  fallbacks. Appended optional travel diagnostics to existing IssueDetails:
+  shortfall, route duration, buffer and selected mode; actual_seconds is available
+  UTC gap, required_seconds is route duration plus buffer. Equality passes.
+- Leg statuses distinguish satisfied, insufficient, missing_location, missing_route,
+  unavailable and skipped_overlap. Known shortfalls emit INSUFFICIENT_TRAVEL_TIME;
+  missing/unavailable evidence emits ROUTE_UNVERIFIED warnings without invented
+  required time/shortfall. Explicit zero remains valid; buffer is still required.
+  Co-located IDs without an authoritative route stay unknown. Existing PR #14
+  conversion owns upward rounding; tests pass fictional conversion results into
+  mock evidence without a provider invocation.
+- To avoid duplicate/misleading travel issues, reuse M3 witness ID union and mark
+  legs involving overlap participants skipped, including positive nested gaps.
+  Other unaffected legs still validate. Multi-activity days with omitted M2 records
+  appear in unresolved_days and are deferred wholesale, preventing invented A/C
+  adjacency around invalid B. Keep M2/M3 issues and inspect skipped/unresolved
+  coverage; no overall feasibility report/certification or repair is implemented.
+  Inputs and original order remain unchanged; traversal/results are deterministic.
+- Complexity: for N source/m resolved activities, C candidate evidence records and
+  R supplied routes, expected time O(C+R+N+m log m), space O(C+R+N). Hash indexes cost
+  O(C+R); route leg checks after ordering are O(m). M3 overlap reuse and travel order
+  currently use two canonical sorts, still O(m log m), preserving one tested overlap
+  implementation rather than adding another detector. No quadratic comparisons.
+- Actual Windows Python 3.12.16 verification in the existing .venv, no install:
+  focused M1–M4 plus routing schemas/Google duration-conversion regressions: 429 passed
+  (2.00s), including 42 new travel cases. Covers exact/insufficient gaps, directed
+  asymmetry, modes, unknown/unavailable/zero, buffers, mappings, integer/ceil units,
+  DST gap arithmetic, unsorted inputs, overlap suppression, missing-middle temporal
+  records, singleton/empty subsets, multiple days, nonconsecutive evidence,
+  immutability, permutation determinism and live-evidence boundary rejection.
+- Full pytest: 1232 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.30s). PostgreSQL opt-in was not enabled;
+  hosted CI and database regression remain unverified. Ruff check passes; final
+  format --check . passes 139 files after correcting one formatting issue. Strict
+  mypy app scripts passes 74 sources; offline uv lock --check --offline --no-cache
+  --python .venv/Scripts/python.exe passes (41 packages). Editor problems inspection
+  reports no errors in both new and both modified Python files. Diff whitespace
+  check clean. No benchmark claims; M9 is still planned.
+- Updated ADR 0020, DESIGN, instructions, backend README and handoff with M3 commit,
+  M4 caller/coverage rules, directed lookup semantics, exact example, complexity and
+  limitations. No operating-hours/budget validation, overall aggregation, repair,
+  API, migration, database, environment, dependency, frontend or Docker changes.
+  No external provider calls or paid services; .vscode untouched and unstaged.
+  No staging, commit, push or merge. Stop for human review before M5.
+
 - 2026-12-14 PR #16 Milestone 3, owner: user with Codex assistance; local review,
   not committed. Verified current HEAD a310e29 commits M2 before beginning M3;
   this supersedes M2's local-review status below. Tracked working tree was clean,

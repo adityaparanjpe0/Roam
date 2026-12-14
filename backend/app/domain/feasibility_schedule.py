@@ -6,6 +6,21 @@ from app.domain.feasibility import FeasibilityIssue, IssueDetails
 from app.domain.feasibility_temporal import ResolvedActivity
 
 
+def chronological_activities(
+    activities: tuple[ResolvedActivity, ...],
+) -> list[ResolvedActivity]:
+    """Shared canonical ordering for overlap/travel checks; never sort in place."""
+    return sorted(
+        activities,
+        key=lambda activity: (
+            activity.day,
+            activity.start_utc,
+            activity.end_utc,
+            activity.candidate_id,
+        ),
+    )
+
+
 def validate_schedule(
     activities: tuple[ResolvedActivity, ...],
 ) -> tuple[FeasibilityIssue, ...]:
@@ -23,15 +38,7 @@ def validate_schedule(
     space. The scan keeps one owner and emits at most one issue per later activity,
     never a pair matrix.
     """
-    ordered = sorted(
-        activities,
-        key=lambda activity: (
-            activity.day,
-            activity.start_utc,
-            activity.end_utc,
-            activity.candidate_id,
-        ),
-    )
+    ordered = chronological_activities(activities)
     issues: list[FeasibilityIssue] = []
     maximum: ResolvedActivity | None = None
     for activity in ordered:
