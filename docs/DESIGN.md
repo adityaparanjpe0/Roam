@@ -928,8 +928,18 @@ budget errors, define every denominator, compare equivalent overlap detection wi
 a pairwise oracle and distinguish modeled predicates from actual repair counters.
 Only REPAIRED counts as repair success; failed prefixes retain original proposals
 and unverified corrections remain separate. No empirical optimality, asymptotic
-proof or real-world AI-quality claim follows. M10 integration, PR #18 orchestration
-and persistence remain planned; no algorithm, endpoint, dependency or Docker change.
+proof or real-world AI-quality claim follows.
+
+Milestone 9 is human-approved/committed as 4d6e728. Milestone 10 adds final
+[public-contract pipeline regressions](../backend/tests/test_feasibility_pipeline_regression.py),
+the [integration runbook and data flow](runbooks/feasibility.md), a
+[whole-PR review/handoff](pr16-final-review.md) and a separate benchmark rerun.
+All 28 deterministic correctness rows and corpus hash match the M9 run. No
+production algorithm/interface changes were required. Local final backend result:
+1,482 passed, 136 PostgreSQL opt-in skips, zero failures; local Docker/Compose
+verification is unavailable because Docker CLI is absent. M10 is ready for human
+final review, not committed. PR #18 orchestration/persistence remain planned;
+PR #17's future unified image is not certified by static no-conflict review.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17

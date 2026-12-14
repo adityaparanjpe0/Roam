@@ -1,5 +1,9 @@
 # PR #16 Milestone 9: offline feasibility evaluation
 
+Final Milestone 10 verification is recorded below in its own section. The original
+M9 measurements are retained; current final status is in the
+[integration runbook](../runbooks/feasibility.md).
+
 Status: implemented locally for review, 2026-12-14; no commit by the agent.
 M8 was verified committed at `af95e6d9c6f93126dabeb50fb4e1bda7829409eb`.
 The engine and repair algorithms were not changed for these measurements.
@@ -217,7 +221,7 @@ It covers correctness accounting and supported-scale synthetic performance only.
 DST and other extensive invariants remain in M1–M8 regression suites, not a claim
 of exhaustive scenario coverage here. PR #18 must resolve field-level licensing,
 AI transmission, storage/refresh, attribution, export rights and evidence freshness
-before real orchestration; see ADR 0020. M10 final integration is still pending.
+before real orchestration; see ADR 0020. M10 final verification is recorded below.
 
 ## Automated evidence
 
@@ -231,3 +235,51 @@ Final Ruff, formatting, strict typing and lock checks are recorded in
 separate outcome populations, unverified correction, negative preservation cases,
 repeatability/immutability, seeded oracle comparisons, network denial and precise
 percentile/sample accounting with a fake clock. Timings are evidence, not CI gates.
+
+## Milestone 10 final rerun, 2026-12-14
+
+Verified M9 committed as `4d6e72850b503d9ac58451582b71509071625298` before work.
+Ran the unchanged evaluator with the same 40 repetitions and three warmups, writing
+[separate final measured results](feasibility-final-results.json). The complete
+correctness section and corpus SHA-256 exactly match M9. The original timing data
+above were not replaced or selected for a better result.
+
+Final run recorded at **2026-12-14T22:54:24.893089+00:00**, Python 3.12.16,
+Pydantic 2.14.3, Windows 11 build 26300, AMD64 Intel Family 6 Model 186 Stepping 2.
+The source baseline is the M9 commit; M10 tests/docs were uncommitted. Timing
+differences reflect machine/run variability, not algorithm changes.
+
+| Activities, overlapping family | Validation median / p95 ms | Repair API median / p95 ms |
+| --- | ---: | ---: |
+| 1, already feasible | 0.1851 / 0.5452 | 0.3132 / 0.8135 |
+| 4 | 0.5525 / 1.0692 | 2.7739 / 4.1250 |
+| 8 | 0.8094 / 1.8547 | 6.3572 / 8.1048 |
+| 16 | 1.8980 / 3.0298 | 6.3342 / 9.5452 |
+| 32 | 3.0428 / 4.4523 | 12.7278 / 16.6924 |
+| 56 | 5.5083 / 8.0774 | 20.9920 / 25.7338 |
+
+Forty samples per cell; median and nearest-rank p95 definitions above still apply.
+From four to 56 overlapping activities, 14x input count produced about 9.97x
+validation median and 7.57x repair API median. Nonuniform intermediate growth is
+another reason these timings do not prove complexity or define production SLAs.
+At 56, production overlap detection median/p95 was **0.1016/0.1961 ms** and the
+equivalent-result oracle **0.0112/0.0115 ms**, with the same allocation caveat.
+Operation counts remain 42 derived scan overlap predicates versus 84 measured
+oracle predicates and 42 directed route-index entries.
+
+Unchanged correctness: 28 submissions, 27 accepted, one rejected; initial FEASIBLE
+9/28 and post-policy 17/28. Fifteen initially infeasible attempts give eight
+REPAIRED, six FAILED and one UNVERIFIED; 12 enter a greedy pass. Separate nine
+already-feasible and three initially unverified submissions are never successes.
+Errors remain overlap 99 -> 6, travel 3 -> 0, hours 6 -> 4, temporal 5 -> 5,
+budget 2 -> 2 (one confirmed, one estimated). Returned candidate identity is
+21/21 and UTC duration preservation 270/270. One unverified delivered correction
+is included in conflict reduction and movement totals, never successful repairs.
+All denominator and discarded-prefix policies above remain unchanged.
+
+Final full backend regression: **1,482 passed, 136 skipped, zero failed**, including
+33 M10 pipeline cases; one existing Starlette/httpx deprecation warning. Ruff lint,
+formatting (151 files), strict mypy app/scripts (80 sources), offline lock check,
+editor diagnostics and whitespace checks pass. PostgreSQL opt-in checks were
+skipped; Docker CLI is unavailable. See the [final review](../pr16-final-review.md)
+for review findings, remaining checks and PR #18 handoff.

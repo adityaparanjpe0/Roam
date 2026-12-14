@@ -2,11 +2,19 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: M1–M6 committed as below; M7 committed 794b144; M8 local review
+- Status: M1–M9 human-approved/committed; M8 af95e6d, M9 4d6e728;
+  M10 implemented locally for final review, not committed
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
 ## Decision and implemented scope
+
+Final current interface and architecture are in the
+[integration runbook](../runbooks/feasibility.md); the
+[final review packet](../pr16-final-review.md) records all ten milestones, full
+file inventory, current verification and remaining checks. Sections describing
+individual milestones below retain their original review boundaries; references
+to later work as planned describe the state at that milestone.
 
 Milestone 1 adds immutable [domain contracts](../../backend/app/domain/feasibility.py),
 bounded [input schemas](../../backend/app/schemas/feasibility.py), and
@@ -14,7 +22,7 @@ bounded [input schemas](../../backend/app/schemas/feasibility.py), and
 an InvalidFeasibilityInput or a detached FeasibilitySnapshot explicitly marked
 feasibility=not_checked. It does not run validators, classify feasibility, repair,
 generate proposals, call providers, connect to a database, or expose an endpoint.
-Output report/repair dataclasses describe future contracts, not implemented behavior.
+At M1, report/repair dataclasses described future contracts; M7/M8 now implement them.
 
 Reuse PR #15's PlanningContext, ItineraryProposalModel, accept_proposal, and
 to_domain conversion without changing them. Acceptance still checks schema,
@@ -777,6 +785,16 @@ full proposals, so increasing trip days cannot empirically establish quadratic
 single-day growth. Scan predicate counts are derived, not instrumented. Existing
 repair activity/window counters measure bounded pass work, not all validation.
 M8 commit af95e6d was verified before M9; M9 remains local review, M10 pending.
+
+M10 supersedes that review status: M9 commit 4d6e728 was verified before proceeding.
+No production algorithm or public signature needed modification in final review.
+Added 33 public-contract/pipeline regression cases, including actual PR #15 result
+roundtrip, all corpus outcomes, complete revalidation, fixed/date/identity/UTC and
+wall-duration preservation, repeated repaired-input idempotence, safe invalid
+policy handling and adapter-independent domain imports. Full local backend gates
+pass; Docker CLI and isolated PostgreSQL verification remain unavailable/unrun.
+The separate final benchmark run matches M9's complete correctness and corpus hash;
+see the report for actual machine-dependent rerun timings. PR #17/#18 are not begun.
 
 M9 preserves reproducible synthetic scenarios and actual results: precise
 denominators, operation counts, validation and repair latency, conflict reduction,

@@ -88,6 +88,20 @@ Only REPAIRED is a successful correction; unchanged/unverified/failed/rejected
 items are counted separately. Repeated timings are machine-dependent evidence,
 never CI speed thresholds or real-world AI quality measurements.
 
+PR #16 M10 final architecture, public integration signatures, outcome policies,
+supported constraints and PR #18 handoff are maintained in the
+[feasibility runbook](../docs/runbooks/feasibility.md).
+[Final review evidence](../docs/pr16-final-review.md) includes 33 pipeline
+regressions, the full file inventory and remaining CI/container checks. From here:
+
+```powershell
+& .venv/Scripts/python.exe -m pytest tests/test_feasibility_pipeline_regression.py -q
+& .venv/Scripts/python.exe -m scripts.evaluate_feasibility --repetitions 40 --warmups 3 --output ../docs/benchmarks/feasibility-final-results.json
+```
+
+The final rerun preserves M9 results separately and exactly reproduces their
+correctness section. It does not modify or optimize the algorithms.
+
 See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
 evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
 the focused offline checks from the backend directory using the installed locked

@@ -104,7 +104,18 @@ denominator, per-case median/p95/sample count, and modeled versus measured work.
 Only REPAIRED is success; rejected, unchanged, failed and unverified results remain
 separate. Preserve failed originals in before/after metrics; exclude discarded
 prefixes from delivered activity preservation. Do not tune algorithms against this
-small corpus or assert wall-clock thresholds in CI. M10 and PR #18 remain pending.
+small corpus or assert wall-clock thresholds in CI.
+
+PR #16 Milestone 10 follows verified M9 commit 4d6e728. The maintained
+[integration runbook](runbooks/feasibility.md) defines the public validation/repair
+seam, classification/outcomes, constraints, bounds, algorithms and PR #18 rights
+gate. Add tests/test_feasibility_pipeline_regression.py to prior coverage; run the
+complete backend checks and unchanged evaluator. Preserve original M9 measurements;
+write final rerun measurements separately and compare full correctness/corpus hash.
+The [final review packet](pr16-final-review.md) contains the complete file inventory,
+PR text and pre-merge checklist. Record unavailable Docker and skipped database
+checks explicitly; never use the development database to satisfy them. M10 remains
+local final review; do not commit, publish or start PR #17/#18 without instruction.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.

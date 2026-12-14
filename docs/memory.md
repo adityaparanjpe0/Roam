@@ -8,6 +8,55 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 10, owner: user with Codex assistance; implemented
+  locally for final human review, not committed. Verified M9 commit 4d6e728 at HEAD
+  before proceeding, superseding its local-review status below. Initial tracked
+  worktree was clean; unrelated untracked .vscode remains untouched and unstaged.
+- Completed local-main full-PR scope/production-interface review. Actual PR #15
+  proposal/context/result schemas and acceptance code are unchanged. No blocking
+  production correctness/security defect identified; no algorithm/signature changes,
+  speculative refactors, dependencies, external requests, LLM calls or database work.
+  Static diff shows no frontend, schema/API drift, migration, database, dependency,
+  lockfile, workflow or Compose changes. Existing redundant scans/revalidation have
+  bounded constant-factor cost and were retained for safe standalone interfaces.
+- Added 33 pipeline regression cases: actual fake PR #15 result roundtrip remains
+  not_checked, complete corpus outcome handling/revalidation, successful fixed-first
+  repair, ID/date/order/UTC and wall-duration/constraint preservation, deterministic
+  results, bounded counters, repaired-input idempotence, invalid bypassed policy and
+  AST domain import boundary checks. These tests perform in-process integration,
+  not PR #18 end-to-end orchestration, HTTP, authorization or persistence.
+- Final full backend: **1,482 passed, 136 skipped, zero failed**, one existing
+  Starlette/httpx deprecation warning; all 33 M10 pipeline cases pass. Ruff lint
+  and format pass (151 files); strict mypy app/scripts passes 80 sources; offline
+  uv lock check confirms 41 packages unchanged. Editor diagnostics pass for new
+  pipeline file; diff whitespace passes. No opt-in database test enabled, and
+  no development database accessed for destructive tests. Existing CI has a
+  disposable PostgreSQL/migration job; its final result is not observed here.
+- Ran unchanged benchmark again, preserving M9 JSON and writing
+  [final measurements](benchmarks/feasibility-final-results.json). Recorded
+  2026-12-14T22:54:24.893089+00:00, baseline 4d6e728, Python 3.12.16/Pydantic 2.14.3,
+  Windows 11 build 26300, AMD64 Intel Family 6 Model 186 Stepping 2. Forty samples
+  and three warmups/callable. Complete correctness and corpus SHA-256 exactly match
+  M9: 28 submissions; 15 initially infeasible attempts yield 8 REPAIRED, 6 FAILED,
+  1 UNVERIFIED. No already-feasible, rejected or unverified result credited as success.
+  Final maximum-size overlapping validation median/p95 5.5083/8.0774 ms; repair API
+  20.9920/25.7338 ms. These are local synthetic timings, not SLAs or AI quality.
+- Added [integration runbook](runbooks/feasibility.md) and
+  [final review packet](pr16-final-review.md): all ten milestone outcomes, complete
+  35-file inventory, architecture/data flow, public signatures, certainty/coverage
+  policies, invariants/complexity, rights/evidence gate, PR #18 handoff, interview
+  Q&A, measured resume drafts, PR title/body and pre-merge checklist. Updated DESIGN,
+  ADR 0020, README, contributor instructions, handoff and benchmark report.
+- Verification limits: Docker CLI is not installed; attempted Compose config could
+  not run. Available refs have no PR #17 unified application configuration; current
+  compose is database-only. No known static configuration conflict was found,
+  but unseen PR #17 branch/image and container execution remain unverified. No
+  new infrastructure installed to bypass this limit. Tracked credential/environment
+  review found only intended .env.example/migration env.py names and no matching
+  common private-key/provider/GitHub credential patterns; not exhaustive security
+  certification. Human final review/commit, required CI, fresh-base and eventual
+  unified-container checks remain. PR #17/#18 have not begun here.
+
 - 2026-12-14 PR #16 Milestone 9, owner: user with Codex assistance; implemented
   locally for review, not committed. Verified M8 commit af95e6d at HEAD before
   proceeding, superseding its local-review status below. Initial tracked tree

@@ -36,11 +36,19 @@ preserving identity/date/duration/order/fixed references. Full schema/preservati
 M7 checks gate complete candidates. Already-feasible, repaired, unverified and failed
 results remain distinct; tentative prefixes are discarded, never partial successes.
 No optimality/completeness claim, evidence fabrication or LLM repair. Comprehensive
-benchmarks are now implemented locally in Milestone 9 for review: the
+benchmarks are human-approved/committed in Milestone 9 as 4d6e728: the
 [offline evaluation report](benchmarks/feasibility.md) records 28 synthetic cases,
 precise outcome/metric populations, actual repeated latency, operation counts,
 preservation and oracle agreement through the supported 56-activity maximum.
-M10 integration, orchestration and persistence remain planned. Acceptance:
+Milestone 10 is implemented locally for final review: 33 new public pipeline
+regressions, complete backend gates and an unchanged-correctness benchmark rerun.
+See the [integration runbook](runbooks/feasibility.md) and
+[final review packet](pr16-final-review.md) for public signatures, supported scope,
+known limits, precise evidence, PR #18 boundaries and pre-merge checks. Final local
+backend: 1,482 passed, 136 PostgreSQL skips, no failures. Docker CLI is absent;
+unified PR #17 container compatibility and CI database results remain unverified.
+Only final human review/commit/CI/merge remain for PR #16; PR #17/#18 work has not
+begun here. Orchestration and persistence remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See
