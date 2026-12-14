@@ -48,10 +48,11 @@ class TemporalValidation:
 LocalTimeProblem = Literal["nonexistent", "ambiguous", "out_of_range"]
 
 
-def _resolve_local(
+def resolve_local_time(
     day: date, clock: str, zone: ZoneInfo
 ) -> datetime | LocalTimeProblem:
-    # HH:MM syntax is already checked by PR #15. Do not duplicate its parser.
+    """Resolve a validated HH:MM clock uniquely, shared by activity/hour checks."""
+    # Syntax/range checks belong to the caller's validated input contract.
     hour, minute = (int(part) for part in clock.split(":"))
     instants: set[datetime] = set()
     for fold in (0, 1):
@@ -137,8 +138,8 @@ def validate_temporal(snapshot: FeasibilitySnapshot) -> TemporalValidation:
                         "Activity must fit within the destination-local daily window.",
                     )
                 )
-            start = _resolve_local(day.date, activity.start_time, zone)
-            end = _resolve_local(day.date, activity.end_time, zone)
+            start = resolve_local_time(day.date, activity.start_time, zone)
+            end = resolve_local_time(day.date, activity.end_time, zone)
             for field, instant in (("Start", start), ("End", end)):
                 if isinstance(instant, str):
                     messages: dict[LocalTimeProblem, str] = {

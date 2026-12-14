@@ -2,7 +2,7 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: M1 committed d0bb031; M2 a310e29; M3 caeb3c5; M4 local review
+- Status: M1 d0bb031; M2 a310e29; M3 caeb3c5; M4 c7e0387; M5 local review
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
@@ -59,9 +59,12 @@ FastAPI, database models, provider implementation or schema module.
   their sum. Later budget validation must distinguish BUDGET_EXCEEDED based on
   confirmed synthetic facts from ESTIMATED_BUDGET_EXCEEDED based on estimates.
   Both can violate the hard planning policy; neither proves actual expenditure.
-- Availability is date-specific in the trip's one destination timezone. Known with
-  no intervals means closed; unknown with no intervals means unknown. Missing date
-  evidence also remains unknown. Unknown status cannot contain opening intervals.
+- Availability is anchor-date-specific in the trip's one destination timezone.
+  Known with no intervals means no openings anchored on that date; previous-day
+  overnight openings can still carry into it. M5 clarifies the earlier shorthand
+  "closed day": it does not cancel a separately supplied overnight window.
+  Unknown/missing records are unknown, never unrestricted or confirmed closed.
+  Unknown status cannot contain opening intervals.
 - Opening intervals are half-open wall-clock minute coordinates anchored to the
   availability date, not naive datetime objects or elapsed durations. For example,
   [1320,1560) represents 22:00 through next-day 02:00. Starts are in [0,1440),
@@ -305,6 +308,101 @@ unresolved adjacency, within-day-only travel, DST gaps, immutable/deterministic 
 synthetic-only enforcement and nonconsecutive evidence. M1–M3 and routing regressions
 remain in the verification run. See memory for actual results. Operating hours,
 budget, overall aggregation, repair and benchmarking remain subsequent milestones.
+
+### Milestone 5 operating hours implementation (2026-12-14)
+
+Verified M4 commit c7e0387 before work. The pure
+[validate_availability](../../backend/app/domain/feasibility_availability.py) function
+consumes the M1 snapshot and its matching M2 result. It returns frozen per-activity
+checks, existing FeasibilityIssue values, normalized operating windows and explicit
+unresolved activity IDs. No budget checks, aggregation, repair, provider request,
+database access or new dependency is added. Evidence remains synthetic-only.
+
+Reuse M2's unchanged round-trip algorithm as public resolve_local_time, after
+semantic references confirmed its only callers were the two M2 endpoint checks.
+Opening endpoints now use exactly the same IANA timezone/DST behavior as activity
+endpoints. M1 still owns hours shape/bounds and PR #15 still rejects overnight
+activities. An overnight operating window does not authorize an overnight activity.
+
+Representation and coverage decisions:
+
+- OpeningInterval continues to contain minute offsets anchored to an explicit local
+  date. [1320,1560) is 22:00 to next-day 02:00. Resolve each endpoint into a uniquely
+  determined UTC instant before normalization; OperatingWindow is half-open UTC
+  [start,end). Resolve 1440 as next-day 00:00, not an accepted activity clock 24:00.
+- Only today's anchor and the preceding anchor can cover a same-day activity under
+  M1's maximum 24-wall-hour interval bound. Ignore preceding intervals ending at or
+  before 1440: they cannot reach this date. Project previous overnight windows in
+  full, preserving local calendar semantics when UTC dates differ.
+- A known empty anchor means no new opening interval starts there. Prior 22:00–02:00
+  may therefore cover current 00:30–01:30 even when the current anchor is empty.
+  This makes the earlier "closed day" shorthand precise without changing M1's
+  wire fields. Explicit known-empty current AND previous anchors confirm no opening.
+- Missing/unknown current or previous records leave potentially relevant hours
+  incomplete. Without a known window covering the entire activity, return HOURS_UNKNOWN,
+  not PLACE_CLOSED. In particular, a known-empty current record and missing previous
+  record cannot rule out overnight carry. Tests/default closed fixtures explicitly
+  supply both anchors; PR #18 must establish this coverage in real-data adapters.
+- A valid known window covering the complete activity is sufficient positive
+  evidence even if other windows/anchors are unknown. The normalized result retains
+  complete=false and unknown_reasons so callers can inspect the distinction between
+  full activity coverage and complete calendar evidence. Unknown hours outside an
+  already proven interval do not erase that proof.
+- Ambiguous/nonexistent opening endpoints, nonpositive resolved windows or calendar/
+  UTC overflow are unresolved evidence, not grounds to shift an opening time or
+  claim a venue is closed. Skip those windows and mark coverage incomplete. Another
+  independently valid window can still prove containment. At date.min, the previous
+  anchor is unrepresentable and remains unknown rather than being invented closed.
+  This conservative whole-window policy can defer genuine conflicts until better
+  evidence is supplied. It does not attempt partial inference from invalid endpoints.
+
+Normalization and containment:
+
+1. Sort a new list of proven UTC windows by (start,end).
+2. Merge overlapping or touching windows, retaining the greatest end. Never join
+   windows separated by a positive gap. The normalized union is sorted, disjoint,
+   non-touching, immutable and idempotent; it represents exactly the supplied
+   proven-open instants.
+3. Use bisect_right on starts to find the last normalized window starting no later
+   than the activity. Require positive activity duration and end <= window.end.
+   Opening/closing equality passes. No earlier disjoint window can cover the
+   activity if this selected window cannot, which justifies the binary search.
+
+For 09:00–12:00 and 13:00–17:00, an 11:00–14:00 activity fails despite both endpoints
+falling during opening hours: the whole interval crosses lunch closure. In contrast,
+09:00–12:00 plus 12:00–17:00 merges into one continuous window, permitting that visit.
+
+Per-activity outcomes are available (full known containment), closed (complete
+relevant coverage proves at least part is outside opening hours), or unknown.
+Closed emits PLACE_CLOSED/error; unknown emits HOURS_UNKNOWN/warning. The closed
+label is an activity constraint result, not necessarily a claim the venue never
+opens that day. Issues retain the existing hours category, local day and stable ID.
+Activities omitted by M2 are recorded in unresolved_candidate_ids, without an extra
+hours error based on nonexistent instants. Preserve M2/M3/M4 issues for later M7;
+no result here constitutes a complete feasibility certificate.
+
+Reusable helpers normalize_availability, merge_opening_windows and
+contains_operating_interval expose proven UTC windows/coverage for M8. A future
+repair can reuse these immutable windows and make O(log h) containment queries,
+but must still enforce trip/day/duration constraints and revalidate everything.
+M5 implements no shifting, earliest-start search or repair success classification.
+
+Complexity: merging h windows costs O(h log h) time/O(h) space; containment in the
+normalized union costs O(log h) time/O(1) auxiliary space. For N selected activities,
+C candidate evidence records, D availability records and H relevant windows,
+validation indexes candidates in O(C), processes records/endpoints in O(D+H),
+normalizes windows and sorts resolved activities canonically. A conservative total
+bound is O(C+D+(N+H) log(N+H)) time and O(C+D+N+H) space with fixed timezone data.
+PR #15's globally unique candidate references mean each candidate's record set is
+processed once per validation, not once for every possible visit or time slot.
+
+[Availability tests](../../backend/tests/test_feasibility_availability.py) cover
+exact boundaries, before/after hours, split midday closures, merged/touching windows,
+explicit closure versus missing coverage, current/prior overnight intervals, missing
+anchors, local/UTC date differences, DST gaps/folds/half-hour changes, skipped dates,
+calendar extremes, deterministic immutable results and seeded union-oracle checks.
+See memory for actual checks. Existing live Places retrieval still supplies no hours
+or prices; no real-world availability, data rights or provider coverage is verified.
 
 ### Remaining milestones
 

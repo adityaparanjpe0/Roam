@@ -1,6 +1,6 @@
 # Roam backend
 
-## Feasibility contracts, time, overlaps and travel — PR #16 Milestones 1–4
+## Feasibility checks — PR #16 Milestones 1–5
 
 `app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
 reuses PR #15 acceptance and returns an immutable, detached snapshot explicitly
@@ -31,8 +31,18 @@ estimates produce uncertainty, never zero; exact boundaries pass. Results includ
 immutable leg outcomes and available/required/shortfall seconds. Overlapping legs
 are skipped, and days with unresolved activity times are deferred without joining
 across missing activities. Retain M2/M3 issues and inspect skipped/unresolved coverage;
-no overall feasibility certificate is produced. No hours/budget validation, repair,
-endpoint, database work or provider request is added.
+no overall feasibility certificate is produced.
+
+Call `app.domain.feasibility_availability.validate_availability(snapshot, temporal)`
+for M5 operating hours. It normalizes proven current/previous-date overnight windows
+in UTC, merges overlap/touching intervals, and checks full activity containment.
+Known conflicts emit PLACE_CLOSED; incomplete hours emit HOURS_UNKNOWN. Missing
+previous hours cannot rule out overnight carry. Known-empty anchor records do not
+cancel prior overnight windows. Inspect available/closed/unknown outcomes, normalized
+coverage and unresolved activity IDs, retaining earlier issues. Helpers support
+future repair queries but do not move activities. Actual Places discovery supplies
+no hours; these checks consume synthetic evidence only. No budget validation,
+aggregation, repair, endpoint, database work or provider request is added.
 
 See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
 evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
@@ -40,7 +50,7 @@ the focused offline checks from the backend directory using the installed locked
 environment (no credentials or database required):
 
 ```text
-uv run --locked pytest tests/test_feasibility_travel.py tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
+uv run --locked pytest tests/test_feasibility_availability.py tests/test_feasibility_travel.py tests/test_feasibility_schedule.py tests/test_feasibility_temporal.py tests/test_feasibility_contracts.py
 ```
 
 PR #17 owns the separate unified Docker environment; this milestone changes no

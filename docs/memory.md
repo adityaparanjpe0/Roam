@@ -8,6 +8,63 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 5, owner: user with Codex assistance; local review,
+  not committed. Verified approved M4 commit c7e0387 at HEAD before work, superseding
+  M4's local-review status below. Tracked working tree was clean; unrelated .vscode
+  remained untracked. Only M5 operating hours was authorized; stop before M6.
+- Added pure validate_availability(snapshot, temporal), immutable operating windows,
+  coverage/check/result values, normalization and binary-search containment helpers.
+  M1 schema and PR #15 proposal contracts are unchanged. Semantic usages found only
+  the M2 private resolver definition and its two calls; made that unchanged algorithm
+  public as resolve_local_time for M2/M5 reuse. No duplicate DST interpretation.
+- Normalize current anchor and preceding overnight carry into positive uniquely
+  resolved UTC half-open intervals, merge overlaps/touching endpoints without
+  bridging actual gaps, and require full scheduled containment. Exact opening and
+  closing equality passes. Helpers expose immutable proven windows for future M8
+  queries; no shifting/search/repair is implemented. Inputs/order/IDs stay unchanged.
+- Clarified ADR 0020's earlier "closed day" shorthand: known-empty means no openings
+  anchored on that date, not cancellation of a declared previous overnight window.
+  A known positive window can prove complete activity coverage even if other hours
+  are unknown. A negative conclusion requires both relevant anchors known and all
+  relevant windows resolved; otherwise HOURS_UNKNOWN/warning, never fabricated
+  closure. Complete evidence excluding any part emits PLACE_CLOSED/error. Missing
+  previous hours may conceal overnight carry, including into a known-empty current
+  anchor. Previous non-carry windows are irrelevant and not needlessly resolved.
+- Ambiguous/nonexistent hour endpoints, nonpositive UTC windows or date/UTC overflow
+  make that evidence unresolved; never guess a fold/shift or claim closure from it.
+  Other proven windows can still establish containment. Date.min cannot supply a
+  preceding anchor, so negative closure remains unknown. M2-omitted activities are
+  tracked in unresolved_candidate_ids without redundant hours errors. Keep previous
+  validator issues and inspect coverage; no overall feasibility certificate.
+- Complexity: h-window normalization O(h log h) time/O(h) space; normalized interval
+  containment O(log h) time/O(1) auxiliary space. For N activities, C candidate
+  evidence records, D hours records and H relevant windows, a conservative total
+  bound is O(C+D+(N+H) log(N+H)) time, O(C+D+N+H) space with fixed timezone data.
+  Globally unique PR #15 candidates keep each candidate's record processing once
+  per validation; no recurring-calendar expansion, time-slot scan or all-pairs work.
+- Actual Python 3.12.16 checks in existing .venv, no installation:
+  focused M1–M5 pytest suite: 359 passed (1.05s), including 59 new availability cases
+  and 300 unchanged earlier cases. Covers within/before/after hours, exact bounds,
+  split/midday closures, overlapping/touching/nested unions, known-empty versus
+  unknown/missing anchors, overnight/current/previous dates, destination offsets,
+  DST gaps/folds/half-hour transitions, skipped dates, calendar limits, immutable
+  deterministic output and 12 seeded union-oracle/idempotence cases. M1–M4 regressions
+  and shared M2 resolver behavior remain passing.
+- Full pytest: 1291 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.56s). Database opt-in was not enabled;
+  hosted CI and database regression remain unverified. Ruff check clean; format
+  --check . passes 141 files; strict mypy app scripts passes 75 sources. Offline uv
+  lock --check --offline --no-cache --python .venv/Scripts/python.exe passes
+  (41 packages). Editor problems inspection reports no errors in both new and the
+  modified Python file. No benchmark/performance or real-world availability claim.
+- Updated ADR 0020, DESIGN, backend README, instructions and handoff for M4 commit,
+  M5 anchor/uncertainty semantics, normalization proof, helpers, complexity and
+  limitations. Actual Places discovery still supplies no hours. PR #18 must resolve
+  real-data provenance/coverage/licenses before orchestration. No external calls,
+  dependencies, database/migrations, environment, Docker/frontend, budget checks,
+  aggregation, repair or later milestones. No staging/commit/push/merge; .vscode
+  untouched. Stop for human review before M6.
+
 - 2026-12-14 PR #16 Milestone 4, owner: user with Codex assistance; local review,
   not committed. Verified M3 commit caeb3c5 at HEAD before beginning M4, superseding
   its local-review status below. Tracked working tree was clean except unrelated

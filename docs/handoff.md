@@ -10,12 +10,17 @@ codes; malformed/overnight proposals remain its responsibility. Milestone 3 is
 committed as caeb3c5: sorted maximum-end scanning returns deterministic
 representative overlap witnesses, including nested/identical/unsorted intervals;
 touching boundaries pass. A quadratic seeded test oracle checks detection while
-inputs/IDs/order remain unchanged. Milestone 4 is local review: directed/mode-specific
+inputs/IDs/order remain unchanged. Milestone 4 is committed as c7e0387: directed/mode-specific
 hash lookups check consecutive within-day travel gaps plus buffer. Exact boundaries
 pass; missing/unavailable measurements stay unknown. Overlap legs and unresolved
 days have explicit skipped coverage, with no bridging across invalid activity times.
-Required/available/shortfall seconds are structured diagnostics. Operating hours,
-budget, aggregation, repair and benchmarks remain planned. Acceptance:
+Required/available/shortfall seconds are structured diagnostics. Milestone 5 is
+local review: operating hours use current/previous-anchor UTC interval unions and
+full containment, with exact bounds and real closure gaps preserved. Unknown or
+DST-unresolved hours remain uncertainty; confirmed activity conflicts require
+complete relevant coverage. Prior overnight carry can apply to a current empty
+anchor. Immutable normalization/containment helpers support future repair without
+implementing it. Budget, aggregation, repair and benchmarks remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See

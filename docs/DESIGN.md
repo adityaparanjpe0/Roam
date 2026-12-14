@@ -861,8 +861,21 @@ is uncertainty, distinct from valid zero. Legs involving overlaps are explicitly
 skipped; unresolved multi-activity days are deferred rather than bridged. Frozen
 leg outcomes and issues preserve coverage and original inputs. With N source/m
 resolved activities, C candidate evidence records and R supplied routes, expected
-time is O(C+R+N+m log m), space O(C+R+N). M3/M4 share canonical ordering. Hours,
-budget, overall aggregation and repair remain planned; no provider calls or writes.
+time is O(C+R+N+m log m), space O(C+R+N). M3/M4 share canonical ordering.
+
+Milestone 4 is human-approved/committed as c7e0387. Milestone 5 adds pure
+[availability checks](../backend/app/domain/feasibility_availability.py) using
+M1 hours and M2 UTC endpoint resolution. Normalize current and preceding overnight
+anchor windows into a UTC union, merging touching/overlapping windows while
+preserving real closures. Binary-search full containment; exact bounds pass.
+Known empty means no openings anchored on that date, not cancellation of preceding
+overnight carry. Missing anchors or unresolved DST endpoints cannot establish a
+closure: emit HOURS_UNKNOWN unless a proven window covers the complete activity.
+Complete relevant coverage outside the union yields PLACE_CLOSED. Frozen windows
+and pure containment helpers support future M8 queries without implementing repair.
+Normalization costs O(h log h), containment O(log h). ADR 0020 defines full bounds
+and coverage semantics. Budget, overall aggregation and repair remain planned;
+no provider calls or writes, and no real Places operating hours are assumed.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17

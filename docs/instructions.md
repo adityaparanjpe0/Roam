@@ -43,8 +43,19 @@ unavailable routes remain unverified; a skipped leg is not a pass. The domain
 uses integer route seconds plus buffer and exact directed/mode keys. Do not round
 down to minutes, request routes, fabricate co-located durations, or bridge missing
 temporal activities. Focused tests add tests/test_feasibility_travel.py to M1–M3 and
-existing routing schema/provider-conversion regressions. Stop after M4 review;
-operating hours, budget, aggregation and repair belong to later milestones.
+existing routing schema/provider-conversion regressions.
+
+PR #16 Milestone 5 follows verified M4 commit c7e0387. Call
+app.domain.feasibility_availability.validate_availability(snapshot, temporal) with
+matching M1/M2 values. Check hours issues, per-activity available/closed/unknown
+outcomes and unresolved_candidate_ids; retain earlier issues. Anchor dates include
+previous overnight carry: known-empty current and missing previous is incomplete,
+not confirmed closure. Full containment in a proven window can pass even when
+other hours are unknown; never infer unrestricted availability. DST-ambiguous or
+nonexistent hour endpoints remain uncertainty. Reuse normalize/merge/containment
+helpers in future repair, but do not implement repair yet. Focused tests add
+tests/test_feasibility_availability.py to M1–M4. Keep fixtures synthetic; actual
+Places discovery does not retrieve hours. Stop for review before budget/M6.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.
