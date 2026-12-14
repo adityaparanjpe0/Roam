@@ -55,7 +55,20 @@ other hours are unknown; never infer unrestricted availability. DST-ambiguous or
 nonexistent hour endpoints remain uncertainty. Reuse normalize/merge/containment
 helpers in future repair, but do not implement repair yet. Focused tests add
 tests/test_feasibility_availability.py to M1–M4. Keep fixtures synthetic; actual
-Places discovery does not retrieve hours. Stop for review before budget/M6.
+Places discovery does not retrieve hours.
+
+PR #16 Milestone 6 follows verified M5 commit 93b2750. Call
+app.domain.feasibility_budget.validate_budget(snapshot) only after M1 preparation.
+Use integer USD cents; no float arithmetic, currency conversion or implicit rounding.
+Count selected effective facts and explicit shared expenses only. Per-person facts
+multiply by traveler count; group facts do not. Keep confirmed/estimated/unknown
+amounts separate; do not summarize a known subtotal as full trip affordability.
+Expense IDs must be unique and distinct from context candidate IDs; represent each
+economic expense once. Equal amounts under different IDs are not duplicates.
+M1 rejects invalid money/currency, duplicate references and ID collisions. Budget
+validation never adds a context estimate on top of its explicit override. Keep
+uncertainty warnings alongside budget errors. Add tests/test_feasibility_budget.py
+to M1–M5 checks and run existing backend gates, then stop for review before M7.
 
 PR #15 evaluation uses the offline-default proposal CLI from backend/. See the
 [runbook](runbooks/itinerary-proposals.md) for exact commands and denominators.

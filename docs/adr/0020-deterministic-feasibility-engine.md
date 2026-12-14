@@ -2,7 +2,7 @@
 
 - Date: 2026-12-14
 - Owner: user with Codex assistance
-- Status: M1 d0bb031; M2 a310e29; M3 caeb3c5; M4 c7e0387; M5 local review
+- Status: M1 d0bb031; M2 a310e29; M3 caeb3c5; M4 c7e0387; M5 93b2750; M6 local review
 - Supersedes: PR #17 orchestration assignment in ADR 0019; PR #17 now owns the
   unified Docker environment and PR #18 owns orchestration and source rights.
 
@@ -53,10 +53,11 @@ FastAPI, database models, provider implementation or schema module.
 - Explicit candidate cost evidence replaces the context cost estimate. It is not
   added to it. Explicit unknown can replace an estimate. With no override, the
   existing estimated_cost_minor is per-person and remains estimated even when its
-  cost_source is user. Shared expenses have unique IDs and group basis; fixture
-  authors must not duplicate the same expense as both an activity and shared cost.
+  cost_source is user. Shared expenses have unique IDs and group basis. M6 rejects
+  shared IDs colliding with any context candidate ID. Callers must still avoid
+  representing the same economic expense under different IDs or both cost bases.
 - BudgetSummary keeps confirmed and estimated group subtotals separate and derives
-  their sum. Later budget validation must distinguish BUDGET_EXCEEDED based on
+  their sum. M6 budget validation distinguishes BUDGET_EXCEEDED based on
   confirmed synthetic facts from ESTIMATED_BUDGET_EXCEEDED based on estimates.
   Both can violate the hard planning policy; neither proves actual expenditure.
 - Availability is anchor-date-specific in the trip's one destination timezone.
@@ -403,6 +404,110 @@ anchors, local/UTC date differences, DST gaps/folds/half-hour changes, skipped d
 calendar extremes, deterministic immutable results and seeded union-oracle checks.
 See memory for actual checks. Existing live Places retrieval still supplies no hours
 or prices; no real-world availability, data rights or provider coverage is verified.
+
+### Milestone 6 integer budget validation (2026-12-14)
+
+Verified M5 commit 93b2750 before work. The pure
+[validate_budget](../../backend/app/domain/feasibility_budget.py) consumes the
+M1-prepared snapshot and returns immutable BudgetValidation, BudgetCharge entries,
+the existing BudgetSummary and existing FeasibilityIssue values. No unified
+constraint aggregation or overall feasibility status is produced. Do not interpret
+an empty budget issue tuple as proof of a complete real-world trip's affordability.
+
+Monetary representation and scope:
+
+- Reuse strict integer USD minor units (cents), existing per-value 100,000,000 bound,
+  traveler count 1–20 and positive numeric per-person budget or legacy null.
+  Python integer multiplication/addition is exact; no floats, division, rounding,
+  Decimal conversion or currency service is used in production calculations.
+- Group budget = budget_per_person_minor * traveler_count. A null budget stays
+  null and emits BUDGET_UNKNOWN. This is a pooled group cap, not an allocation of
+  individual travelers' actual payments or unequal personal spending limits.
+  Budget and shared amounts cover the entire supplied trip, not a per-day/night
+  allowance; any intended night/quantity pricing must be totaled by the caller.
+- Each selected activity contributes its one M1 effective CostFact. A per_person
+  fact is multiplied by traveler count once; a group fact is counted once. Unknown
+  remains None in the group charge. Confirmed and estimated group subtotals stay
+  separate; unknown_cost_count counts cost facts, not travelers or zero-price items.
+- Include every explicitly supplied shared group expense once, even if it has no
+  activity mapping. Do not charge unused candidates. The explicit scope is
+  selected_activities_and_explicit_shared_expenses. Activity admission/meal/fee
+  amounts are covered only when included in those facts. Lodging, transport, meals,
+  taxes, tips, fees and other categories are NOT automatically discovered or
+  assumed free; callers must supply any such intended expenses explicitly. There
+  is no claim of completeness for unlisted costs or a full travel budget.
+
+Duplicate prevention is identity-based:
+
+1. PR #15 rejects duplicate selected candidate references.
+2. M1 already rejects repeated candidate evidence and shared expense IDs.
+3. M1 chooses explicit sidecar cost over context estimated_cost_minor. Budget
+   validation reads only effective facts, never adds the context and override.
+4. M6 extends prepare_feasibility to reject any shared expense ID equal to any
+   candidate ID in the context (including unused candidates), returning safe
+   INVALID_EVIDENCE. Use distinct stable IDs such as group:hotel.
+5. Different expense IDs with equal amounts are both legitimate charges. Do not
+   deduplicate by amount or text. The model cannot identify one real expense
+   submitted under two different IDs; canonical identity and category completeness
+   remain the trusted caller's responsibility, not a heuristic claim.
+
+Budget results and certainty:
+
+| Condition | Result |
+| --- | --- |
+| Confirmed group subtotal > group budget | BUDGET_EXCEEDED/error |
+| Otherwise confirmed + estimated > group budget | ESTIMATED_BUDGET_EXCEEDED/error |
+| Known subtotal equals budget | No over-budget error; uncertainty warnings remain |
+| Any unknown cost | COST_UNKNOWN/warning, even if known costs already exceed budget |
+| Any estimated cost, including an estimated zero | COST_ESTIMATED/warning |
+| Numeric budget absent | BUDGET_UNKNOWN/warning; do not perform a budget comparison |
+
+The two over-budget codes are mutually exclusive, with confirmed-subtotal precedence.
+Estimated excess violates the existing hard planning-budget policy but is not a
+confirmed real expense. Confirmed in this PR means confirmed **inside synthetic
+evidence**, not actual spending, a guaranteed price or a paid reservation. Unknown
+nonnegative costs cannot invalidate a known confirmed excess; do not suppress it.
+
+Issues carry group-level confirmed/estimated/budget amounts. Optional appended
+IssueDetails.expense_ids locates shared expenses without mislabelling them as
+candidate IDs; excess_minor is the confirmed or estimate-qualified excess for
+the particular code. Only positive contributors appear in over-budget issue
+references, so free activities are not blamed. Unknown/estimated warnings identify
+their affected cost records, including estimated zero. BudgetCharge preserves
+original basis, certainty and source alongside group amount for explainability.
+Results and references are canonically ordered and immutable; original proposal
+order and not_checked marker remain unchanged.
+
+Example: three travelers with $100 each have a $300 group budget. A confirmed
+$20-per-person activity costs $60 for the group; a confirmed shared taxi costs $30;
+an estimated $50-per-person activity adds $150. Confirmed subtotal is $90, estimated
+subtotal $150, known subtotal $240. An additional unknown meal stays unknown, so
+affordability is unverified. Raising the estimate to $71 per person yields $303
+known costs and a $3 ESTIMATED_BUDGET_EXCEEDED; confirmed costs remain $90.
+
+Correctness invariant: each selected effective fact and explicit shared expense
+creates one charge with the correct group multiplier. The certainty partitions
+are disjoint/exhaustive, so each known charge enters exactly one subtotal and each
+unknown charge enters only the unknown record count. All arithmetic is integer and
+nonnegative; exact comparisons establish the described precedence. Shared costs
+are never divided into rounded per-person shares, so a 1-cent remainder cannot
+disappear. No silent saturation or 32-bit accumulator is used.
+
+For N selected activities, C candidate facts, S shared expenses and K=N+S charges,
+selection/index membership and arithmetic take O(N+C+S) expected time. Canonical
+charge ordering adds O(K log K), so total time is O(N+C+S+K log K), with O(N+K)
+auxiliary/output space. The numeric accumulation itself is linear; do not describe
+the whole sorted result construction as strictly linear. Inputs/counts are bounded.
+
+[Budget tests](../../backend/tests/test_feasibility_budget.py) cover below/equal/above
+limits, travelers, per-person/group basis, shared expenses, known zero, unknowns,
+certainty/precedence, null budgets, exact cents and large totals, unused candidates,
+override precedence, duplicate/cross-namespace IDs, malformed values/currencies,
+immutable deterministic output and seeded Decimal-oracle comparisons. M1 owns
+rejection of negative/float/bool/non-integer, inconsistent certainty and unsupported
+currency input; direct unchecked domain construction is not a supported boundary.
+No conversion is performed for mismatched currencies. See memory for actual runs.
+Unified aggregation, repair and subsequent milestones remain unimplemented.
 
 ### Remaining milestones
 

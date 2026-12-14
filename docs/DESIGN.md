@@ -874,8 +874,22 @@ closure: emit HOURS_UNKNOWN unless a proven window covers the complete activity.
 Complete relevant coverage outside the union yields PLACE_CLOSED. Frozen windows
 and pure containment helpers support future M8 queries without implementing repair.
 Normalization costs O(h log h), containment O(log h). ADR 0020 defines full bounds
-and coverage semantics. Budget, overall aggregation and repair remain planned;
+and coverage semantics. M5 itself adds no overall aggregation or repair;
 no provider calls or writes, and no real Places operating hours are assumed.
+
+Milestone 5 is human-approved/committed as 93b2750. Milestone 6 adds pure
+[budget validation](../backend/app/domain/feasibility_budget.py): integer USD
+per-person facts are multiplied by traveler count, group facts counted once, and
+group budget is per-person budget times travelers. Only selected effective activity
+costs and explicit shared expenses are covered; omitted categories are not assumed
+free. Keep confirmed, estimated and unknown separate; unknown charges remain null.
+Confirmed subtotal excess takes BUDGET_EXCEEDED precedence; otherwise a known-total
+excess is ESTIMATED_BUDGET_EXCEEDED, without implying confirmed real spending.
+Exact equality passes the comparison, but unknown/estimated prices retain warnings.
+M1 additionally rejects shared expense IDs colliding with context candidate IDs;
+it already rejects repeated IDs and replaces context estimates with overrides.
+See ADR 0020 for scope, diagnostics and O(N+C+S+K log K) total complexity including
+canonical charge ordering. Unified aggregation and repair remain planned.
 
 The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
 source-rights resolution and persistence to PR #18, superseding earlier PR #17
@@ -908,11 +922,16 @@ ValidationReport
 | Known hours | `PLACE_CLOSED` | Full activity interval must fit a known open interval |
 | Lock integrity | `LOCKED_ACTIVITY_CHANGED` | Protected fields equal prior snapshot |
 | Replan scope | `OUT_OF_SCOPE_CHANGE` | Unaffected stable records unchanged |
-| Budget | `BUDGET_EXCEEDED` | Sum of known estimated per-person costs cannot exceed a hard user budget policy |
+| Confirmed budget | `BUDGET_EXCEEDED` | Confirmed supplied group subtotal exceeds the pooled group cap |
+| Estimated budget | `ESTIMATED_BUDGET_EXCEEDED` | Known total exceeds cap only when estimates are included |
 | Duplicate | `DUPLICATE_ACTIVITY` | Same place/time/day duplicate under defined rules |
 | Structural limits | `TRIP_LIMIT_EXCEEDED` | Day/activity/text/count bounds |
 
-Whether budget is a hard cap or a target must be explicit in the trip preferences. Default MVP behavior: if a numeric budget is supplied, exceeding known estimated cost is a hard error; unknown costs create a warning and prevent Roam from claiming budget compliance.
+Default MVP behavior: a supplied numeric budget is a hard planning cap. Confirmed
+subtotal excess is distinguished from an estimate-qualified known-total excess;
+both are errors under that policy. Unknown/estimated costs retain warnings and do
+not establish confirmed affordability. M6 covers selected activity facts plus
+explicit shared expenses, not unlisted trip costs or proof of actual expenditure.
 
 ### Warnings
 

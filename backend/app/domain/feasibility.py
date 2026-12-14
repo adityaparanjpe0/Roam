@@ -142,6 +142,8 @@ class IssueDetails:
     route_duration_seconds: int | None = None
     travel_buffer_seconds: int | None = None
     travel_mode: TravelMode | None = None
+    expense_ids: tuple[str, ...] = ()
+    excess_minor: int | None = None
 
 
 @dataclass(frozen=True)

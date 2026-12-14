@@ -70,16 +70,20 @@ def prepare_feasibility(
     }
     start_date = context.preferences.start_date
     first_date = start_date - timedelta(days=1) if start_date > date.min else date.min
-    if any(
-        item.candidate_id not in candidates
-        or any(
-            not first_date <= hours.date <= context.preferences.end_date
-            for hours in item.availability
+    if (
+        any(
+            item.candidate_id not in candidates
+            or any(
+                not first_date <= hours.date <= context.preferences.end_date
+                for hours in item.availability
+            )
+            for item in evidence.candidates
         )
-        for item in evidence.candidates
-    ) or any(
-        r.origin_id not in locations or r.destination_id not in locations
-        for r in evidence.routes
+        or any(
+            r.origin_id not in locations or r.destination_id not in locations
+            for r in evidence.routes
+        )
+        or any(expense.expense_id in candidates for expense in evidence.shared_expenses)
     ):
         return domain.InvalidFeasibilityInput("INVALID_EVIDENCE")
 

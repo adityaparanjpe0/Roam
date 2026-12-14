@@ -15,12 +15,17 @@ hash lookups check consecutive within-day travel gaps plus buffer. Exact boundar
 pass; missing/unavailable measurements stay unknown. Overlap legs and unresolved
 days have explicit skipped coverage, with no bridging across invalid activity times.
 Required/available/shortfall seconds are structured diagnostics. Milestone 5 is
-local review: operating hours use current/previous-anchor UTC interval unions and
+committed as 93b2750: operating hours use current/previous-anchor UTC interval unions and
 full containment, with exact bounds and real closure gaps preserved. Unknown or
 DST-unresolved hours remain uncertainty; confirmed activity conflicts require
 complete relevant coverage. Prior overnight carry can apply to a current empty
 anchor. Immutable normalization/containment helpers support future repair without
-implementing it. Budget, aggregation, repair and benchmarks remain planned. Acceptance:
+implementing it. Milestone 6 is local review: integer budget validation covers selected
+effective costs and explicit shared expenses, with traveler scaling, confirmed and
+estimated subtotals, unknown records, exact comparisons and qualified violations.
+Shared IDs colliding with context candidate IDs are rejected alongside existing
+duplicate checks; equal-value distinct expenses remain separate. Unlisted trip costs
+are not assumed free. Aggregation, repair and benchmarks remain planned. Acceptance:
 preserve the shared contracts, unknown data and cost certainty; reject
 malformed/non-synthetic evidence;
 detach nested mutable inputs; perform no provider or database work. See

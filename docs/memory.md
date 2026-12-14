@@ -8,6 +8,62 @@
 
 ### Verified facts
 
+- 2026-12-14 PR #16 Milestone 6, owner: user with Codex assistance; local review,
+  not committed. Verified approved M5 commit 93b2750 at HEAD before work, superseding
+  its earlier local-review status below. Tracked working tree was clean except
+  unrelated untracked .vscode. User authorized only budget/monetary validation.
+- Added pure validate_budget(snapshot), immutable BudgetValidation/BudgetCharge,
+  and reuse of existing CostFact, BudgetSummary and structured issues. Integer USD
+  per-person costs multiply by travelers once; group/shared facts count once.
+  Group budget is whole-trip per-person budget times travelers, not per-day/night
+  allowance or an individual payment allocation. Only selected effective activity
+  facts and explicit shared expenses are covered; unused candidates are excluded,
+  and unlisted lodging/transport/taxes/other categories are not inferred as free.
+- Confirmed/estimated subtotals are separate; unknown charge amounts remain None
+  and unknown_cost_count counts records. Confirmed excess uses BUDGET_EXCEEDED;
+  otherwise a known-total excess uses ESTIMATED_BUDGET_EXCEEDED. Codes are mutually
+  exclusive with confirmed precedence. Exact equality is not an excess. Unknown,
+  estimated (including zero estimates) and null-budget warnings persist alongside
+  applicable errors. Confirmed is synthetic evidence certainty, not actual spend.
+- Diagnostics retain group confirmed/estimated/budget values and append optional
+  expense_ids/excess_minor fields to IssueDetails. Over-budget references include
+  positive contributors, not known-free activities. Charge breakdown preserves
+  basis/certainty/source. No floating arithmetic, division, rounding, saturation or
+  currency conversion in the production algorithm. Python integers handle totals
+  beyond 32-bit. Original proposal and not_checked marker remain unchanged.
+- M1 still rejects invalid money/currency, duplicate candidate/shared references
+  and chooses one effective override over context estimates. Extended its service
+  check to reject a shared expense ID colliding with ANY context candidate ID,
+  including unused candidates, as safe INVALID_EVIDENCE. Distinct equal-value items
+  both count; different IDs for the same economic expense remain a caller limitation,
+  explicitly documented rather than guessed from text/amounts. No schema/migration
+  or external API change. This completes money checks only, not M7 aggregation.
+- For N selected activities, C candidate facts, S shared records, K=N+S charges,
+  arithmetic/selection takes O(N+C+S) expected time. Canonical charge ordering adds
+  O(K log K); total O(N+C+S+K log K), O(N+K) auxiliary/output space. Partition/sum
+  invariants keep each known charge in exactly one subtotal and each unknown as
+  an unresolved record. No all-pairs calculation or allocation optimizer.
+- Actual Python 3.12.16 checks using existing .venv, no install:
+  focused M1–M6 suite: 424 passed (1.14s), including 65 new budget cases and 359
+  earlier regressions. Covers below/equal/above, parties 1/2/3/20, per-person/group,
+  shared/unknown expenses, certainty precedence, null budget, exact cents, large
+  totals, unused candidates, override replacement, duplicate/cross-namespace IDs,
+  malformed values/currencies, immutable deterministic output and 16 fixed-seed
+  Decimal-oracle comparisons. Decimal is used only as a test oracle/malformed-input
+  case; production monetary arithmetic uses integers exclusively.
+- Full pytest: 1356 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (5.57s). PostgreSQL opt-in not enabled; no
+  database/hosted CI pass claimed. Ruff check clean; format --check . passes 143
+  files; strict mypy app scripts passes 76 sources. Offline uv lock --check --offline
+  --no-cache --python .venv/Scripts/python.exe passes (41 packages). Editor problems
+  inspection reports no errors in both new and both modified Python files.
+- Updated ADR 0020, DESIGN, instructions, backend README and handoff with M5 commit,
+  M6 cost scope, certainty codes, duplicate identity policy, complexity and limits.
+  No real provider/price data, external requests, new dependencies, database,
+  environment, Docker, frontend, unified aggregation, repair or later milestones.
+  No staging/commit/push/merge; unrelated .vscode untouched. Stop before M7 for
+  human review. Real-data source/licensing/completeness remains PR #18's gate.
+
 - 2026-12-14 PR #16 Milestone 5, owner: user with Codex assistance; local review,
   not committed. Verified approved M4 commit c7e0387 at HEAD before work, superseding
   M4's local-review status below. Tracked working tree was clean; unrelated .vscode
