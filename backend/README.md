@@ -1,5 +1,26 @@
 # Roam backend
 
+## Feasibility input boundary — PR #16 Milestone 1
+
+`app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
+reuses PR #15 acceptance and returns an immutable, detached snapshot explicitly
+marked `not_checked`, or a safe invalid-input result. It accepts synthetic evidence
+only. Cost certainty, per-person/group basis, unknown/closed hours and directed
+route measurements remain distinct. There is no feasibility evaluation, repair,
+endpoint, database work or provider request in this milestone.
+
+See [ADR 0020](../docs/adr/0020-deterministic-feasibility-engine.md) for contracts,
+evidence bounds, ten review milestones, and PR #18 licensing requirements. Run
+the focused offline checks from the backend directory using the installed locked
+environment (no credentials or database required):
+
+```text
+uv run --locked pytest tests/test_feasibility_contracts.py
+```
+
+PR #17 owns the separate unified Docker environment; this milestone changes no
+dependency, environment, Docker, migration or frontend configuration.
+
 The backend includes FastAPI liveness, PostgreSQL/SQLAlchemy migrations and
 Google OIDC with database-backed Roam sessions. Health-only startup needs no
 credentials or database. Actual login/session APIs require configured backend

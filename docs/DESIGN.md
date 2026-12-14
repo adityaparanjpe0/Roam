@@ -29,7 +29,7 @@ not database readiness, production serving, or a new business API. See the
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
-real API integration evidence only; PR #16 feasibility and PR #17 licensed
+real API integration evidence only; PR #16 feasibility and PR #18 licensed
 real-data orchestration/persistence remain separate. Earlier v1 failures remain
 documented, not removed from evaluation history. No broad quality guarantee.
 
@@ -70,7 +70,7 @@ synthetic fake. No live model, prompt/service, feasibility engine or persistence
 Keep the existing 1–14-day and 4,000-character trip limits; use up to 56 candidates
 and 56 activities (four/day), with a separate 64 KiB context bound. Provider token
 capacity is not inferred from bytes. See [ADR 0019](adr/0019-structured-itinerary-proposals.md)
-for measured maximum contexts, shared-team ownership and concrete PR #17 licensing
+for measured maximum contexts, shared-team ownership and concrete PR #18 licensing
 gates. No ordinary Google content may be sent to the LLM. Three future live calls
 would be smoke checks, not model-quality benchmarks. No live access is authorized.
 
@@ -818,6 +818,21 @@ Place names/descriptions and user text can contain instructions. Delimit them, d
 One optional repair call receives the original proposal plus typed violation codes and asks for a corrected proposal within the same candidates/locks/scope. It cannot change hard constraints. If the second proposal fails, return an error with useful user action, such as reducing constraints or editing manually.
 
 ## 8. Deterministic validation engine
+
+PR #16 Milestone 1 (2026-12-14) implements the synthetic-only contracts and
+validated input boundary in [ADR 0020](adr/0020-deterministic-feasibility-engine.md).
+It reuses PR #15 acceptance and produces a detached immutable snapshot with
+feasibility=not_checked, or a fixed-code invalid-input result. Constraint algorithms,
+classification, repair and benchmarking below remain planned. Confirmed, estimated
+and unknown costs have separate certainty; estimate-based budget policy failures
+must not be described as confirmed real-world expenses. Output contracts retain
+ALREADY_FEASIBLE, REPAIRED, UNVERIFIED and FAILED repair outcomes.
+
+The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
+source-rights resolution and persistence to PR #18, superseding earlier PR #17
+orchestration references. PR #16 makes no live calls and adds no dependencies.
+The optional LLM repair described above is a separate future design; PR #16 plans
+one deterministic repair attempt and revalidation, with no LLM fallback.
 
 The validator accepts a provider-neutral trip snapshot and returns all discoverable issues:
 

@@ -4,6 +4,11 @@
 - Status: Milestones 1–4 human-committed; M5 offline evaluation local review, live approval pending
 - Owner: user with Codex assistance
 
+2026-12-14 assignment update: [ADR 0020](0020-deterministic-feasibility-engine.md)
+records PR #16's synthetic-only feasibility boundary. PR #17 now owns unified
+Docker configuration; PR #18 owns orchestration and the rights gate below.
+This supersedes the earlier PR numbering without relaxing source restrictions.
+
 ## Milestone 5: reusable evaluation and smoke gates
 
 Final smoke update: separately approved remaining two prompt-v2 cases both passed,
@@ -113,7 +118,7 @@ only an unupgraded Free account is the financial boundary. No dollar-cap claim.
 GenerationOutcome contains result, prompt version, actual adapter attempt count
 (zero for fake), optional usage and optional reasoning-token count; repr hides
 content. There is no HTTP error envelope until a public endpoint is designed in
-PR #17. All mocked outputs are software tests, not model-quality measurements.
+PR #18. All mocked outputs are software tests, not model-quality measurements.
 
 ## Milestone 3: Groq transport adapter
 
@@ -271,13 +276,13 @@ Later implementation retains one fake, one Groq adapter, bounded requests and on
 in-flight generation; no multi-agent framework, tokenizer stack or distributed
 quota infrastructure without a demonstrated need.
 
-## Concrete PR #17 grounding path
+## Concrete PR #18 grounding path
 
 Do NOT transmit ordinary Google Places/Routes content to the LLM. Renaming or
 paraphrasing content does not establish permission. Existing ADR 0017/0018 gates
 remain in force for AI, saved content and PDF exports.
 
-Before PR #17's real-data orchestration:
+Before PR #18's real-data orchestration:
 
 1. Select a permitted candidate source and record field-level processing,
    storage, attribution, redistribution and PDF rights in an ADR. Independently
@@ -291,7 +296,7 @@ Before PR #17's real-data orchestration:
    separate from application proposals and canonical saved user-authored fields.
 4. Only after source rights AND LLM account/privacy approval, test permitted
    candidates with the real model. Synthetic-to-real LLM verification is not
-   real-world-grounding verification. Until then PR #17 must remain fake-backed
+   real-world-grounding verification. Until then PR #18 must remain fake-backed
    for affected data paths, rather than quietly send Google responses.
 
 ## Later milestones and evaluation

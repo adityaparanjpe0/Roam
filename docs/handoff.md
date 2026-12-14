@@ -1,5 +1,17 @@
 # Roam MVP handoff
 
+2026-12-14 PR #16: ten implementation milestones approved; only Milestone 1 is
+implemented locally for review. The synthetic input boundary reuses PR #15 and
+returns immutable not_checked snapshots or safe invalid-input codes. Validators,
+aggregation, repair and benchmarks remain planned. Acceptance: preserve the shared
+contracts, unknown data and cost certainty; reject malformed/non-synthetic evidence;
+detach nested mutable inputs; perform no provider or database work. See
+[ADR 0020](adr/0020-deterministic-feasibility-engine.md) and memory for test evidence.
+Stop for review after each milestone; the human commits. The current assignment
+supersedes older entries: PR #17 is unified Docker; PR #18 is orchestration and
+source-rights resolution. PR #16 is strictly offline/synthetic with $0 provider
+charges, no new dependencies and no infrastructure changes.
+
 PR #15 final v2 smoke: remaining two explicitly approved synthetic cases passed,
 two requests/one 61-second pause/no retry; all three v2 smoke scenarios now pass.
 Proposals stay feasibility-not-checked and unsaved. See the proposal runbook for
@@ -21,7 +33,7 @@ temporary configuration, failure accounting and live approval gates.
 PR #15 Milestone 4 adds internal service/acceptance/admission, with no public API
 or persistence. Milestone 3 is committed as 2883cfb. Remaining is Milestone 5's
 reusable evaluation/runbook/final review. Explicit live permission, actual token
-capacity and PR #17 source-rights gates remain unverified. No feasibility claim.
+capacity and PR #18 source-rights gates remain unverified. No feasibility claim.
 
 PR #15 Milestone 3 adds Groq transport and mocked envelope/usage/failure tests.
 Milestone 2 is committed as 4f6caf0. Remaining: semantic acceptance/service and
@@ -32,7 +44,7 @@ evidence is inferred from mocked transport. See ADR 0019.
 PR #15 Milestone 2 now adds canonical context, a private ID lookup, prompt v1 and
 explicit schema projection, with no provider calls or shared-contract changes.
 Milestone 1 is committed as 2d8156a. Next is the provider adapter after review;
-live permission, token-account capacity and PR #17 grounding rights remain gated.
+live permission, token-account capacity and PR #18 grounding rights remain gated.
 
 2026-12-07: PR #14 is merged at main `806d821`. PR #15 Milestone 1 on
 feat/llm-itinerary-generation adds shared proposal/context contracts, offline

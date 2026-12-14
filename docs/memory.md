@@ -1,12 +1,48 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-07
+> Last updated: 2026-12-14
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-14 PR #16 Milestone 1, owner: user with Codex assistance; local review,
+  not committed. Base HEAD 0597174 includes PR #1 through #15 merge ancestry.
+  Current branch remains feat/determinisitic-feasibility-engine (existing spelling).
+  User approved all ten milestones, one at a time, and explicit synthetic-only/$0
+  scope. PR #17 now owns unified Docker; PR #18 owns orchestration/rights resolution,
+  superseding the earlier PR #17 assignment recorded below and in ADR 0019.
+- Added domain/schema contracts and prepare_feasibility, reusing unchanged PR #15
+  acceptance and proposal conversion. Returns detached immutable not_checked
+  snapshots or fixed-code invalid-input results. No temporal/overlap/travel/hours/
+  budget algorithm, classification, repair, benchmark, endpoint or persistence yet.
+  Confirmed/estimated/unknown costs and per-person/group basis remain distinct;
+  explicit cost evidence replaces context estimates, including an unknown override.
+  Synthetic confirmed prices are fixture facts, not proof of actual spending.
+- Boundary tests caught Pydantic JSON serialization normalizing a bypassed boolean
+  integer to 1. M1 extracts original model storage values before JSON revalidation;
+  regression proves bool rejection and safe model_copy/model_construct handling.
+  Snapshot tuples detach mutable interests and route warnings. Evidence rejects
+  non-synthetic/live routes, invalid measurements, duplicate keys, unsupported
+  references/dates, count/byte excess, inconsistent hours/costs and invalid policies.
+- Actual Windows Python 3.12.16 checks using the existing backend .venv, no install:
+  focused pytest tests/test_feasibility_contracts.py: 59 passed (1.24s).
+  Full pytest: 991 passed, 136 PostgreSQL tests intentionally skipped, one existing
+  Starlette/httpx deprecation warning (9.15s). PostgreSQL opt-in was not enabled;
+  no database test pass is claimed. Ruff check clean; Ruff format --check . reports
+  133 files already formatted; strict mypy app scripts passes 71 sources. Offline
+  uv lock --check --offline --no-cache --python .venv/Scripts/python.exe passes
+  (41 packages resolved, no install). Final editor problems inspection found no
+  errors in the five new Python files. git diff --check is clean.
+- New ADR 0020 records contracts, units/bounds, ten test/acceptance/commit boundaries,
+  future repair alternatives and benchmark requirements, and PR #18 licensing/
+  evidence gates. Updated design, instructions, handoff, backend README and ADR 0019.
+  No live provider calls, keys, billing changes, dependencies, environment/Docker/
+  frontend/migration changes, commits, pushes or merges. Unrelated untracked .vscode
+  is untouched and unstaged. Hosted CI, teammate review and PostgreSQL regression
+  remain unverified. Stop here for human review; M2 is not authorized in this turn.
 
 - 2026-12-07 final authorized remaining-v2 smoke, owner: user with Codex assistance.
   Added/tested a bounded remaining-two selector and explicit two-request gate;
