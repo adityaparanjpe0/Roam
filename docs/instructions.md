@@ -500,10 +500,11 @@ with `{"status":"ok"}`. Run `uv run --locked pytest` from `backend/` for
 three endpoint tests using an in-process client; no running server is needed.
 The full-stack commands below remain planned.
 
-**Current frontend setup:** the landing page still renders when FastAPI is
-stopped; its development connection panel then reports an error. Follow the
-[frontend README](../frontend/README.md) for Node 24.22.3 and commands with or
-without nvm. Vite uses a health-only proxy and a strict port. PR #4 provides
+**Current frontend setup:** use the [frontend image](../frontend/README.md#standalone-development-image)
+for UI-only development or the host workflow with Node 24.22.3. Keep the
+image digest and [.nvmrc](../.nvmrc) version aligned. Without FastAPI the
+landing page renders and reports connection errors. Vite uses a strict port
+and proxies `/health`, `/api` and `/auth`. PR #4 provides
 backend/frontend CI workflows; see the [CI guide](CI.md) for exact checks and
 limitations. Hosted execution remains unverified.
 

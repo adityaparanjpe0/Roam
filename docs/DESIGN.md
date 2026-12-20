@@ -1379,7 +1379,8 @@ Do not include a provider map screenshot/tile or third-party photo by default. C
 
 ### Local
 
-- Vite development server;
+- Vite development server on the host or in the standalone
+  [frontend development image](../frontend/README.md#standalone-development-image);
 - FastAPI development server on the host or in the standalone
   [backend development image](adr/0021-unified-docker-development.md);
 - PostgreSQL in Docker Compose;
@@ -1398,9 +1399,15 @@ credentials are committed. Changes to initialization variables do not reconfigur
 an existing volume. This local bootstrap user is privileged and TLS is off;
 production must use separate restricted credentials, protected secrets, verified
 TLS/network access, and tested backups. The local Compose file is not the
-production deployment. As of PR #17 Milestone 1, Compose still defines only
+production deployment. As of PR #17 Milestone 2, Compose still defines only
 PostgreSQL. The optional backend image runs Uvicorn with reload, does not migrate
 on startup, and leaves `/health` independent of database and provider availability.
+
+Vite selects a fixed proxy target using the server-only `ROAM_DOCKER_DEV` switch:
+unset or `false` for loopback, `true` for `backend:8000` on a shared Docker
+network. Only the container command overrides the host bind address. Keep
+published ports loopback-only and the browser origin, relative API requests,
+OIDC callback, cookies and CSRF checks unchanged.
 
 ### Production image
 

@@ -1,8 +1,8 @@
-# ADR 0021: Separate backend development image from production packaging
+# ADR 0021: Separate development images from production packaging
 
 - Date: 2026-12-20
 - Owner: user with Codex assistance
-- Status: PR #17 Milestone 1, implemented locally for review
+- Status: PR #17 Milestone 1 committed; Milestone 2 implemented locally for review
 
 ## Decision
 
@@ -16,6 +16,21 @@ the environment in `/opt/venv` so mounting application code cannot mask Linux
 dependencies. Run Uvicorn directly as a non-root user, watching only `app/`.
 The [allowlist](../../backend/.dockerignore) includes Python sources, prompt
 templates, migration assets and dependency inputs, not local configuration.
+
+Build the [frontend image](../../frontend/Dockerfile) separately from the
+frontend directory. Pin the Node 24.22.3 Debian slim multi-platform manifest.
+Run locked `npm ci` before copying application source and run Vite directly
+as the Node image's unprivileged user. Bind-mount only source for hot updates:
+a whole-project mount would hide Linux dependencies, while a dependency volume
+could retain stale packages after lockfile changes. Use native file watching
+unless a reproducible missed update justifies polling.
+
+The [Vite proxy](../../frontend/vite.config.ts) uses a server-only boolean
+switch, not a configurable URL that could redirect cookies or OAuth codes.
+Docker DNS names belong on the server side, not in React. Keep the existing
+browser origin and proxy privacy checks; only the container command changes
+the listener to `0.0.0.0`. See the [UI-only workflow](../../frontend/README.md#standalone-development-image)
+for a container without a shared backend network.
 
 ## Alternatives and limits
 

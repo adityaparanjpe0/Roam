@@ -5,11 +5,27 @@ import config from '../../vite.config'
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllEnvs() })
 
-test('all API and auth namespaces are proxied without path or Origin rewriting', () => {
-  const proxies = config.server?.proxy
-  expect(proxies?.['^/api(?:/|$)']).toEqual({ target: 'http://127.0.0.1:8000', proxyTimeout: 15_000 })
-  expect(proxies?.['^/auth(?:/|$)']).toEqual({ target: 'http://127.0.0.1:8000', proxyTimeout: 40_000 })
-  expect(proxies?.['^/health$']).toEqual({ target: 'http://127.0.0.1:8000', proxyTimeout: 5_000 })
+test.each([
+  [undefined, 'http://127.0.0.1:8000'],
+  ['false', 'http://127.0.0.1:8000'],
+  ['true', 'http://backend:8000'],
+])('ROAM_DOCKER_DEV=%s preserves proxy paths, Origin and timeouts', async (mode, target) => {
+  vi.stubEnv('ROAM_DOCKER_DEV', mode)
+  vi.resetModules()
+  const { default: current } = await import('../../vite.config')
+  // Only the container command overrides the host loopback binding.
+  expect(current.server).toMatchObject({ host: '127.0.0.1', port: 5173, strictPort: true })
+  expect(current.server?.proxy).toEqual({
+    '^/api(?:/|$)': { target, proxyTimeout: 15_000 },
+    '^/auth(?:/|$)': { target, proxyTimeout: 40_000 },
+    '^/health$': { target, proxyTimeout: 5_000 },
+  })
+})
+
+test('the Docker switch rejects arbitrary proxy destinations without echoing them', async () => {
+  vi.stubEnv('ROAM_DOCKER_DEV', 'https://untrusted.invalid')
+  vi.resetModules()
+  await expect(import('../../vite.config')).rejects.toThrow(/^ROAM_DOCKER_DEV must be true or false\.$/)
 })
 
 test('proxy errors never log callback query, token, or original error stack', () => {

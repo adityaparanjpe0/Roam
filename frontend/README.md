@@ -1,5 +1,39 @@
 # Roam frontend
 
+## Standalone development image
+
+With Docker running, build and launch Vite from the repository root (POSIX shell):
+
+```sh
+docker build -t roam-frontend:dev ./frontend
+docker run --rm -p 127.0.0.1:5173:5173 --mount "type=bind,src=$PWD/frontend/src,dst=/app/src,readonly" -e ROAM_DOCKER_DEV=false roam-frontend:dev
+```
+
+Open <http://127.0.0.1:5173/>. This **UI-only** command deliberately targets
+loopback inside the container, not the host. Expect the backend connection
+and account controls to report unavailable. Stop with Ctrl+C. For host-based
+full-stack development, use the [existing workflow](#run-the-frontend-and-backend-together).
+
+The image defaults to `ROAM_DOCKER_DEV=true` for a shared Docker network with
+a trusted FastAPI container named or aliased `backend`. The Vite server then
+proxies to `http://backend:8000`; the browser still uses relative URLs. The
+image command binds Vite to all container interfaces, so publish only on host
+loopback. Do not pass the root environment file or any secrets to Vite.
+Compose still starts only PostgreSQL at this milestone.
+
+Save a React component to exercise hot updates. Keep the mount narrow: replacing
+`/app` would hide Linux `node_modules`. Rebuild after dependency changes or
+edits outside the mounted directory. Check the [allowlist](.dockerignore) when
+adding new asset types. No host Node installation is needed.
+
+Run the frontend checks on the built snapshot with no external network:
+
+```sh
+docker run --rm --network none roam-frontend:dev sh -ec 'npm run lint && npm run typecheck && npm run test -- --run && npm run build'
+```
+
+## Application and testing notes
+
 The current [Saved trips guide](../docs/SAVED_TRIPS.md) describes dashboard/card/
 detail responsibilities, real API contracts, responsive/accessibility behavior,
 launch steps and the distinction between fixture browser checks and real-service
@@ -156,7 +190,7 @@ the callback is implemented and Vite now proxies `/auth` and `/api`. Read the
 the remaining live-verification limits. Do not enable DEBUG while running this
 auth proxy: startup rejects verbose callback-URL logging.
 
-Open **http://127.0.0.1:5173/**. Vite binds to this loopback address and uses `strictPort`: it exits if 5173 is occupied rather than silently choosing another port. Save a source file to update the running page. Stop the server with **Control+C**.
+Open **http://127.0.0.1:5173/**. Host Vite binds to this loopback address and uses `strictPort`: it exits if 5173 is occupied rather than silently choosing another port. Save a source file to update the running page. Stop the server with **Control+C**.
 
 ### Run the frontend and backend together
 
@@ -243,8 +277,8 @@ not an implementation of the planned production FastAPI/static-assets deployment
 
 If port 5173 is occupied, stop only the known server using it or explicitly choose
 another Vite port. If FastAPI uses a different port, update the development proxy
-target in [vite.config.ts](vite.config.ts) to match. This target is currently
-`http://127.0.0.1:8000`; changing an unrelated `.env` setting will not change it.
+target in [vite.config.ts](vite.config.ts) to match. Host development defaults
+to `http://127.0.0.1:8000`; leave `ROAM_DOCKER_DEV` unset on the host.
 
 Run these commands from this directory using the pinned Node version:
 

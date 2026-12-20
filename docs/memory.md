@@ -8,6 +8,28 @@
 
 ### Verified facts
 
+- 2026-12-20 PR #17 Milestone 2, owner: user with Codex assistance. Local review
+  on `feat/unified-docker-environment` from M1 commit `5b2473c` (supersedes
+  the uncommitted M1 status below). [Frontend image](../frontend/README.md#standalone-development-image)
+  and [ADR 0021](adr/0021-unified-docker-development.md) add a standalone
+  development option and fixed host/Docker proxy targets. No Compose, database,
+  backend, lockfile or authentication contract changes.
+- Linux amd64 build and rebuild passed; npm ci layer cached on rebuild. Node
+  24.22.3, npm 11.19.1, UID 1000. All 75 non-dependency files in /app matched
+  the tracked input paths. Network-disabled lint, typecheck, 482 tests in 24
+  files and production build passed. Six proxy tests also passed with the
+  Docker switch unset. No Docker target or checked server-only variable names
+  found in the generated bundle.
+- Temporary frontend and M1 backend containers on a dedicated network: host
+  loopback /health returned expected JSON, /api/auth/me returned signed-out 401,
+  and the browser rendered React with “Backend connected.” A read-only bind
+  mount of temporary route copies propagated two heading edits without changing
+  browser document start time or enabling polling. The UI-only full source mount
+  served the entrypoint; an unavailable upstream returned 502 without logging
+  the synthetic OAuth callback path or code. Test containers and network removed.
+  ARM64 manifest available but not executed; no real OAuth, planning
+  provider, database or unified Compose verification in this milestone.
+
 - 2026-12-20 PR #17 Milestone 1, owner: user with Codex assistance. Local review
   on `feat/unified-docker-environment` from PR #16 merge `d052ae6`, not committed.
   [Standalone backend image](../backend/README.md#standalone-development-image)
