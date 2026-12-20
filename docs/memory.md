@@ -8,6 +8,32 @@
 
 ### Verified facts
 
+- 2026-12-20 PR #17 Milestone 3, owner: user with Codex assistance. Local review
+  on `feat/unified-docker-environment` from M2 commit `5fc67b7` (supersedes M2's
+  uncommitted status below). The [Docker runner](../backend/scripts/compose_dev.py)
+  validates host database settings and provides separate serve and guarded
+  upgrade commands. [ADR 0021](adr/0021-unified-docker-development.md) records
+  transaction and locking limits. No schema, migration revision, application
+  API, Compose service, real environment file or dependency changes.
+- Backend image rebuilt. Ruff format/lint and mypy app scripts passed. Default
+  offline pytest: 1,512 passed, 141 opt-in database skips. First isolated database
+  pass: 140 passed, one invalid-password test failed because the disposable
+  instance trusted loopback. On fresh PostgreSQL 18.7 tmpfs with TCP loopback
+  SCRAM verified, eight focused connectivity/runner tests and all 141 database
+  tests passed without changing existing tests. Existing Starlette/HTTPX warning
+  remains. Use explicit host authentication for the planned M5 test setup.
+- In a separate internal Docker network with disposable PostgreSQL, serve
+  returned healthy without creating Alembic state. Two concurrent migrate
+  commands and a repeated invocation succeeded at revision 0002 with encoded
+  credentials; a wrong password returned a fixed error and exit 1. Integration
+  tests also covered advisory lock timeout/retry, rollback of partial DDL,
+  unknown revision rejection and preservation of existing users.
+- Compose config validated. Before and after testing, the same development
+  container was stopped, with the original `roam_postgres_data` volume mounted
+  at `/var/lib/postgresql`; creation timestamp and volume name inventory matched.
+  Temporary containers/network removed. No development DB access, real provider
+  calls or unified Compose startup; service wiring remains M4.
+
 - 2026-12-20 PR #17 Milestone 2, owner: user with Codex assistance. Local review
   on `feat/unified-docker-environment` from M1 commit `5b2473c` (supersedes
   the uncommitted M1 status below). [Frontend image](../frontend/README.md#standalone-development-image)

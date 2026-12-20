@@ -1399,7 +1399,7 @@ credentials are committed. Changes to initialization variables do not reconfigur
 an existing volume. This local bootstrap user is privileged and TLS is off;
 production must use separate restricted credentials, protected secrets, verified
 TLS/network access, and tested backups. The local Compose file is not the
-production deployment. As of PR #17 Milestone 2, Compose still defines only
+production deployment. As of PR #17 Milestone 3, Compose still defines only
 PostgreSQL. The optional backend image runs Uvicorn with reload, does not migrate
 on startup, and leaves `/health` independent of database and provider availability.
 
@@ -1408,6 +1408,13 @@ unset or `false` for loopback, `true` for `backend:8000` on a shared Docker
 network. Only the container command overrides the host bind address. Keep
 published ports loopback-only and the browser origin, relative API requests,
 OIDC callback, cookies and CSRF checks unchanged.
+
+The [Docker database commands](adr/0021-unified-docker-development.md#development-database-commands)
+validate the local host URL against the published port and database, translating
+it to `db:5432` only inside the container. The migration command uses a bounded
+transaction-scoped PostgreSQL advisory lock and one connection for Alembic
+upgrade to head. The server command replaces itself with Uvicorn without
+migrating. Wiring the commands into Compose remains planned.
 
 ### Production image
 

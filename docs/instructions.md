@@ -465,6 +465,15 @@ for local reload and network-isolated checks without host Python. Build with
 image pins aligned with backend CI when updating tools. This is an alternative
 to the host workflow, not yet a full-stack Compose command.
 
+**Database runner (PR #17, Milestone 3):** keep the loopback host URL in
+the ignored root environment file. See [container commands](../backend/README.md#docker-database-commands-pr-17-milestone-3)
+for endpoint validation and failure handling. Do not run host migrations
+concurrently with a Docker migration. Run the new migration tests only using
+the opt-in isolated database workflow. When a disposable test runner shares
+PostgreSQL's network namespace, initialize that **fresh test instance** with
+`POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256` so TCP loopback checks passwords.
+Do not reinitialize the development volume.
+
 **Database foundation (PR #7, Milestones 1–3):** SQLAlchemy/psycopg sessions,
 four ORM models, and initial Alembic revision 0001 are available; business APIs
 remain planned. Follow the [backend database guide](../backend/README.md#database-foundation--pr-7-milestone-1)

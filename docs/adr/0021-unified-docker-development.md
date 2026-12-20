@@ -2,7 +2,7 @@
 
 - Date: 2026-12-20
 - Owner: user with Codex assistance
-- Status: PR #17 Milestone 1 committed; Milestone 2 implemented locally for review
+- Status: PR #17 Milestones 1–2 committed; Milestone 3 implemented locally for review
 
 ## Decision
 
@@ -31,6 +31,30 @@ Docker DNS names belong on the server side, not in React. Keep the existing
 browser origin and proxy privacy checks; only the container command changes
 the listener to `0.0.0.0`. See the [UI-only workflow](../../frontend/README.md#standalone-development-image)
 for a container without a shared backend network.
+
+## Development database commands
+
+Keep the host URL as the single source of connection credentials. The
+[container runner](../../backend/scripts/compose_dev.py) checks the configured
+loopback endpoint and database before replacing host and port with SQLAlchemy's
+URL API. This avoids duplicate secrets and fragile string substitution. The
+runner accepts only an optional single SSL mode and rejects libpq address,
+service and options overrides. Do not forward the full host environment.
+
+Use separate `migrate` and `serve` commands in the same image. The planned
+one-shot job avoids relying on manual upgrades or coupling migrations to reload.
+It begins one transaction, acquires a database-local PostgreSQL advisory lock,
+then passes that connection to Alembic for version lookup and upgrade to head.
+Commit or rollback releases the lock. The existing engine limits lock waits to
+three seconds and individual statements to ten seconds, not the entire job.
+The lock coordinates only participating runners. Do not run raw Alembic
+concurrently. The current revisions use transactional DDL; reconsider the
+transaction boundary before adding migrations requiring autocommit or long
+backfills. Reaching head does not prove arbitrary manual schema drift is absent.
+
+The planned Compose dependency chain is healthy database → successful migration
+→ backend. At Milestone 3 only the commands exist. The standalone image default,
+database service, storage and host Alembic workflow have not changed.
 
 ## Alternatives and limits
 

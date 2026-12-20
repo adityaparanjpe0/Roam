@@ -31,6 +31,31 @@ docker run --rm --network none roam-backend:dev sh -ec 'ruff format --check . &&
 Default pytest skips the opt-in PostgreSQL suite. For non-container development,
 the existing [host installation](#install-dependencies) still applies.
 
+### Docker database commands (PR #17, Milestone 3)
+
+The [development runner](scripts/compose_dev.py) is for the backend image on
+a private Docker network with a trusted PostgreSQL service named `db`. Compose
+does **not** invoke these commands yet. Leave the host workflow below unchanged.
+
+| Container command | Behavior |
+|---|---|
+| `python -m scripts.compose_dev migrate` | Apply pending Alembic revisions to head, then exit. Requires a ready database. |
+| `python -m scripts.compose_dev serve` | Start Uvicorn with reload and container DB settings. Does not migrate or check schema readiness. |
+
+Supply the host-style `DATABASE_URL`, `POSTGRES_DB` and published
+`POSTGRES_PORT` (default 5432) at runtime. The URL must use loopback and match
+the configured port and database. Do not use a maintenance database, routing
+overrides or query options other than one optional `sslmode`. The runner changes
+only the endpoint to `db:5432`, not the login role, password or database name.
+Use the URL's percent-encoded credentials; never put a URL in command arguments.
+
+Exit 2 indicates invalid arguments or configuration. Exit 1 indicates a failed
+operation. On a lock timeout, check for another migration or open transaction
+before retrying. For a revision conflict, compare the checked-out revisions and
+database history privately; do not reset storage, stamp head or downgrade to
+force startup. The [lock and rollback limits](../docs/adr/0021-unified-docker-development.md#development-database-commands)
+apply to participating runners, not concurrent raw Alembic commands.
+
 ## Feasibility checks and repair — PR #16 Milestones 1–8
 
 `app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`
