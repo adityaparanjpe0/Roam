@@ -458,6 +458,13 @@ Rules:
 
 ## 5. Target local setup
 
+**Standalone backend image (PR #17, Milestone 1):** follow the
+[backend Docker commands](../backend/README.md#standalone-development-image)
+for local reload and network-isolated checks without host Python. Build with
+`backend/` as the context, not the repository root. Keep the Python and uv
+image pins aligned with backend CI when updating tools. This is an alternative
+to the host workflow, not yet a full-stack Compose command.
+
 **Database foundation (PR #7, Milestones 1–3):** SQLAlchemy/psycopg sessions,
 four ORM models, and initial Alembic revision 0001 are available; business APIs
 remain planned. Follow the [backend database guide](../backend/README.md#database-foundation--pr-7-milestone-1)

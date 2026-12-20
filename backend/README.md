@@ -1,5 +1,36 @@
 # Roam backend
 
+## Standalone development image
+
+With Docker Desktop or a Linux Docker engine running, use the repository root:
+
+```sh
+docker build -t roam-backend:dev ./backend
+docker run --rm -p 127.0.0.1:8000:8000 --mount "type=bind,src=$PWD/backend/app,dst=/app/app,readonly" roam-backend:dev
+```
+
+Open <http://127.0.0.1:8000/health> for `{"status":"ok"}` or stop with Ctrl+C.
+The image runs Uvicorn as `roam`; the optional read-only mount lets the reloader
+see Python edits. Omit the mount to run the source snapshot built into the image.
+This is liveness only: no database, migrations, sign-in or provider credentials
+are configured by these commands. Compose still manages only PostgreSQL.
+
+The build downloads images and locked packages, not host Python dependencies.
+Rebuild after lockfile, manifest, image or unmounted file changes. The virtual
+environment lives in `/opt/venv`, outside the source tree. If adding a new runtime
+asset type, check the [build allowlist](.dockerignore) and [copy steps](Dockerfile).
+Keep secrets out of the source tree; never pass an environment file to the build.
+
+Run checks without a server, host virtual environment or external network:
+
+```sh
+docker run --rm --network none roam-backend:dev uv sync --locked --all-groups --check --offline
+docker run --rm --network none roam-backend:dev sh -ec 'ruff format --check . && ruff check . && mypy app scripts && pytest -q'
+```
+
+Default pytest skips the opt-in PostgreSQL suite. For non-container development,
+the existing [host installation](#install-dependencies) still applies.
+
 ## Feasibility checks and repair — PR #16 Milestones 1–8
 
 `app.services.feasibility.prepare_feasibility(proposal, context, evidence, policy)`

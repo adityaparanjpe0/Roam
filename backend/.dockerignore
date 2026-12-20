@@ -1,0 +1,12 @@
+# Deny by default, including local environments, credentials, caches and dumps.
+**
+!.python-version
+!pyproject.toml
+!uv.lock
+!alembic.ini
+!app/**/*.py
+!app/prompts/itinerary_proposal_v*.txt
+!migrations/**/*.py
+!migrations/script.py.mako
+!scripts/**/*.py
+!tests/**/*.py

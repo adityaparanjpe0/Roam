@@ -1,12 +1,33 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-14
+> Last updated: 2026-12-20
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-20 PR #17 Milestone 1, owner: user with Codex assistance. Local review
+  on `feat/unified-docker-environment` from PR #16 merge `d052ae6`, not committed.
+  [Standalone backend image](../backend/README.md#standalone-development-image)
+  and [ADR 0021](adr/0021-unified-docker-development.md) add a development
+  alternative to host Python, not a production image or unified Compose stack.
+  The previous Docker CLI availability limitation did not apply to this run.
+- Docker Engine 28.1.1, Linux amd64: build and cached rebuild passed (including
+  reuse of the uv sync layer). Python 3.12.16, uv 0.13.8, UID 1000. Offline locked
+  sync check needed no changes. All 157 files under /app matched the expected
+  tracked input paths. CA roots, America/New_York and Alembic head 0002 resolved.
+  With networking disabled and no mounts, /health returned HTTP 200 and the
+  expected JSON before and after an in-container Python file timestamp change;
+  Uvicorn reloaded and stopped gracefully (exit 0). A separate host loopback
+  HTTP probe passed with the read-only application bind mount on a temporary
+  published port; host edit propagation was not tested.
+- In disposable network-isolated containers: 117 focused tests passed, Ruff
+  format/lint and mypy app scripts passed, default pytest 1,482 passed, 136
+  opt-in PostgreSQL skips, one existing Starlette/HTTPX deprecation warning.
+  No database or live provider checks. ARM64 manifest entries were present;
+  ARM64 execution and unified Compose startup remain unverified.
 
 - 2026-12-14 PR #16 Milestone 10, owner: user with Codex assistance; implemented
   locally for final human review, not committed. Verified M9 commit 4d6e728 at HEAD
