@@ -1416,6 +1416,17 @@ transaction-scoped PostgreSQL advisory lock and one connection for Alembic
 upgrade to head. The server command replaces itself with Uvicorn without
 migrating. Only the migration job upgrades the database during unified startup.
 
+### Isolated development verification
+
+The [verification command](runbooks/docker-development.md#isolated-verification)
+uses separate, randomly named projects without the development environment file.
+PostgreSQL integration tests share a loopback-only network namespace with a
+temporary SCRAM-authenticated database. A separate smoke overlay removes published
+ports, uses an internal network and substitutes temporary storage for the normal
+volume. This exercises migration failure, recovery and a saved trip across
+container recreation without adding an authentication route or changing CI.
+See [ADR 0021](adr/0021-unified-docker-development.md#isolated-verification).
+
 ### Production image
 
 1. Node build stage installs from lockfile and builds React.

@@ -8,6 +8,31 @@
 
 ### Verified facts
 
+- 2026-12-21 PR #17 Milestone 5, owner: user with Codex assistance. Local
+  review on `feat/unified-docker-environment` from M4 commit `59ae6c1`
+  (supersedes M4's uncommitted status below). Added the
+  [verification runner](../scripts/verify-compose.sh), [database test stack](../compose.test.yml),
+  [smoke overlay](../compose.smoke.yml), [HTTP probe](../backend/scripts/smoke_compose.py)
+  and six guard tests. No changes to default Compose services, CI, dependency
+  locks, auth endpoints, migrations or database fixture safety checks.
+- Verified both phases separately and the combined command under Docker Compose
+  2.35.1, including conflicting synthetic shell settings. The combined run passed
+  all 141 opt-in PostgreSQL tests against a network-disabled tmpfs instance with
+  TCP SCRAM and no developer admin URL. Default backend pytest separately passed
+  1,518 with 141 intentional database skips. Existing Starlette/HTTPX warning
+  remains. Bash syntax, Ruff format/lint and mypy app scripts passed.
+- Smoke checks covered missing URL failure and recovery, Alembic head, Vite HTML
+  and proxy, offline provider settings, frontend environment names, synthetic
+  password and callback-code log checks, real session/CSRF handling with a fake
+  identity, trip creation, retrieval after DB container replacement and logout.
+  Confirmed internal smoke networking with no published ports. No live providers,
+  browser automation, frontend suite or hosted CI run in this milestone.
+- The original stopped DB container ID, volume creation timestamp, mount and
+  volume name inventory matched before and after. No verification containers,
+  networks or project image tags remained. See the
+  [runbook](runbooks/docker-development.md#isolated-verification) for commands
+  and scope. Measurements and final review remain M6.
+
 - 2026-12-21 PR #17 Milestone 4, owner: user with Codex assistance. Local
   review on `feat/unified-docker-environment` from M3 commit `f299940` (supersedes
   M3's uncommitted status below). [Compose](../docker-compose.yml) now runs

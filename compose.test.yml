@@ -1,0 +1,30 @@
+# Standalone: never merge the pytest database into the development stack.
+services:
+  test-db:
+    image: postgres:18.7-bookworm
+    network_mode: none
+    tmpfs:
+      - /var/lib/postgresql
+    environment:
+      POSTGRES_DB: postgres
+      POSTGRES_USER: roam_test_admin
+      POSTGRES_PASSWORD: ${ROAM_TEST_PASSWORD:?Use scripts/verify-compose.sh}
+      # The negative password test must exercise authentication even on loopback.
+      POSTGRES_INITDB_ARGS: --auth-host=scram-sha-256
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "roam_test_admin", "-d", "postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+      start_period: 20s
+
+  backend-tests:
+    build: ./backend
+    # Keep the fixtures' loopback-only guard without opening a host port.
+    network_mode: service:test-db
+    depends_on:
+      test-db:
+        condition: service_healthy
+    environment:
+      TEST_DATABASE_ADMIN_URL: postgresql+psycopg://roam_test_admin:${ROAM_TEST_PASSWORD:?Use scripts/verify-compose.sh}@127.0.0.1:5432/postgres
+    command: ["timeout", "300", "pytest", "-q", "--tb=short", "--run-db-tests", "-m", "database"]

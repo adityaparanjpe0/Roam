@@ -29,8 +29,10 @@ docker run --rm --network none roam-backend:dev uv sync --locked --all-groups --
 docker run --rm --network none roam-backend:dev sh -ec 'ruff format --check . && ruff check . && mypy app scripts && pytest -q'
 ```
 
-Default pytest skips the opt-in PostgreSQL suite. For non-container development,
-the existing [host installation](#install-dependencies) still applies.
+Default pytest skips the opt-in PostgreSQL suite. From the repository root,
+run `./scripts/verify-compose.sh database` for [isolated PostgreSQL tests](../docs/runbooks/docker-development.md#isolated-verification)
+without configuring an administrator URL. For non-container development, the
+existing [host installation](#install-dependencies) still applies.
 
 ### Docker database commands (PR #17, Milestone 3)
 
@@ -443,7 +445,7 @@ on startup or blocking the application event loop. SQL echo is off, parameters
 are hidden in SQLAlchemy errors, and configuration errors omit input values.
 
 Ordinary `uv run --locked pytest` runs the database-free tests and explicitly
-skips PostgreSQL tests. To opt in, set a separate `TEST_DATABASE_ADMIN_URL` in
+skips PostgreSQL tests. To opt in **on the host**, set a separate `TEST_DATABASE_ADMIN_URL` in
 your local `.env`. It must target the local **postgres maintenance database**,
 not `roam_dev`, and the role must be able to create databases. Do not use
 production credentials. Then run:

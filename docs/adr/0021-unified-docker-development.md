@@ -2,7 +2,7 @@
 
 - Date: 2026-12-20
 - Owner: user with Codex assistance
-- Status: PR #17 Milestones 1–3 committed; Milestone 4 implemented locally for review
+- Status: PR #17 Milestones 1–4 committed; Milestone 5 implemented locally for review
 
 ## Decision
 
@@ -68,6 +68,23 @@ mode settings. No blanket environment-file forwarding or automatic restarts.
 Use [the runbook](../runbooks/docker-development.md) to recover from a failed
 startup. Health checks do not imply database or provider readiness after startup.
 
+## Isolated verification
+
+Use two test lifetimes rather than run destructive migration fixtures against
+the application database. The [database suite](../../compose.test.yml) puts
+PostgreSQL on tmpfs with networking disabled. The test container shares that
+network namespace, so the existing loopback-only admin URL guard, address pin
+and UUID database ownership checks remain intact. PostgreSQL must enforce
+SCRAM on TCP loopback: trusting it made the bad-password test meaningless.
+
+The [smoke overlay](../../compose.smoke.yml) instead needs storage that survives
+database container replacement. An idle, auto-removed PostgreSQL image container
+owns a new anonymous volume without starting a server. The test project uses
+that exact volume as external storage until the second stack is torn down.
+This avoids deleting named volumes or requiring free host ports. It tests
+service DNS and HTTP through Vite, not the host browser, host port publishing
+or Google account configuration. No smoke service runs during ordinary startup.
+
 ## Alternatives and limits
 
 Installing on every launch would add network and package-manager work to startup.
@@ -78,5 +95,5 @@ and reload out of the planned same-origin production runtime.
 
 The [verification commands](../../backend/README.md#standalone-development-image)
 need no database or provider accounts. This decision does not change schema,
-authentication, Compose services or provider modes. Revisit the reload mechanism
+authentication, production services or provider modes. Revisit the reload mechanism
 only if host bind-mount testing shows missed edits or excessive resource use.

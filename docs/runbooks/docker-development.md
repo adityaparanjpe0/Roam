@@ -68,6 +68,46 @@ for [frontend](../../frontend/README.md#standalone-development-image) and
 [backend](../../backend/README.md#standalone-development-image). Never point
 database tests at the development database.
 
+## Isolated verification
+
+From the repository root use Bash, OpenSSL and a running local Docker engine
+with Compose v2 supporting `!reset` (tested with 2.35.1). No running app,
+free host ports, host language runtimes or configured `.env` are required.
+Image and dependency downloads may need network access during builds.
+
+| Command | Checks |
+|---|---|
+| `./scripts/verify-compose.sh` | Both phases; exits nonzero on failure |
+| `./scripts/verify-compose.sh database` | Only the opt-in PostgreSQL pytest suite |
+| `./scripts/verify-compose.sh smoke` | Only the application startup and persistence checks |
+
+The [runner](../../scripts/verify-compose.sh) supplies synthetic credentials,
+unique project names and explicit files instead of the developer's environment
+file or local overrides. Do not run the overlays manually against your project.
+
+- **Database:** [test services](../../compose.test.yml) run
+  `pytest --run-db-tests -m database` on an isolated PostgreSQL 18.7 instance.
+  The generated administrator URL targets the loopback maintenance database;
+  the fixtures still create and drop only their own UUID databases. The runner
+  has no external network, and the database uses temporary memory storage.
+- **Smoke:** the [overlay](../../compose.smoke.yml) reuses the development
+  services on an internal network. The first missing-URL startup is deliberately
+  rejected. A corrected startup must reach Alembic head. A synthetic identity
+  exercises real sessions, CSRF, trip creation, retrieval and logout through
+  Vite. The runner checks frontend setting names and looks for a synthetic
+  OAuth code and test password in logs without printing them. It recreates
+  the stack and must retrieve the trip without creating it again.
+
+The database test command has a 300-second timeout. Smoke readiness waits
+are capped at 120 seconds per startup and each HTTP probe process at 60 seconds.
+The script cleans up its own test resources on exit, including on normal
+interrupts. If Docker itself stops or the script is forcibly killed, inspect
+only the printed random test projects before taking action. Never prune
+volumes or reset the development database to fix a test failure.
+
+These checks supplement the ordinary frontend and backend suites. They do not
+verify browser rendering, host file events, live Google login or hosted CI.
+
 ## Troubleshooting
 
 - Port conflict: stop only your own conflicting listener. If 5432 is occupied,

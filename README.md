@@ -20,6 +20,9 @@ Google credentials are optional for startup and required for real sign-in.
 See the [development runbook](docs/runbooks/docker-development.md) for status,
 shutdown, debugging and the alternative host workflows.
 
+Run `./scripts/verify-compose.sh` to [verify the stack in isolation](docs/runbooks/docker-development.md#isolated-verification).
+No local database setup, root `.env` or provider credentials are needed for this check.
+
 ## Current scope
 
 Current code includes FastAPI trip CRUD with owner-scoped queries,

@@ -464,6 +464,11 @@ then run `docker compose up --build` from the repository root. Expect a
 successful one-shot migration and three healthy long-running services. The
 standalone workflows below are alternatives, not prerequisites.
 
+**Verification (PR #17, Milestone 5):** run `./scripts/verify-compose.sh`
+from the root for the [isolated database and smoke checks](runbooks/docker-development.md#isolated-verification).
+Use the runner rather than merging test services into your development project.
+Keep default pytest and the opt-in PostgreSQL results separate in review notes.
+
 **Standalone backend image (PR #17, Milestone 1):** follow the
 [backend Docker commands](../backend/README.md#standalone-development-image)
 for local reload and network-isolated checks without host Python. Build with
