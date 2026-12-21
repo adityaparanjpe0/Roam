@@ -29,7 +29,7 @@ and [ADR 0003](../adr/0003-local-oauth-configuration.md).
 | Purpose | Local value | Current status |
 |---|---|---|
 | React / browser origin | `http://127.0.0.1:5173` | Configured in Vite |
-| FastAPI upstream | `http://127.0.0.1:8000` | Documented development server |
+| FastAPI upstream | `http://127.0.0.1:8000` on host, `http://backend:8000` inside Compose | Vite proxy target only |
 | Login path | `/auth/google/start` | Implemented FastAPI route; returns 302 or safe 400/429/503 |
 | Callback path | `/auth/google/callback` | Implemented in FastAPI; validates identity, commits user/session, sets cookies, redirects safely |
 | Authorized redirect URI | `http://127.0.0.1:5173/auth/google/callback` | Agreed registration target; Vite auth proxy now implemented |
@@ -148,8 +148,12 @@ needed: flow binding is opaque and application sessions hash CSPRNG-generated
 256-bit tokens. No signing/JWT secret is added. No `VITE_GOOGLE_*` OAuth variables are needed.
 Do not add the client secret to frontend environment files or browser storage.
 
-The root `.env` is not automatically loaded by backend settings.
-Use the existing environment-file convention to enable initiation locally:
+The [Compose workflow](docker-development.md) passes the above settings only
+to the services that need them. Use the same browser callback registration;
+never register the Docker hostname. After changing credentials, rerun
+`docker compose up -d` to recreate the backend with updated settings.
+For host development, the root `.env` is not automatically loaded by backend
+settings. Use the existing environment-file convention:
 
 ```sh
 cd backend

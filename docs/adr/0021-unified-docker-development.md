@@ -2,7 +2,7 @@
 
 - Date: 2026-12-20
 - Owner: user with Codex assistance
-- Status: PR #17 Milestones 1–2 committed; Milestone 3 implemented locally for review
+- Status: PR #17 Milestones 1–3 committed; Milestone 4 implemented locally for review
 
 ## Decision
 
@@ -41,7 +41,7 @@ URL API. This avoids duplicate secrets and fragile string substitution. The
 runner accepts only an optional single SSL mode and rejects libpq address,
 service and options overrides. Do not forward the full host environment.
 
-Use separate `migrate` and `serve` commands in the same image. The planned
+Use separate `migrate` and `serve` commands in the same image. The
 one-shot job avoids relying on manual upgrades or coupling migrations to reload.
 It begins one transaction, acquires a database-local PostgreSQL advisory lock,
 then passes that connection to Alembic for version lookup and upgrade to head.
@@ -52,9 +52,21 @@ concurrently. The current revisions use transactional DDL; reconsider the
 transaction boundary before adding migrations requiring autocommit or long
 backfills. Reaching head does not prove arbitrary manual schema drift is absent.
 
-The planned Compose dependency chain is healthy database → successful migration
-→ backend. At Milestone 3 only the commands exist. The standalone image default,
-database service, storage and host Alembic workflow have not changed.
+## Compose startup
+
+The [development stack](../../docker-compose.yml) starts a healthy database →
+successful migration → healthy backend → frontend. Only the backend defines
+the Python build: building both services exported the same tag twice in
+Compose 2.35.1. The migration job reuses the project-scoped local image without
+pulling it. Build the backend first if running the job alone on a fresh machine.
+The database service, volume identity and standalone commands remain unchanged.
+
+Read-only source mounts leave container dependencies intact. Port publishing is
+loopback-only. The frontend gets no backend settings, the job gets only database
+settings and the backend gets explicit database, origin, optional OIDC and mock
+mode settings. No blanket environment-file forwarding or automatic restarts.
+Use [the runbook](../runbooks/docker-development.md) to recover from a failed
+startup. Health checks do not imply database or provider readiness after startup.
 
 ## Alternatives and limits
 

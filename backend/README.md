@@ -13,7 +13,8 @@ Open <http://127.0.0.1:8000/health> for `{"status":"ok"}` or stop with Ctrl+C.
 The image runs Uvicorn as `roam`; the optional read-only mount lets the reloader
 see Python edits. Omit the mount to run the source snapshot built into the image.
 This is liveness only: no database, migrations, sign-in or provider credentials
-are configured by these commands. Compose still manages only PostgreSQL.
+are configured by these commands. For the complete stack, use the
+[Docker development runbook](../docs/runbooks/docker-development.md).
 
 The build downloads images and locked packages, not host Python dependencies.
 Rebuild after lockfile, manifest, image or unmounted file changes. The virtual
@@ -35,7 +36,8 @@ the existing [host installation](#install-dependencies) still applies.
 
 The [development runner](scripts/compose_dev.py) is for the backend image on
 a private Docker network with a trusted PostgreSQL service named `db`. Compose
-does **not** invoke these commands yet. Leave the host workflow below unchanged.
+uses these commands for the migration job and API respectively. They do not
+replace the standalone host workflow.
 
 | Container command | Behavior |
 |---|---|

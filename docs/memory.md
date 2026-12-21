@@ -1,12 +1,42 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-20
+> Last updated: 2026-12-21
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-21 PR #17 Milestone 4, owner: user with Codex assistance. Local
+  review on `feat/unified-docker-environment` from M3 commit `f299940` (supersedes
+  M3's uncommitted status below). [Compose](../docker-compose.yml) now runs
+  PostgreSQL → guarded migration → FastAPI → Vite. Only the backend builds
+  the shared Python image; declaring both builds exported the same tag twice.
+  See [ADR 0021](adr/0021-unified-docker-development.md) and the
+  [development runbook](runbooks/docker-development.md).
+- Dec 20–21 verification: root Compose config and service environment allowlists
+  checked without exposing values. Tested `docker compose up --build` in a
+  temporary source snapshot with synthetic settings, isolated project names
+  and a storage-only override. Three services healthy; migration exited 0 at
+  0002. Final configuration exported the backend image once and both Python
+  containers used the same image ID. Detached startup, bounded wait, repeated
+  startup, DB-only, backend-only, manual migration and shutdown worked. Missing
+  DATABASE_URL left the DB usable but blocked both application services;
+  restoring the test URL recovered startup.
+- Browser at 127.0.0.1:5173 reported the backend connected. Two React edits
+  preserved document start time; Uvicorn reloaded after a Python edit. A
+  synthetic session through Vite exercised signed-out 401, missing OAuth
+  configuration 503, CSRF rejection 403, successful trip creation, retrieval
+  after database container recreation, and logout. Planning modes were mock.
+  No live OAuth, planning requests or development database access.
+- In-stack gates: Ruff format/lint, mypy app scripts, frontend lint, typecheck
+  and production build passed. Frontend 482 passed; backend 1,512 passed,
+  141 opt-in PostgreSQL skips and the existing Starlette/HTTPX warning. The
+  separate full PostgreSQL suite was not rerun in M4. Temporary containers,
+  networks, test image tags and source snapshot cleaned up. Original stopped
+  database container ID, volume creation time, mount and volume name inventory
+  matched the pre-test checks. Repeatable isolated verification remains M5.
 
 - 2026-12-20 PR #17 Milestone 3, owner: user with Codex assistance. Local review
   on `feat/unified-docker-environment` from M2 commit `5fc67b7` (supersedes M2's

@@ -19,7 +19,8 @@ a trusted FastAPI container named or aliased `backend`. The Vite server then
 proxies to `http://backend:8000`; the browser still uses relative URLs. The
 image command binds Vite to all container interfaces, so publish only on host
 loopback. Do not pass the root environment file or any secrets to Vite.
-Compose still starts only PostgreSQL at this milestone.
+For the complete stack with backend proxying, see the
+[Docker development runbook](../docs/runbooks/docker-development.md).
 
 Save a React component to exercise hot updates. Keep the mount narrow: replacing
 `/app` would hide Linux `node_modules`. Rebuild after dependency changes or

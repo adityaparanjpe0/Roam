@@ -456,14 +456,19 @@ Rules:
 - Browser-exposed keys are never treated as secrets; restrict them by exact origin and API. Server keys use API and network/application restrictions where supported.
 - Rotate any credential immediately if it enters Git history or logs; deleting the file is insufficient.
 
-## 5. Target local setup
+## 5. Local setup
+
+**Unified Docker development (PR #17, Milestone 4):** follow the
+[development runbook](runbooks/docker-development.md) for one-time setup,
+then run `docker compose up --build` from the repository root. Expect a
+successful one-shot migration and three healthy long-running services. The
+standalone workflows below are alternatives, not prerequisites.
 
 **Standalone backend image (PR #17, Milestone 1):** follow the
 [backend Docker commands](../backend/README.md#standalone-development-image)
 for local reload and network-isolated checks without host Python. Build with
 `backend/` as the context, not the repository root. Keep the Python and uv
-image pins aligned with backend CI when updating tools. This is an alternative
-to the host workflow, not yet a full-stack Compose command.
+image pins aligned with backend CI when updating tools.
 
 **Database runner (PR #17, Milestone 3):** keep the loopback host URL in
 the ignored root environment file. See [container commands](../backend/README.md#docker-database-commands-pr-17-milestone-3)
@@ -474,12 +479,10 @@ PostgreSQL's network namespace, initialize that **fresh test instance** with
 `POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256` so TCP loopback checks passwords.
 Do not reinitialize the development volume.
 
-**Database foundation (PR #7, Milestones 1–3):** SQLAlchemy/psycopg sessions,
-four ORM models, and initial Alembic revision 0001 are available; business APIs
-remain planned. Follow the [backend database guide](../backend/README.md#database-foundation--pr-7-milestone-1)
+**Database foundation:** follow the [backend database guide](../backend/README.md#database-foundation--pr-7-milestone-1)
 for `DATABASE_URL`, explicit uv environment-file loading, and isolated opt-in
 tests, and the [migration workflow](../backend/README.md#models-and-migrations--pr-7-milestone-2)
-before changing schema. Apply migrations explicitly; never create tables on app
+before changing schema. Outside Compose, apply migrations explicitly; never create tables on app
 startup or edit already-shared revisions. Rehearse downgrades only with the
 scratch-database migration test; revision 0001's downgrade deletes all app data.
 Default pytest remains database-free. The existing backend workflow now adds a
@@ -487,7 +490,7 @@ disposable PostgreSQL service and an opt-in database/migration test step; hosted
 execution still needs verification. Follow the [complete local workflow](../backend/README.md#complete-local-database-workflow--pr-7-milestone-3)
 and [CI reproduction guide](CI.md#postgresql-and-migrations).
 
-**Current frontend/backend connection (PR #6):** follow the
+**Host-only health check (PR #6):** follow the
 [two-terminal frontend guide](../frontend/README.md#run-the-frontend-and-backend-together).
 Vite serves `127.0.0.1:5173` and proxies the existing `/health` path to FastAPI at
 `127.0.0.1:8000`. The development-only diagnostic validates the response and
@@ -507,7 +510,6 @@ with the [backend README](../backend/README.md). The minimal FastAPI app needs
 no database, Docker, credentials, or `.env`. `GET /health` returns HTTP 200
 with `{"status":"ok"}`. Run `uv run --locked pytest` from `backend/` for
 three endpoint tests using an in-process client; no running server is needed.
-The full-stack commands below remain planned.
 
 **Current frontend setup:** use the [frontend image](../frontend/README.md#standalone-development-image)
 for UI-only development or the host workflow with Node 24.22.3. Keep the
@@ -516,35 +518,6 @@ landing page renders and reports connection errors. Vite uses a strict port
 and proxies `/health`, `/api` and `/auth`. PR #4 provides
 backend/frontend CI workflows; see the [CI guide](CI.md) for exact checks and
 limitations. Hosted execution remains unverified.
-
-The database-backed full-stack commands below remain a future target and cannot
-be used as a working setup yet. The frontend/backend health connection above
-works independently of PostgreSQL; database-backed business APIs and the
-production container remain planned. Models/migrations now exist as described
-above. Configure a unique local password before starting Compose; copying
-`.env.example` alone is insufficient.
-
-After Phase 0 scaffolding, a new contributor should be able to run:
-
-```bash
-git clone <repository-url>
-cd roam
-cp .env.example .env
-docker compose up -d db
-
-cd backend
-uv sync --frozen --all-groups
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
-```
-
-In a second terminal:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
 
 Vite now proxies exact `/health` and the `/api` and `/auth` namespaces to FastAPI,
 preserving paths, cookies, and Origin. Proxy errors are sanitized and DEBUG
