@@ -1426,8 +1426,10 @@ ports, uses an internal network and substitutes temporary storage for the normal
 volume. This exercises migration failure, recovery and a saved trip across
 container recreation without adding an authentication route or changing CI.
 See [ADR 0021](adr/0021-unified-docker-development.md#isolated-verification).
+An opt-in [development benchmark](benchmarks/docker-development.md) uses the
+same isolated stack to separate build cache behavior from readiness time.
 
-### Production image
+### Production image (planned)
 
 1. Node build stage installs from lockfile and builds React.
 2. Python build/runtime stages install locked production dependencies and copy backend plus frontend assets.

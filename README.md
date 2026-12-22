@@ -22,6 +22,8 @@ shutdown, debugging and the alternative host workflows.
 
 Run `./scripts/verify-compose.sh` to [verify the stack in isolation](docs/runbooks/docker-development.md#isolated-verification).
 No local database setup, root `.env` or provider credentials are needed for this check.
+For the optional timing command and measured results, see the
+[local Docker benchmark](docs/benchmarks/docker-development.md).
 
 ## Current scope
 

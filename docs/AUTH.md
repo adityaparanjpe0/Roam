@@ -125,14 +125,19 @@ TEST_DATABASE_ADMIN_URL is optional, local-maintenance-only and used only with
 --run-db-tests; never point tests at production. No session signing key, pepper,
 OAUTH_STATE_SECRET, API-base frontend variable or VITE_GOOGLE_* value is required.
 Settings load explicitly from the process environment, not automatically from
-.env. Use uv --env-file for the backend and restart after configuration changes.
+.env. Compose injects the backend settings; host development uses uv --env-file.
+Recreate the Compose backend or restart the host server after configuration changes.
 The configured auth client and origin settings are cached. Health remains
 independent of database/Google configuration.
 
 ## Start local PostgreSQL, backend and frontend
 
-Commands below are for you to run locally; they have not been executed with your
-credentials by the agent. Start at the repository root. Install locked backend
+For the [unified Docker workflow](runbooks/docker-development.md), configure
+the ignored root environment file and run `docker compose up --build` at the
+root instead of the three steps below. The callback registration is identical.
+Actual Google login requires a configured client and separate live verification.
+
+For the **host workflow**, start at the repository root. Install locked backend
 dependencies with `cd backend` then `uv sync --frozen --all-groups`; install
 frontend dependencies with `cd frontend` then `npm ci`. Use Python 3.12 and Node
 24.22.3. Existing installed environments can be reused.

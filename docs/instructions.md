@@ -468,6 +468,8 @@ standalone workflows below are alternatives, not prerequisites.
 from the root for the [isolated database and smoke checks](runbooks/docker-development.md#isolated-verification).
 Use the runner rather than merging test services into your development project.
 Keep default pytest and the opt-in PostgreSQL results separate in review notes.
+When reporting build or startup timings, follow the [benchmark procedure](benchmarks/docker-development.md)
+and record the machine and cache conditions. This is not a required CI check.
 
 **Standalone backend image (PR #17, Milestone 1):** follow the
 [backend Docker commands](../backend/README.md#standalone-development-image)
@@ -512,9 +514,9 @@ development setup; deployment hardening remains planned. Do not run
 
 **Current backend-only setup (PR #3, Milestone 3):** use Python 3.12 and uv
 with the [backend README](../backend/README.md). The minimal FastAPI app needs
-no database, Docker, credentials, or `.env`. `GET /health` returns HTTP 200
-with `{"status":"ok"}`. Run `uv run --locked pytest` from `backend/` for
-three endpoint tests using an in-process client; no running server is needed.
+no database, Docker, credentials, or `.env` for liveness. `GET /health` returns
+HTTP 200 with `{"status":"ok"}`. Run `uv run --locked pytest tests/test_health.py`
+from `backend/` for in-process endpoint tests; no running server is needed.
 
 **Current frontend setup:** use the [frontend image](../frontend/README.md#standalone-development-image)
 for UI-only development or the host workflow with Node 24.22.3. Keep the
@@ -529,17 +531,9 @@ preserving paths, cookies, and Origin. Proxy errors are sanitized and DEBUG
 serving is rejected to avoid callback-query logging. Keep ports and addresses in development
 configuration, not domain code. Production same-origin serving is still future work.
 
-Provide top-level convenience commands after the underlying commands work:
-
-```bash
-make dev
-make verify
-make test
-make migrate
-make build
-```
-
-Convenience commands must expose errors and match CI; they should not hide failing subprocesses.
+Use Compose directly for local startup and the verification script for isolated
+checks. There is no root Makefile. Any future convenience commands must expose
+errors and match CI; they should not hide failing subprocesses.
 
 ## 6. GitHub workflow
 
@@ -720,33 +714,30 @@ Live tests are opt-in, manual or scheduled under a small budget, and excluded fr
 
 ## 13. Test commands and policy
 
-Planned commands after scaffolding:
+For Docker-only development use the [ordinary checks](runbooks/docker-development.md#ordinary-checks)
+and [isolated PostgreSQL and smoke checks](runbooks/docker-development.md#isolated-verification).
+For existing host installations, use these commands from the repository root:
 
 ```bash
-# Focused backend
+# Backend
 cd backend
-uv run pytest tests/unit/test_schedule_validator.py -q
-
-# Full backend
-uv run ruff format --check .
-uv run ruff check .
-uv run mypy app
-uv run pytest
+uv sync --locked --all-groups
+uv run --no-sync ruff format --check .
+uv run --no-sync ruff check .
+uv run --no-sync mypy app scripts
+uv run --no-sync pytest
 
 # Frontend
-cd frontend
+cd ../frontend
+npm ci --no-audit --no-fund
 npm run lint
 npm run typecheck
 npm run test -- --run
 npm run build
-
-# End-to-end (application + test database/fakes running)
-npm run test:e2e
-
-# Migrations and image through top-level scripts/CI
-make verify-migrations
-docker build -t roam:verify .
 ```
+
+The future browser E2E suite and root production image are not current gates.
+The development containers do not implement production asset serving.
 
 Test conventions:
 
@@ -873,7 +864,7 @@ For a production/demo issue:
 
 Never debug by printing cookies, OAuth tokens, API keys, full prompts, emails, or provider payloads. Redaction is not optional in local screenshots or pasted issue text.
 
-## 16. Release and deployment workflow
+## 16. Release and deployment workflow (planned)
 
 1. CI builds and verifies the exact production image.
 2. Review migrations, backup/restore expectations, provider quota, environment, and current cost.

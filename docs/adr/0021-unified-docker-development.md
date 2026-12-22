@@ -2,7 +2,7 @@
 
 - Date: 2026-12-20
 - Owner: user with Codex assistance
-- Status: PR #17 Milestones 1–4 committed; Milestone 5 implemented locally for review
+- Status: PR #17 Milestones 1–5 committed; Milestone 6 local review, 2026-12-22
 
 ## Decision
 
@@ -84,6 +84,11 @@ that exact volume as external storage until the second stack is torn down.
 This avoids deleting named volumes or requiring free host ports. It tests
 service DNS and HTTP through Vite, not the host browser, host port publishing
 or Google account configuration. No smoke service runs during ordinary startup.
+
+The optional [benchmark](../benchmarks/docker-development.md) reuses the
+isolated smoke setup. Measure builds independently from startup: bypass the
+build cache once, then use it normally. With the images fixed, time startup
+on new and initialized storage. A local timing is not a deployment target.
 
 ## Alternatives and limits
 

@@ -5,8 +5,8 @@ set +x
 cd "$(dirname "$0")/.."
 
 mode=${1:-all}
-if [[ $# -gt 1 || ! $mode =~ ^(all|database|smoke)$ ]]; then
-  echo "Usage: scripts/verify-compose.sh [all|database|smoke]" >&2
+if [[ $# -gt 1 || ! $mode =~ ^(all|database|smoke|benchmark)$ ]]; then
+  echo "Usage: scripts/verify-compose.sh [all|database|smoke|benchmark]" >&2
   exit 2
 fi
 
@@ -40,7 +40,7 @@ cleanup() {
     fi
     docker stop --timeout 5 "$holder" >/dev/null || result=1
   fi
-  if [[ $mode != smoke ]]; then
+  if [[ $mode == all || $mode == database ]]; then
     database_compose down --timeout 15 --rmi local || result=1
   fi
   exit "$result"
@@ -49,14 +49,14 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
-if [[ $mode != smoke ]]; then
+if [[ $mode == all || $mode == database ]]; then
   echo "Running isolated PostgreSQL tests ($project-tests)"
   database_compose config --quiet
   database_compose up --build --no-attach test-db --exit-code-from backend-tests
 fi
 if [[ $mode == database ]]; then exit 0; fi
 
-echo "Checking startup, failure handling and persistence ($project)"
+echo "Preparing isolated $mode stack ($project)"
 export POSTGRES_DB="roam_smoke_$run_id" POSTGRES_USER=roam_smoke POSTGRES_PORT=5432
 export POSTGRES_PASSWORD="$ROAM_TEST_PASSWORD"
 export DATABASE_URL="postgresql+psycopg://roam_smoke:$ROAM_TEST_PASSWORD@127.0.0.1:5432/$POSTGRES_DB"
@@ -72,6 +72,27 @@ ROAM_SMOKE_VOLUME=$(docker inspect --format \
 [[ $ROAM_SMOKE_VOLUME =~ ^[0-9a-f]{64}$ ]] || exit 1
 export ROAM_SMOKE_VOLUME
 smoke_compose config --quiet
+
+# Opt-in only: bypass layer reuse once, without pruning any developer caches.
+if [[ $mode == benchmark ]]; then
+  TIMEFORMAT='Uncached build: %3R s'
+  time smoke_compose build --no-cache backend frontend
+  for run in 1 2 3; do
+    TIMEFORMAT="Cached build $run: %3R s"
+    time smoke_compose build backend frontend
+  done
+  for run in fresh existing-1 existing-2 existing-3; do
+    TIMEFORMAT="Startup $run: %3R s"
+    time smoke_compose up -d --no-build --wait --wait-timeout 120
+    if [[ $run != existing-3 ]]; then
+      smoke_compose down --timeout 15
+    fi
+  done
+  smoke_compose ps -a --format '{{.Service}} {{.State}} {{.Health}} {{.ExitCode}}'
+  exit 0
+fi
+
+echo "Checking startup, failure handling and persistence"
 smoke_compose build backend frontend
 
 # A missing URL must fail in the migration job, not disable database-only use.

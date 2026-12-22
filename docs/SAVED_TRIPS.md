@@ -111,7 +111,9 @@ Use the existing setup guides for locked dependencies: [frontend](../frontend/RE
 private; preserve it rather than overwrite it. No credentials belong in VITE
 variables or documentation. Use the same 127.0.0.1 origin throughout development.
 
-From the root with Docker Desktop/Compose available:
+For the [unified Docker workflow](runbooks/docker-development.md) use
+`docker compose up --build` from the root after setup. Sign-in is still
+required for saved trips. The following steps are the **host alternative**:
 
 ```sh
 docker compose up -d --wait db

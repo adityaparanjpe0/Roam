@@ -1,12 +1,38 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-21
+> Last updated: 2026-12-22
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-22 PR #17 Milestone 6, owner: user with Codex assistance. Local
+  review on `feat/unified-docker-environment` from M5 commit `a4803ca`
+  (supersedes M5's uncommitted status below), compared with local main
+  `d052ae6`. Added opt-in benchmark mode, updated the [development guide](runbooks/docker-development.md)
+  and prepared the [PR review packet](pr17-final-review.md). No commit,
+  remote PR or deployment performed for M6.
+- Dec 21 [local measurements](benchmarks/docker-development.md), Intel macOS
+  with Docker Desktop Linux amd64: both builds 63.561 s with layer reuse
+  disabled but base images local; three cached builds median 4.306 s.
+  With images prebuilt, fresh-storage startup 32.137 s; three initialized
+  storage recreations median 28.976 s. Isolated checks, not production SLAs.
+- Final offline checks: uv lock verification, Ruff format/lint, mypy app
+  scripts, frontend lint/typecheck and asset build passed. Default pytest
+  1,518 passed, 141 opt-in skips; separate PostgreSQL selection 141 passed.
+  Existing Starlette/HTTPX warning remains. Vitest 482 passed in 24 files.
+  Combined verification passed failure recovery, synthetic sessions/CSRF,
+  trip persistence across recreation and log-marker checks. Synthetic build
+  exclusions were absent from both image archives (26 distinct layer tarballs).
+- The development database remained stopped; container ID, original volume
+  timestamp, mount and volume inventory matched. Verification resources were
+  cleaned up. A native port collision failed explicitly; a separate Docker
+  dynamic-port collision reported duplicate bindings despite internal health.
+  See the [troubleshooting note](runbooks/docker-development.md#troubleshooting).
+  Real Google login, Apple Silicon, Windows and hosted CI were not verified.
+  Teammate walkthrough, human commit and remote review remain outstanding.
 
 - 2026-12-21 PR #17 Milestone 5, owner: user with Codex assistance. Local
   review on `feat/unified-docker-environment` from M4 commit `59ae6c1`
