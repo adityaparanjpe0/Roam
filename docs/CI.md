@@ -113,7 +113,13 @@ assertion or migration fails the existing job; no failure is suppressed. This
 test is the fresh-database migration gate, so a second standalone migration step
 is unnecessary. `DATABASE_URL` is not set for the CI job.
 
-To reproduce the database step locally, first configure your own ignored
+To reproduce the database selection locally without host credentials, run
+`./scripts/verify-compose.sh database` from the repository root. The
+[isolated Compose workflow](runbooks/docker-development.md#isolated-verification)
+uses a network-disabled PostgreSQL service and a generated administrator URL
+instead of the GitHub runner's published port. It does not replace hosted CI.
+
+Alternatively, to run pytest on the host, first configure your own ignored
 `TEST_DATABASE_ADMIN_URL` as described in the [backend guide](../backend/README.md#database-foundation--pr-7-milestone-1).
 From the repository root:
 

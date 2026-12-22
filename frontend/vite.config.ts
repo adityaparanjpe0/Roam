@@ -13,7 +13,13 @@ logger.error = (message, options) => {
   }
 }
 
-// https://vite.dev/config/
+// Server-only switch: never accept a URL from the environment for auth traffic.
+const dockerDev = process.env.ROAM_DOCKER_DEV
+if (dockerDev !== undefined && dockerDev !== 'true' && dockerDev !== 'false') {
+  throw new Error('ROAM_DOCKER_DEV must be true or false.')
+}
+const target = dockerDev === 'true' ? 'http://backend:8000' : 'http://127.0.0.1:8000'
+
 export default defineConfig({
   customLogger: logger,
   plugins: [react(), {
@@ -32,15 +38,15 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '^/health$': {
-        target: 'http://127.0.0.1:8000',
+        target,
         proxyTimeout: 5_000,
       },
       '^/api(?:/|$)': {
-        target: 'http://127.0.0.1:8000',
+        target,
         proxyTimeout: 15_000,
       },
       '^/auth(?:/|$)': {
-        target: 'http://127.0.0.1:8000',
+        target,
         proxyTimeout: 40_000,
       },
     },

@@ -1,5 +1,13 @@
 # Roam MVP handoff
 
+2026-12-21 PR #17: the [local development stack](runbooks/docker-development.md)
+now covers Vite, FastAPI, PostgreSQL and a one-shot Alembic upgrade. After
+one-time setup use `docker compose up --build`. [Isolated verification](runbooks/docker-development.md#isolated-verification)
+needs neither a personal database nor Google credentials. See the
+[review packet](pr17-final-review.md) for scope and outstanding human checks.
+This supersedes the PR #16 Docker availability note below. PR #18 itinerary
+orchestration and production deployment are still separate work.
+
 2026-12-14 PR #16: ten implementation milestones approved; Milestone 1 is reviewed
 and human-committed as d0bb031. Milestone 2 is committed as a310e29:
 pure temporal validation returns immutable UTC intervals and structured issues
@@ -348,7 +356,7 @@ The exact hosting vendor and LLM model are configuration decisions, not domain a
 
 The MVP is complete only when all of the following are true:
 
-- A fresh checkout can be started locally from documented steps using Docker for PostgreSQL.
+- A fresh checkout can start the full development stack with Compose after documented one-time setup.
 - The production container builds the React frontend and serves it with FastAPI on one origin.
 - Google login creates a local user and secure revocable session; logout invalidates it.
 - Every trip query and mutation includes an owner predicate and has negative authorization tests.
@@ -385,7 +393,9 @@ unverified, and Milestone 6 has not begun.
 
 - Initialize the monorepo, licenses, code owners/ownership ledger, issue templates, PR template, branch protection, and CI skeleton.
 - Scaffold React/Vite and FastAPI packages with pinned runtimes and dependency lockfiles.
-- Add Docker Compose for local PostgreSQL (PR #5 branch verification is recorded in the [runbook](runbooks/local-postgres.md)). The multi-stage production Dockerfile remains planned.
+- Run the [local Compose stack](runbooks/docker-development.md) while preserving
+  the [PR #5 PostgreSQL storage](runbooks/local-postgres.md). The multi-stage
+  production Dockerfile remains planned.
 - Add environment validation, `.env.example`, secret scanning, formatting, linting, types, and a smoke test.
 - Create a public issue/backlog board only if both developers will maintain it.
 

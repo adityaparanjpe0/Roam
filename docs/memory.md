@@ -1,12 +1,162 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-14
+> Last updated: 2026-12-22
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-22 PR #17 Milestone 6, owner: user with Codex assistance. Local
+  review on `feat/unified-docker-environment` from M5 commit `a4803ca`
+  (supersedes M5's uncommitted status below), compared with local main
+  `d052ae6`. Added opt-in benchmark mode, updated the [development guide](runbooks/docker-development.md)
+  and prepared the [PR review packet](pr17-final-review.md). No commit,
+  remote PR or deployment performed for M6.
+- Dec 21 [local measurements](benchmarks/docker-development.md), Intel macOS
+  with Docker Desktop Linux amd64: both builds 63.561 s with layer reuse
+  disabled but base images local; three cached builds median 4.306 s.
+  With images prebuilt, fresh-storage startup 32.137 s; three initialized
+  storage recreations median 28.976 s. Isolated checks, not production SLAs.
+- Final offline checks: uv lock verification, Ruff format/lint, mypy app
+  scripts, frontend lint/typecheck and asset build passed. Default pytest
+  1,518 passed, 141 opt-in skips; separate PostgreSQL selection 141 passed.
+  Existing Starlette/HTTPX warning remains. Vitest 482 passed in 24 files.
+  Combined verification passed failure recovery, synthetic sessions/CSRF,
+  trip persistence across recreation and log-marker checks. Synthetic build
+  exclusions were absent from both image archives (26 distinct layer tarballs).
+- The development database remained stopped; container ID, original volume
+  timestamp, mount and volume inventory matched. Verification resources were
+  cleaned up. A native port collision failed explicitly; a separate Docker
+  dynamic-port collision reported duplicate bindings despite internal health.
+  See the [troubleshooting note](runbooks/docker-development.md#troubleshooting).
+  Real Google login, Apple Silicon, Windows and hosted CI were not verified.
+  Teammate walkthrough, human commit and remote review remain outstanding.
+
+- 2026-12-21 PR #17 Milestone 5, owner: user with Codex assistance. Local
+  review on `feat/unified-docker-environment` from M4 commit `59ae6c1`
+  (supersedes M4's uncommitted status below). Added the
+  [verification runner](../scripts/verify-compose.sh), [database test stack](../compose.test.yml),
+  [smoke overlay](../compose.smoke.yml), [HTTP probe](../backend/scripts/smoke_compose.py)
+  and six guard tests. No changes to default Compose services, CI, dependency
+  locks, auth endpoints, migrations or database fixture safety checks.
+- Verified both phases separately and the combined command under Docker Compose
+  2.35.1, including conflicting synthetic shell settings. The combined run passed
+  all 141 opt-in PostgreSQL tests against a network-disabled tmpfs instance with
+  TCP SCRAM and no developer admin URL. Default backend pytest separately passed
+  1,518 with 141 intentional database skips. Existing Starlette/HTTPX warning
+  remains. Bash syntax, Ruff format/lint and mypy app scripts passed.
+- Smoke checks covered missing URL failure and recovery, Alembic head, Vite HTML
+  and proxy, offline provider settings, frontend environment names, synthetic
+  password and callback-code log checks, real session/CSRF handling with a fake
+  identity, trip creation, retrieval after DB container replacement and logout.
+  Confirmed internal smoke networking with no published ports. No live providers,
+  browser automation, frontend suite or hosted CI run in this milestone.
+- The original stopped DB container ID, volume creation timestamp, mount and
+  volume name inventory matched before and after. No verification containers,
+  networks or project image tags remained. See the
+  [runbook](runbooks/docker-development.md#isolated-verification) for commands
+  and scope. Measurements and final review remain M6.
+
+- 2026-12-21 PR #17 Milestone 4, owner: user with Codex assistance. Local
+  review on `feat/unified-docker-environment` from M3 commit `f299940` (supersedes
+  M3's uncommitted status below). [Compose](../docker-compose.yml) now runs
+  PostgreSQL → guarded migration → FastAPI → Vite. Only the backend builds
+  the shared Python image; declaring both builds exported the same tag twice.
+  See [ADR 0021](adr/0021-unified-docker-development.md) and the
+  [development runbook](runbooks/docker-development.md).
+- Dec 20–21 verification: root Compose config and service environment allowlists
+  checked without exposing values. Tested `docker compose up --build` in a
+  temporary source snapshot with synthetic settings, isolated project names
+  and a storage-only override. Three services healthy; migration exited 0 at
+  0002. Final configuration exported the backend image once and both Python
+  containers used the same image ID. Detached startup, bounded wait, repeated
+  startup, DB-only, backend-only, manual migration and shutdown worked. Missing
+  DATABASE_URL left the DB usable but blocked both application services;
+  restoring the test URL recovered startup.
+- Browser at 127.0.0.1:5173 reported the backend connected. Two React edits
+  preserved document start time; Uvicorn reloaded after a Python edit. A
+  synthetic session through Vite exercised signed-out 401, missing OAuth
+  configuration 503, CSRF rejection 403, successful trip creation, retrieval
+  after database container recreation, and logout. Planning modes were mock.
+  No live OAuth, planning requests or development database access.
+- In-stack gates: Ruff format/lint, mypy app scripts, frontend lint, typecheck
+  and production build passed. Frontend 482 passed; backend 1,512 passed,
+  141 opt-in PostgreSQL skips and the existing Starlette/HTTPX warning. The
+  separate full PostgreSQL suite was not rerun in M4. Temporary containers,
+  networks, test image tags and source snapshot cleaned up. Original stopped
+  database container ID, volume creation time, mount and volume name inventory
+  matched the pre-test checks. Repeatable isolated verification remains M5.
+
+- 2026-12-20 PR #17 Milestone 3, owner: user with Codex assistance. Local review
+  on `feat/unified-docker-environment` from M2 commit `5fc67b7` (supersedes M2's
+  uncommitted status below). The [Docker runner](../backend/scripts/compose_dev.py)
+  validates host database settings and provides separate serve and guarded
+  upgrade commands. [ADR 0021](adr/0021-unified-docker-development.md) records
+  transaction and locking limits. No schema, migration revision, application
+  API, Compose service, real environment file or dependency changes.
+- Backend image rebuilt. Ruff format/lint and mypy app scripts passed. Default
+  offline pytest: 1,512 passed, 141 opt-in database skips. First isolated database
+  pass: 140 passed, one invalid-password test failed because the disposable
+  instance trusted loopback. On fresh PostgreSQL 18.7 tmpfs with TCP loopback
+  SCRAM verified, eight focused connectivity/runner tests and all 141 database
+  tests passed without changing existing tests. Existing Starlette/HTTPX warning
+  remains. Use explicit host authentication for the planned M5 test setup.
+- In a separate internal Docker network with disposable PostgreSQL, serve
+  returned healthy without creating Alembic state. Two concurrent migrate
+  commands and a repeated invocation succeeded at revision 0002 with encoded
+  credentials; a wrong password returned a fixed error and exit 1. Integration
+  tests also covered advisory lock timeout/retry, rollback of partial DDL,
+  unknown revision rejection and preservation of existing users.
+- Compose config validated. Before and after testing, the same development
+  container was stopped, with the original `roam_postgres_data` volume mounted
+  at `/var/lib/postgresql`; creation timestamp and volume name inventory matched.
+  Temporary containers/network removed. No development DB access, real provider
+  calls or unified Compose startup; service wiring remains M4.
+
+- 2026-12-20 PR #17 Milestone 2, owner: user with Codex assistance. Local review
+  on `feat/unified-docker-environment` from M1 commit `5b2473c` (supersedes
+  the uncommitted M1 status below). [Frontend image](../frontend/README.md#standalone-development-image)
+  and [ADR 0021](adr/0021-unified-docker-development.md) add a standalone
+  development option and fixed host/Docker proxy targets. No Compose, database,
+  backend, lockfile or authentication contract changes.
+- Linux amd64 build and rebuild passed; npm ci layer cached on rebuild. Node
+  24.22.3, npm 11.19.1, UID 1000. All 75 non-dependency files in /app matched
+  the tracked input paths. Network-disabled lint, typecheck, 482 tests in 24
+  files and production build passed. Six proxy tests also passed with the
+  Docker switch unset. No Docker target or checked server-only variable names
+  found in the generated bundle.
+- Temporary frontend and M1 backend containers on a dedicated network: host
+  loopback /health returned expected JSON, /api/auth/me returned signed-out 401,
+  and the browser rendered React with “Backend connected.” A read-only bind
+  mount of temporary route copies propagated two heading edits without changing
+  browser document start time or enabling polling. The UI-only full source mount
+  served the entrypoint; an unavailable upstream returned 502 without logging
+  the synthetic OAuth callback path or code. Test containers and network removed.
+  ARM64 manifest available but not executed; no real OAuth, planning
+  provider, database or unified Compose verification in this milestone.
+
+- 2026-12-20 PR #17 Milestone 1, owner: user with Codex assistance. Local review
+  on `feat/unified-docker-environment` from PR #16 merge `d052ae6`, not committed.
+  [Standalone backend image](../backend/README.md#standalone-development-image)
+  and [ADR 0021](adr/0021-unified-docker-development.md) add a development
+  alternative to host Python, not a production image or unified Compose stack.
+  The previous Docker CLI availability limitation did not apply to this run.
+- Docker Engine 28.1.1, Linux amd64: build and cached rebuild passed (including
+  reuse of the uv sync layer). Python 3.12.16, uv 0.13.8, UID 1000. Offline locked
+  sync check needed no changes. All 157 files under /app matched the expected
+  tracked input paths. CA roots, America/New_York and Alembic head 0002 resolved.
+  With networking disabled and no mounts, /health returned HTTP 200 and the
+  expected JSON before and after an in-container Python file timestamp change;
+  Uvicorn reloaded and stopped gracefully (exit 0). A separate host loopback
+  HTTP probe passed with the read-only application bind mount on a temporary
+  published port; host edit propagation was not tested.
+- In disposable network-isolated containers: 117 focused tests passed, Ruff
+  format/lint and mypy app scripts passed, default pytest 1,482 passed, 136
+  opt-in PostgreSQL skips, one existing Starlette/HTTPX deprecation warning.
+  No database or live provider checks. ARM64 manifest entries were present;
+  ARM64 execution and unified Compose startup remain unverified.
 
 - 2026-12-14 PR #16 Milestone 10, owner: user with Codex assistance; implemented
   locally for final human review, not committed. Verified M9 commit 4d6e728 at HEAD

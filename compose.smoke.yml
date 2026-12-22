@@ -1,0 +1,18 @@
+# Overlay for scripts/verify-compose.sh only. Exercise the real service chain,
+# but keep traffic inside this project and storage on its disposable volume.
+services:
+  db:
+    ports: !reset []
+  backend:
+    ports: !reset []
+  frontend:
+    ports: !reset []
+
+networks:
+  default:
+    internal: true
+
+volumes:
+  postgres_data:
+    external: true
+    name: ${ROAM_SMOKE_VOLUME:?Use scripts/verify-compose.sh}

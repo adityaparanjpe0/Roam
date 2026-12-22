@@ -1379,10 +1379,11 @@ Do not include a provider map screenshot/tile or third-party photo by default. C
 
 ### Local
 
-- Vite development server;
-- FastAPI development server;
-- PostgreSQL in Docker Compose;
-- fake providers by default; live adapters only with explicit environment configuration.
+The [development Compose stack](runbooks/docker-development.md) runs Vite,
+FastAPI and PostgreSQL. A one-shot migration job shares the backend image.
+Host and standalone image workflows remain available. Compose fixes planning
+modes to mock and does not forward planning credentials or live approval flags.
+Only FastAPI receives optional Google OIDC configuration.
 
 PR #5 local database configuration uses the official `postgres:18.7-bookworm`
 image, a project-scoped named volume mounted at `/var/lib/postgresql` (PostgreSQL
@@ -1397,9 +1398,38 @@ credentials are committed. Changes to initialization variables do not reconfigur
 an existing volume. This local bootstrap user is privileged and TLS is off;
 production must use separate restricted credentials, protected secrets, verified
 TLS/network access, and tested backups. The local Compose file is not the
-production deployment. No backend/provider/CI service or custom image is added.
+production deployment. PostgreSQL readiness gates the migration job. Its
+successful exit gates FastAPI, and FastAPI liveness gates Vite. Vite checks
+its own HTML. These are startup conditions, not runtime dependency monitoring.
+`/health` remains independent of database and provider availability.
 
-### Production image
+Vite selects a fixed proxy target using the server-only `ROAM_DOCKER_DEV` switch:
+unset or `false` for loopback, `true` for `backend:8000` on a shared Docker
+network. Only the container command overrides the host bind address. Keep
+published ports loopback-only and the browser origin, relative API requests,
+OIDC callback, cookies and CSRF checks unchanged.
+
+The [Docker database commands](adr/0021-unified-docker-development.md#development-database-commands)
+validate the local host URL against the published port and database, translating
+it to `db:5432` only inside the container. The migration command uses a bounded
+transaction-scoped PostgreSQL advisory lock and one connection for Alembic
+upgrade to head. The server command replaces itself with Uvicorn without
+migrating. Only the migration job upgrades the database during unified startup.
+
+### Isolated development verification
+
+The [verification command](runbooks/docker-development.md#isolated-verification)
+uses separate, randomly named projects without the development environment file.
+PostgreSQL integration tests share a loopback-only network namespace with a
+temporary SCRAM-authenticated database. A separate smoke overlay removes published
+ports, uses an internal network and substitutes temporary storage for the normal
+volume. This exercises migration failure, recovery and a saved trip across
+container recreation without adding an authentication route or changing CI.
+See [ADR 0021](adr/0021-unified-docker-development.md#isolated-verification).
+An opt-in [development benchmark](benchmarks/docker-development.md) uses the
+same isolated stack to separate build cache behavior from readiness time.
+
+### Production image (planned)
 
 1. Node build stage installs from lockfile and builds React.
 2. Python build/runtime stages install locked production dependencies and copy backend plus frontend assets.

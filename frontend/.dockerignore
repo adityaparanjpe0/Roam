@@ -1,0 +1,15 @@
+# Allow only build inputs. Never send host dependencies, output or env files.
+**
+!package.json
+!package-lock.json
+!index.html
+!eslint.config.js
+!tsconfig.json
+!tsconfig.app.json
+!tsconfig.node.json
+!vite.config.ts
+!vitest.config.ts
+!public/favicon.svg
+!src/**/*.ts
+!src/**/*.tsx
+!src/**/*.css

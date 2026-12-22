@@ -456,14 +456,40 @@ Rules:
 - Browser-exposed keys are never treated as secrets; restrict them by exact origin and API. Server keys use API and network/application restrictions where supported.
 - Rotate any credential immediately if it enters Git history or logs; deleting the file is insufficient.
 
-## 5. Target local setup
+## 5. Local setup
 
-**Database foundation (PR #7, Milestones 1–3):** SQLAlchemy/psycopg sessions,
-four ORM models, and initial Alembic revision 0001 are available; business APIs
-remain planned. Follow the [backend database guide](../backend/README.md#database-foundation--pr-7-milestone-1)
+**Unified Docker development (PR #17, Milestone 4):** follow the
+[development runbook](runbooks/docker-development.md) for one-time setup,
+then run `docker compose up --build` from the repository root. Expect a
+successful one-shot migration and three healthy long-running services. The
+standalone workflows below are alternatives, not prerequisites.
+
+**Verification (PR #17, Milestone 5):** run `./scripts/verify-compose.sh`
+from the root for the [isolated database and smoke checks](runbooks/docker-development.md#isolated-verification).
+Use the runner rather than merging test services into your development project.
+Keep default pytest and the opt-in PostgreSQL results separate in review notes.
+When reporting build or startup timings, follow the [benchmark procedure](benchmarks/docker-development.md)
+and record the machine and cache conditions. This is not a required CI check.
+
+**Standalone backend image (PR #17, Milestone 1):** follow the
+[backend Docker commands](../backend/README.md#standalone-development-image)
+for local reload and network-isolated checks without host Python. Build with
+`backend/` as the context, not the repository root. Keep the Python and uv
+image pins aligned with backend CI when updating tools.
+
+**Database runner (PR #17, Milestone 3):** keep the loopback host URL in
+the ignored root environment file. See [container commands](../backend/README.md#docker-database-commands-pr-17-milestone-3)
+for endpoint validation and failure handling. Do not run host migrations
+concurrently with a Docker migration. Run the new migration tests only using
+the opt-in isolated database workflow. When a disposable test runner shares
+PostgreSQL's network namespace, initialize that **fresh test instance** with
+`POSTGRES_INITDB_ARGS=--auth-host=scram-sha-256` so TCP loopback checks passwords.
+Do not reinitialize the development volume.
+
+**Database foundation:** follow the [backend database guide](../backend/README.md#database-foundation--pr-7-milestone-1)
 for `DATABASE_URL`, explicit uv environment-file loading, and isolated opt-in
 tests, and the [migration workflow](../backend/README.md#models-and-migrations--pr-7-milestone-2)
-before changing schema. Apply migrations explicitly; never create tables on app
+before changing schema. Outside Compose, apply migrations explicitly; never create tables on app
 startup or edit already-shared revisions. Rehearse downgrades only with the
 scratch-database migration test; revision 0001's downgrade deletes all app data.
 Default pytest remains database-free. The existing backend workflow now adds a
@@ -471,7 +497,7 @@ disposable PostgreSQL service and an opt-in database/migration test step; hosted
 execution still needs verification. Follow the [complete local workflow](../backend/README.md#complete-local-database-workflow--pr-7-milestone-3)
 and [CI reproduction guide](CI.md#postgresql-and-migrations).
 
-**Current frontend/backend connection (PR #6):** follow the
+**Host-only health check (PR #6):** follow the
 [two-terminal frontend guide](../frontend/README.md#run-the-frontend-and-backend-together).
 Vite serves `127.0.0.1:5173` and proxies the existing `/health` path to FastAPI at
 `127.0.0.1:8000`. The development-only diagnostic validates the response and
@@ -488,63 +514,26 @@ development setup; deployment hardening remains planned. Do not run
 
 **Current backend-only setup (PR #3, Milestone 3):** use Python 3.12 and uv
 with the [backend README](../backend/README.md). The minimal FastAPI app needs
-no database, Docker, credentials, or `.env`. `GET /health` returns HTTP 200
-with `{"status":"ok"}`. Run `uv run --locked pytest` from `backend/` for
-three endpoint tests using an in-process client; no running server is needed.
-The full-stack commands below remain planned.
+no database, Docker, credentials, or `.env` for liveness. `GET /health` returns
+HTTP 200 with `{"status":"ok"}`. Run `uv run --locked pytest tests/test_health.py`
+from `backend/` for in-process endpoint tests; no running server is needed.
 
-**Current frontend setup:** the landing page still renders when FastAPI is
-stopped; its development connection panel then reports an error. Follow the
-[frontend README](../frontend/README.md) for Node 24.22.3 and commands with or
-without nvm. Vite uses a health-only proxy and a strict port. PR #4 provides
+**Current frontend setup:** use the [frontend image](../frontend/README.md#standalone-development-image)
+for UI-only development or the host workflow with Node 24.22.3. Keep the
+image digest and [.nvmrc](../.nvmrc) version aligned. Without FastAPI the
+landing page renders and reports connection errors. Vite uses a strict port
+and proxies `/health`, `/api` and `/auth`. PR #4 provides
 backend/frontend CI workflows; see the [CI guide](CI.md) for exact checks and
 limitations. Hosted execution remains unverified.
-
-The database-backed full-stack commands below remain a future target and cannot
-be used as a working setup yet. The frontend/backend health connection above
-works independently of PostgreSQL; database-backed business APIs and the
-production container remain planned. Models/migrations now exist as described
-above. Configure a unique local password before starting Compose; copying
-`.env.example` alone is insufficient.
-
-After Phase 0 scaffolding, a new contributor should be able to run:
-
-```bash
-git clone <repository-url>
-cd roam
-cp .env.example .env
-docker compose up -d db
-
-cd backend
-uv sync --frozen --all-groups
-uv run alembic upgrade head
-uv run uvicorn app.main:app --reload
-```
-
-In a second terminal:
-
-```bash
-cd frontend
-npm ci
-npm run dev
-```
 
 Vite now proxies exact `/health` and the `/api` and `/auth` namespaces to FastAPI,
 preserving paths, cookies, and Origin. Proxy errors are sanitized and DEBUG
 serving is rejected to avoid callback-query logging. Keep ports and addresses in development
 configuration, not domain code. Production same-origin serving is still future work.
 
-Provide top-level convenience commands after the underlying commands work:
-
-```bash
-make dev
-make verify
-make test
-make migrate
-make build
-```
-
-Convenience commands must expose errors and match CI; they should not hide failing subprocesses.
+Use Compose directly for local startup and the verification script for isolated
+checks. There is no root Makefile. Any future convenience commands must expose
+errors and match CI; they should not hide failing subprocesses.
 
 ## 6. GitHub workflow
 
@@ -725,33 +714,30 @@ Live tests are opt-in, manual or scheduled under a small budget, and excluded fr
 
 ## 13. Test commands and policy
 
-Planned commands after scaffolding:
+For Docker-only development use the [ordinary checks](runbooks/docker-development.md#ordinary-checks)
+and [isolated PostgreSQL and smoke checks](runbooks/docker-development.md#isolated-verification).
+For existing host installations, use these commands from the repository root:
 
 ```bash
-# Focused backend
+# Backend
 cd backend
-uv run pytest tests/unit/test_schedule_validator.py -q
-
-# Full backend
-uv run ruff format --check .
-uv run ruff check .
-uv run mypy app
-uv run pytest
+uv sync --locked --all-groups
+uv run --no-sync ruff format --check .
+uv run --no-sync ruff check .
+uv run --no-sync mypy app scripts
+uv run --no-sync pytest
 
 # Frontend
-cd frontend
+cd ../frontend
+npm ci --no-audit --no-fund
 npm run lint
 npm run typecheck
 npm run test -- --run
 npm run build
-
-# End-to-end (application + test database/fakes running)
-npm run test:e2e
-
-# Migrations and image through top-level scripts/CI
-make verify-migrations
-docker build -t roam:verify .
 ```
+
+The future browser E2E suite and root production image are not current gates.
+The development containers do not implement production asset serving.
 
 Test conventions:
 
@@ -878,7 +864,7 @@ For a production/demo issue:
 
 Never debug by printing cookies, OAuth tokens, API keys, full prompts, emails, or provider payloads. Redaction is not optional in local screenshots or pasted issue text.
 
-## 16. Release and deployment workflow
+## 16. Release and deployment workflow (planned)
 
 1. CI builds and verifies the exact production image.
 2. Review migrations, backup/restore expectations, provider quota, environment, and current cost.

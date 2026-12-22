@@ -1,4 +1,19 @@
-# Local development database only; the backend runs independently.
+# Local development only. Keep the project identity and postgres_data mount stable.
+x-backend: &backend
+  image: ${COMPOSE_PROJECT_NAME}-backend:dev
+  pull_policy: never
+  volumes:
+    - ./backend/app:/app/app:ro
+    - ./backend/scripts:/app/scripts:ro
+    - ./backend/migrations:/app/migrations:ro
+    - ./backend/tests:/app/tests:ro
+
+x-database-settings: &database-settings
+  # The runner validates this at startup so "up db" still works without a URL.
+  DATABASE_URL: ${DATABASE_URL:-}
+  POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+
 services:
   db:
     image: postgres:18.7-bookworm
@@ -19,6 +34,69 @@ services:
       timeout: 3s
       retries: 10
       start_period: 30s
+
+  migrate:
+    <<: *backend
+    command: ["python", "-m", "scripts.compose_dev", "migrate"]
+    environment: *database-settings
+    depends_on:
+      db:
+        condition: service_healthy
+
+  backend:
+    <<: *backend
+    # Build once for both commands, before Compose starts the migration job.
+    build: ./backend
+    command: ["python", "-m", "scripts.compose_dev", "serve"]
+    environment:
+      <<: *database-settings
+      APP_ENV: ${APP_ENV:-development}
+      APP_BASE_URL: ${APP_BASE_URL:-http://127.0.0.1:5173}
+      GOOGLE_OIDC_REDIRECT_URI: ${GOOGLE_OIDC_REDIRECT_URI:-http://127.0.0.1:5173/auth/google/callback}
+      GOOGLE_OIDC_CLIENT_ID: ${GOOGLE_OIDC_CLIENT_ID:-}
+      GOOGLE_OIDC_CLIENT_SECRET: ${GOOGLE_OIDC_CLIENT_SECRET:-}
+      # Never inherit planning credentials or live approval flags from the host.
+      PLACES_MODE: mock
+      ROUTING_MODE: mock
+      LLM_MODE: mock
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "from urllib.request import urlopen; urlopen('http://127.0.0.1:8000/health', timeout=2).close()"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5173:5173"
+    volumes:
+      - ./frontend/src:/app/src:ro
+      - ./frontend/public:/app/public:ro
+      - ./frontend/index.html:/app/index.html:ro
+      - ./frontend/vite.config.ts:/app/vite.config.ts:ro
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:5173/', {signal: AbortSignal.timeout(2000)}).then(r => process.exit(r.ok ? 0 : 1))"
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
 
 volumes:
   postgres_data:
