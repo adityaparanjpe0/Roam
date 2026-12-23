@@ -41,7 +41,9 @@ resolves those proposals against local synthetic evidence for PR #16.
 Milestone 9 adds offline feasibility review, bounded repair and save
 eligibility. Milestone 10 coordinates these offline stages between admission
 and a fenced preview write, with a one-minute cooperative deadline and
-sanitized stage metrics. No itinerary endpoint or acceptance service is wired.
+sanitized stage metrics. Milestone 11 adds explicit owner-scoped acceptance,
+atomic canonical writes, and saved itinerary retrieval. No itinerary REST
+endpoint is wired yet.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is

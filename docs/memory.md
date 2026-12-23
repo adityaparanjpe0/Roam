@@ -8,6 +8,18 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 11, owner: user with Codex assistance. M10 is
+  committed as `b6f9448`; M11 is uncommitted on `feat/itinerary-orchestration`.
+  [Acceptance](../backend/app/services/itinerary_acceptance.py) locks the owned
+  trip, replays the acceptance key before version checks, and commits days,
+  activities, metadata, version, generation pointer and the acceptance replay
+  together. Current saved reads use canonical rows in one ordered projection,
+  not the historical replay. No REST, frontend, provider or migration changes.
+- 116 focused tests passed on disposable PostgreSQL 17.0, including 17 new
+  [M11 cases](../backend/tests/integration/test_itinerary_acceptance.py) for
+  replay, independent-session races, authorization, and rollback. Ruff and
+  targeted mypy passed. Temporary cluster removed; no live calls.
+
 - 2026-12-23 PR #18 Milestone 10, owner: user with Codex assistance. M9 is
   committed as `d9b30cc`; M10 is uncommitted on `feat/itinerary-orchestration`.
   [Generation](../backend/app/services/itinerary_generation.py) runs offline

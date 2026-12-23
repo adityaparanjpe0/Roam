@@ -243,6 +243,25 @@ fixtures add three directed walks and three local opening windows so a
 default-policy schedule can exercise bounded repair and warning acknowledgement.
 Prices remain unknown. Unsupported legs still block saving.
 
+### M11 explicit acceptance and canonical reads
+
+[Acceptance](../../backend/app/services/itinerary_acceptance.py) locks the
+owned trip before checking the acceptance ledger or version. A matching
+successful key replays its original saved response, even after replacement;
+the owner/operation/key uniqueness constraint also covers races across trips.
+New acceptance validates the stored preview and its final policy flags,
+rechecks its schedule, travel gaps and budget from retained facts, and requires
+acknowledgement or replacement intent where applicable. The prior hours
+assessment is retained in the final report; acceptance does not refetch
+evidence or infer missing hours. Any locked activity blocks replacement.
+
+The transaction replaces days and activities with their preview UUIDs, updates
+the trip pointer/report/version, and commits both the generation and acceptance
+ledger rows. The generation row keeps its original preview for generation-key
+replay. The acceptance row keeps the normalized saved outcome for acceptance-key
+replay. Canonical reads use the current trip and its day/activity rows in one
+owner-scoped statement, not either ledger snapshot, with no provider calls.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;

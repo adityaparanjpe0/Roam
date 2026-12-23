@@ -23,7 +23,7 @@ from app.db.planner_run_repository import (
 from app.db.session import get_engine
 from app.db.trip_repository import get_owned_trip
 from app.schemas.feasibility import FeasibilityPolicyInput
-from app.schemas.itineraries import GenerateItineraryRequest
+from app.schemas.itineraries import GenerateItineraryRequest, ItineraryModel
 from app.services.generation_snapshot import (
     SCHEDULING_POLICY_V1,
     GenerationTripSnapshot,
@@ -68,6 +68,10 @@ class GenerationReplay:
 
 
 def generation_request_hash(trip_id: UUID, request: GenerateItineraryRequest) -> bytes:
+    return planner_request_hash(trip_id, request)
+
+
+def planner_request_hash(trip_id: UUID, request: ItineraryModel) -> bytes:
     body = {"trip_id": str(trip_id), **request.model_dump(mode="json")}
     canonical = json.dumps(body, sort_keys=True, separators=(",", ":"))
     return sha256(canonical.encode("utf-8")).digest()
@@ -80,7 +84,7 @@ def _lock_owned_trip(db: Session, owner_id: UUID, trip_id: UUID) -> Trip:
     return trip
 
 
-def _database_now(db: Session) -> datetime:
+def database_now(db: Session) -> datetime:
     # Transaction time could predate waiting for the parent lock.
     now: datetime = db.execute(select(func.clock_timestamp())).scalar_one()
     return now
@@ -124,7 +128,7 @@ def admit_generation(
                 db, owner_id=owner_id, trip_id=trip_id, key=key
             )
             if existing is not None:
-                return _replay(existing, digest, _database_now(db))
+                return _replay(existing, digest, database_now(db))
             if generation_key_used_on_another_trip(
                 db, owner_id=owner_id, trip_id=trip_id, key=key
             ):
@@ -132,7 +136,7 @@ def admit_generation(
             if trip.version != request.base_version:
                 raise TripVersionConflict(trip.version)
 
-            now = _database_now(db)
+            now = database_now(db)
             active = get_active_generation(db, owner_id=owner_id, trip_id=trip_id)
             if active is not None:
                 if not _expire_active(active, now):
@@ -168,7 +172,7 @@ def admit_generation(
                     db, owner_id=owner_id, trip_id=trip_id, key=key
                 )
                 if existing is not None:
-                    return _replay(existing, digest, _database_now(db))
+                    return _replay(existing, digest, database_now(db))
                 if constraint == _KEY_UNIQUE:
                     raise GenerationKeyConflict from None
                 raise GenerationInProgress from None
@@ -192,7 +196,7 @@ def lock_generation_claim(
         raise TripNotFound
     if run.status != "in_progress" or run.expires_at is None:
         raise GenerationNoLongerActive
-    return run, trip.version, _database_now(db)
+    return run, trip.version, database_now(db)
 
 
 def lock_generation_for_completion(
