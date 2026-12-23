@@ -8,6 +8,20 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 12, owner: user with Codex assistance. M11 is
+  committed as `bd7bf4f`. M12 wires the
+  [authenticated itinerary routes](../backend/app/api/itineraries.py) to the
+  existing generation, acceptance and canonical read services. Both POSTs
+  use CSRF and one UUID idempotency header. The Vite generation timeout is
+  75 seconds for the existing 60-second budget; other API traffic keeps 15
+  seconds. No provider, persistence, or frontend client changes.
+- M12 verification: 12 [focused API tests](../backend/tests/integration/test_itinerary_api.py)
+  passed; the full backend checkpoint passed all 1,857 tests with the
+  database suite enabled on disposable PostgreSQL 18.7. Ruff lint/format,
+  strict mypy, six Vite proxy tests, frontend typecheck/lint and Git
+  whitespace checks passed. Frontend checks used installed Node 24.6.0,
+  below the declared minimum. No live provider calls.
+
 - 2026-12-23 PR #18 Milestone 11, owner: user with Codex assistance. M10 is
   committed as `b6f9448`; M11 is uncommitted on `feat/itinerary-orchestration`.
   [Acceptance](../backend/app/services/itinerary_acceptance.py) locks the owned

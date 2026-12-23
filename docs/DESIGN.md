@@ -42,8 +42,8 @@ Milestone 9 adds offline feasibility review, bounded repair and save
 eligibility. Milestone 10 coordinates these offline stages between admission
 and a fenced preview write, with a one-minute cooperative deadline and
 sanitized stage metrics. Milestone 11 adds explicit owner-scoped acceptance,
-atomic canonical writes, and saved itinerary retrieval. No itinerary REST
-endpoint is wired yet.
+atomic canonical writes, and saved itinerary retrieval. Milestone 12 exposes
+those services through the authenticated REST endpoints below.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
@@ -755,6 +755,30 @@ Only the first stop has no incoming leg. Preview has `state: preview` and
 The report records whether acknowledgement was required, not proof of consent.
 Blocked previews cannot be represented as saved. Failed proposals belong in
 the error envelope. These shape checks do not run PR #16 or authorize a save.
+
+M12 returns `200` with `Cache-Control: no-store` for preview, acceptance and
+canonical retrieval. Both POSTs require exactly one UUID `Idempotency-Key` and
+the ordinary session CSRF header/cookie and trusted origin. Generation never
+replaces the itinerary; its replacement flag permits a later explicit accept.
+Replay preserves the original response body and preview expiry; acceptance
+replay precedes version checks. GET reads canonical itinerary records without
+changing them; the shared session dependency retains normal idle tracking.
+
+The standard error envelope uses `401 AUTHENTICATION_REQUIRED`,
+`403 CSRF_FAILED`, `404 RESOURCE_NOT_FOUND` for missing/inaccessible resources,
+and `404 ITINERARY_NOT_FOUND` for an owned trip without a saved itinerary.
+Invalid inputs are `422 VALIDATION_FAILED`; rejected proposals are `422` with
+the safe validation classification. Operation conflicts are `409` (including
+`IDEMPOTENCY_CONFLICT`, `GENERATION_IN_PROGRESS`, `VERSION_CONFLICT`,
+`PREVIEW_EXPIRED` and `ACKNOWLEDGEMENT_REQUIRED`). Invalid generation output
+is `502`, unavailable storage or provider configuration is `503`, generation
+lease/deadline exhaustion is `504`, and unexpected failures are a generic
+`500 INTERNAL_ERROR`.
+
+The Vite development proxy gives only the generation path 75 seconds upstream
+inactivity timeout, above M10's existing 60-second cooperative generation budget.
+The earlier 35/45/50-second proposal does not match M10. Ordinary API traffic
+keeps its 15-second proxy timeout. M12 adds no browser-side timeout.
 
 Illustrative replan request:
 

@@ -10,6 +10,7 @@ from fastapi.exceptions import RequestValidationError
 from app.api.auth import router as auth_router
 from app.api.errors import APIError, api_error_response, validation_error_response
 from app.api.health import router as health_router
+from app.api.itineraries import router as itinerary_router
 from app.api.places import router as places_router
 from app.api.routing import router as routing_router
 from app.api.sessions import (
@@ -39,6 +40,7 @@ app.include_router(health_router)
 app.include_router(auth_router)
 app.include_router(session_router)
 app.include_router(trip_router)
+app.include_router(itinerary_router)
 app.include_router(places_router)
 app.include_router(routing_router)
 app.exception_handler(SessionHTTPError)(session_error_response)

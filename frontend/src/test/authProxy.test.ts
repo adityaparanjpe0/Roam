@@ -16,10 +16,16 @@ test.each([
   // Only the container command overrides the host loopback binding.
   expect(current.server).toMatchObject({ host: '127.0.0.1', port: 5173, strictPort: true })
   expect(current.server?.proxy).toEqual({
+    '^/api/v1/trips/[^/?]+/generate/?(?:\\?|$)': { target, proxyTimeout: 75_000 },
     '^/api(?:/|$)': { target, proxyTimeout: 15_000 },
     '^/auth(?:/|$)': { target, proxyTimeout: 40_000 },
     '^/health$': { target, proxyTimeout: 5_000 },
   })
+  const proxies = Object.entries(current.server?.proxy ?? {})
+  const timeoutFor = (url: string) => proxies.find(([pattern]) => new RegExp(pattern).test(url))?.[1]
+  expect(timeoutFor('/api/v1/trips/trip-id/generate?trace=1')).toMatchObject({ proxyTimeout: 75_000 })
+  expect(timeoutFor('/api/v1/trips/trip-id/itinerary/accept')).toMatchObject({ proxyTimeout: 15_000 })
+  expect(timeoutFor('/api/v1/trips/trip-id/generate/extra')).toMatchObject({ proxyTimeout: 15_000 })
 })
 
 test('the Docker switch rejects arbitrary proxy destinations without echoing them', async () => {

@@ -41,6 +41,11 @@ export default defineConfig({
         target,
         proxyTimeout: 5_000,
       },
+      // Specific rule first: generation has a 60-second cooperative budget.
+      '^/api/v1/trips/[^/?]+/generate/?(?:\\?|$)': {
+        target,
+        proxyTimeout: 75_000,
+      },
       '^/api(?:/|$)': {
         target,
         proxyTimeout: 15_000,
