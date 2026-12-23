@@ -168,6 +168,22 @@ contract enforces its byte bound; discovery never truncates preference text to
 fit. This catalog does not replace the standalone Places adapter or authorize
 real-source use.
 
+### M7 offline multi-stop proposal
+
+After admission commits, the [synthetic proposal service](../../backend/app/services/synthetic_proposals.py)
+uses the discovery context with the existing PR #15 generation and acceptance
+pipeline. Only the offline path accepts a fixture policy. The fake proposes
+up to four distinct stops per date in shortlist order, reserving candidates
+for later dates. Proposed local times use bounded duration hints and the policy
+buffer; that buffer is not route evidence. A day without a stop is a failure,
+not a partial proposal or a retry. Existing PR #15 callers that do not supply
+a fixture policy keep their one-stop mock.
+
+The result stays `not_checked`; the private discovery lookup and policy travel
+alongside it for later evidence resolution, not in model input. No provider
+requests, database transactions, route checks, or itinerary writes occur in
+this service.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;

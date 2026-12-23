@@ -8,6 +8,18 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 7, owner: user with Codex assistance. M6 is
+  committed as `555e349`; M7 is uncommitted on `feat/itinerary-orchestration`.
+  [Synthetic proposals](../backend/app/services/synthetic_proposals.py) reuse
+  PR #15 validation with the detached snapshot and discovery context. The
+  opt-in offline fixture proposes up to four distinct stops per day; PR #15's
+  default mock remains one stop. Policy and private lookup stay outside
+  model input. The result is `not_checked`; no routes, evidence resolution,
+  feasibility evaluation, persistence, or live access.
+- 101 focused tests passed (12 M7 cases plus discovery, snapshot, and PR #15
+  regressions). The M7 suite blocks HTTP and DB transactions. Ruff and
+  targeted mypy passed.
+
 - 2026-12-23 PR #18 Milestone 6, owner: user with Codex assistance. M5 is
   committed as `5aa3947`; M6 is uncommitted on `feat/itinerary-orchestration`.
   [Offline discovery](../backend/app/services/synthetic_discovery.py) ranks

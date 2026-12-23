@@ -14,6 +14,7 @@ from app.providers.groq_llm import (
     LlmResponse,
     TokenUsage,
 )
+from app.schemas.feasibility import FeasibilityPolicyInput
 from app.schemas.itinerary_proposals import PlanningContext, ProposalResult
 from app.services.proposal_context import PreparedProposal, prepare_proposal
 from app.services.proposal_validation import accept_proposal
@@ -41,14 +42,27 @@ def generate_proposal(
     access: GroqAccess | None = None,
     provider: StructuredLlmProvider | None = None,
     guard: GenerationGuard | None = None,
+    fixture_policy: FeasibilityPolicyInput | None = None,
 ) -> GenerationOutcome:
+    if fixture_policy is not None and access is not None:
+        raise LlmConfigurationError("A fixture policy is only supported offline.")
     context = PlanningContext.model_validate_json(context.model_dump_json())
     prepared = prepare_proposal(context)
     if access is None:
         load_llm_settings()  # Normal environment remains offline only.
         if provider is not None:
             raise LlmConfigurationError("Provider injection requires explicit access.")
-        fake = FakeLlmProvider().propose(context)
+        fake_provider = FakeLlmProvider()
+        fake = (
+            fake_provider.propose(context)
+            if fixture_policy is None
+            else fake_provider.propose(
+                context,
+                fixture_policy=FeasibilityPolicyInput.model_validate_json(
+                    fixture_policy.model_dump_json()
+                ),
+            )
+        )
         proposal = accept_proposal(fake.proposal.model_dump_json(), context)
         return GenerationOutcome(
             fake.model_copy(update={"proposal": proposal}),
