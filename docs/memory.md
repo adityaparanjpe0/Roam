@@ -8,6 +8,17 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 8, owner: user with Codex assistance. M7 is
+  committed as `9b2f0ce`; M8 is uncommitted on `feat/itinerary-orchestration`.
+  [Evidence resolution](../backend/app/services/synthetic_evidence.py) checks
+  proposal/shortlist references against the fictional catalog, attaches
+  authored local hours and USD cost facts, and resolves only unique directed
+  same-day adjacent legs through the mock router. Missing facts stay unknown.
+  Output fits PR #16 input; validation, repair and orchestration are not wired.
+- 109 focused tests passed (11 M8 cases and routing, discovery, proposal and
+  feasibility-contract regressions). M8 tests block HTTP and database
+  transactions. Ruff and targeted mypy passed.
+
 - 2026-12-23 PR #18 Milestone 7, owner: user with Codex assistance. M6 is
   committed as `555e349`; M7 is uncommitted on `feat/itinerary-orchestration`.
   [Synthetic proposals](../backend/app/services/synthetic_proposals.py) reuse

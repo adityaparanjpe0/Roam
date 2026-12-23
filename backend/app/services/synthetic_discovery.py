@@ -62,22 +62,11 @@ def discover_synthetic_candidates(
     evidence: dict[str, CandidateEvidenceInput] = {}
     try:
         for activity in (matching + other)[:limit]:
-            candidate_id = f"c_{activity.key}"
-            candidates.append(
-                CandidateContext(
-                    candidate_id=candidate_id,
-                    label=activity.label,
-                    category=activity.interest,
-                    estimated_duration_minutes=activity.duration_minutes,
-                    estimated_cost_minor=None,
-                    cost_source="unknown",
-                    availability="unknown",
-                    data_source="synthetic",
-                )
-            )
-            evidence[candidate_id] = CandidateEvidenceInput(
-                candidate_id=candidate_id,
-                location_id=f"synthetic:{activity.key}",
+            candidate = activity.to_context()
+            candidates.append(candidate)
+            evidence[candidate.candidate_id] = CandidateEvidenceInput(
+                candidate_id=candidate.candidate_id,
+                location_id=activity.location_id,
             )
         # Reuse the PR #15 64 KiB byte bound and distinct-candidate validation.
         context = PlanningContext(

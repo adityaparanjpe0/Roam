@@ -36,8 +36,9 @@ adds wire schemas, Milestone 3 adds storage, and Milestone 4 adds internal
 generation admission. Milestone 5 adds validated, detached trip inputs and the
 explicit v1 scheduling defaults. Milestone 6 adds offline synthetic discovery
 and an interest-ranked catalog. Milestone 7 passes those candidates to the
-existing proposal service in offline multi-stop mock mode. No itinerary
-endpoint or acceptance service exists yet.
+existing proposal service in offline multi-stop mock mode. Milestone 8
+resolves those proposals against local synthetic evidence for PR #16; no
+feasibility checks, itinerary endpoint or acceptance service are wired yet.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is

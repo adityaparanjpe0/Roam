@@ -184,6 +184,23 @@ alongside it for later evidence resolution, not in model input. No provider
 requests, database transactions, route checks, or itinerary writes occur in
 this service.
 
+### M8 offline evidence resolution
+
+The [resolver](../../backend/app/services/synthetic_evidence.py) rechecks
+the accepted mock proposal, shortlist and private location references against
+the fictional catalog before resolving routes. It copies cost amounts in USD
+minor units with the authored basis and certainty. Only fixtures with authored
+daily hours get local-date records (activity day and its predecessor, for
+overnight windows). Missing hours and prices are unknown; an explicitly
+authored zero price is distinct.
+
+Resolve only consecutive, chronological stops on the same local date, once per
+directed location pair and mode. The sparse catalog-specific route fixtures use
+the existing mock routing adapter; unsupported pairs or modes remain
+unavailable with null measurements. There is no reverse fallback, distance
+inference, external request, or transaction. The result is PR #16 input, not a
+feasibility check or repair.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;
