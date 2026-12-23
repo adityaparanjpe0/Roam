@@ -1,12 +1,27 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-22
+> Last updated: 2026-12-23
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-23 PR #18 Milestone 3, owner: user with Codex assistance. M2
+  committed as `b9cab79`; M3 local review on `feat/itinerary-orchestration`.
+  [Revision 0003](../backend/migrations/versions/0003_itinerary_generation.py)
+  adds the owner-bound operation ledger, same-trip generation reference,
+  bounded synthetic metadata, cost basis and incoming travel fields. See
+  [ADR 0022](adr/0022-itinerary-orchestration.md#m3-storage-decision-2026-12-23)
+  for retention and downgrade limits. No application write path or M4 admission
+  logic added. The development database was not migrated.
+- On isolated PostgreSQL 18.7 tmpfs: 99 focused planner, migration, model,
+  Compose migration, trip PATCH and DELETE tests passed (existing Starlette
+  warning). The 23 planner storage cases passed again after a fixture type
+  annotation correction; not additional cases. Ruff format/check and mypy
+  passed on seven touched Python files. Original stopped development container
+  ID and volume name inventory matched. No live provider calls.
 
 - 2026-12-22 PR #18 Milestone 2, owner: user with Codex assistance. M1
   committed as `2f2db5d`; M2 local review on `feat/itinerary-orchestration`.

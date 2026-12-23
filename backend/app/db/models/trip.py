@@ -1,4 +1,4 @@
-"""Trip ownership, dates, and bounded preferences; no mutation API yet."""
+"""Owned trip preferences and optional accepted synthetic itinerary."""
 
 from datetime import date
 from typing import TYPE_CHECKING
@@ -8,9 +8,11 @@ from sqlalchemy import (
     BigInteger,
     CheckConstraint,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     SmallInteger,
     String,
+    UniqueConstraint,
     text,
 )
 from sqlalchemy.dialects.postgresql import JSONB
@@ -26,6 +28,20 @@ if TYPE_CHECKING:
 class Trip(IdentityMixin, AuditMixin, Base):
     __tablename__ = "trips"
     __table_args__ = (
+        UniqueConstraint("id", "owner_id", name="uq_trips_id_owner"),
+        ForeignKeyConstraint(
+            ["id", "accepted_generation_id"],
+            ["planner_runs.trip_id", "planner_runs.id"],
+            name="fk_trips_accepted_generation",
+            use_alter=True,
+        ),
+        CheckConstraint(
+            "(accepted_generation_id IS NULL) = (itinerary_metadata IS NULL) AND "
+            "(itinerary_metadata IS NULL OR (itinerary_metadata @> "
+            '\'{"data_mode":"synthetic","model_mode":"mock"}\'::jsonb AND '
+            "octet_length(itinerary_metadata::text) <= 524288))",
+            name="itinerary",
+        ),
         CheckConstraint("length(btrim(title)) > 0", name="title_nonempty"),
         CheckConstraint(
             "length(btrim(destination_label)) > 0", name="destination_nonempty"
@@ -72,6 +88,10 @@ class Trip(IdentityMixin, AuditMixin, Base):
     free_text_constraints: Mapped[str | None] = mapped_column(String(4000))
     status: Mapped[str] = mapped_column(String(16), server_default="draft")
     version: Mapped[int] = mapped_column(server_default="1")
+    accepted_generation_id: Mapped[UUID | None]
+    itinerary_metadata: Mapped[dict[str, object] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
     owner: Mapped["User"] = relationship(back_populates="trips")
     days: Mapped[list["TripDay"]] = relationship(
         back_populates="trip", cascade="all, delete-orphan", passive_deletes=True

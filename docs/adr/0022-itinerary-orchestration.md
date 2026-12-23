@@ -86,8 +86,12 @@ known subtotal. A shift ending UNVERIFIED is not a verified repair.
 - Recheck owner/version when finalizing a preview. Proposed acceptance window:
   30 minutes. Enforce expiry on access independently of cleanup. Separate
   acceptance eligibility from replay: never regenerate on a replay or let a
-  replay revive an expired preview. Specify bounded outcome retention and
-  cleanup before adding storage.
+  replay revive an expired preview. For M3, separate the 30-minute acceptance
+  window from the lifetime of the bounded replay record. Retain the original
+  permitted outcome and key for the owning trip's lifetime; cascade on trip
+  deletion, including replaced runs. No TTL-based key reuse or worker. This
+  bounds individual payloads, not cumulative trip storage. Revisit the retention
+  policy before real data; a source must permit the entire retention period.
 - On acceptance lock the owned trip first. Recheck version, preview identity,
   expiry, policy, acknowledgement, replacement intent and locks. Reject
   replacement of protected records. Commit days, stable activity UUIDs,
@@ -98,6 +102,19 @@ known subtotal. A shift ending UNVERIFIED is not a verified repair.
   prompts, completions, vendor payloads, login material or sensitive log text.
   Reuse existing trip/day/activity tables; a database run record is justified
   for cross-request replay and concurrency, not a new infrastructure service.
+
+### M3 storage decision (2026-12-23)
+
+[Revision 0003](../../backend/migrations/versions/0003_itinerary_generation.py)
+adds only the operation ledger and extends existing trips and activities.
+The two composite foreign keys prevent cross-owner runs and cross-trip
+references. The trip pointer is added after the ledger to break the DDL
+cycle. Save eligibility and checking that the referenced run is a committed
+generation still belong to the acceptance transaction. A preview is not a
+second canonical itinerary. Store incoming leg fields on the destination
+because this slice needs one predecessor at most, not a reusable route cache.
+Downgrade refuses to lose any run or synthetic activity; it is not a data
+cleanup mechanism.
 
 ## PR #19: required real-world integration roadmap
 

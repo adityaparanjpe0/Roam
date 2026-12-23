@@ -593,7 +593,11 @@ uv run --env-file ../.env --locked alembic current
 uv run --env-file ../.env --locked alembic check
 ```
 
-The current expected revision is `0002 (head)` and no new upgrade operations. These
+The current expected revision is `0003 (head)` and no new upgrade operations.
+Revision 0003 adds [synthetic planner storage](../docs/adr/0022-itinerary-orchestration.md#m3-storage-decision-2026-12-23).
+It preserves existing activity rows and locks. Use the isolated migration
+tests for rollback rehearsals: downgrade refuses if any planner run or
+synthetic activity exists. Do not remove data to bypass that guard. These
 commands finish and return to the prompt. The first upgrade creates application
 tables; it does not insert users, trips, or activities. For a safe test of actual
 database operations, run:

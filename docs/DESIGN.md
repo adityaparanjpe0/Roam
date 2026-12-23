@@ -32,7 +32,8 @@ PR #18 plans the synthetic, offline generate → review → accept → retrieve
 workflow. PR #19 owns required real-world destination grounding, field-level
 rights clearance and separately authorized live AI integration. This decision
 supersedes earlier sequencing and immediate-save descriptions. Milestone 2
-adds schemas only; no itinerary endpoint or storage change is implemented.
+adds wire schemas and Milestone 3 adds storage only. No itinerary endpoint,
+generation admission or acceptance service is implemented yet.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
@@ -463,7 +464,12 @@ expired/revoked rows cannot authenticate while retained. No worker is needed.
 
 Indexes: `(owner_id, updated_at desc, id)` for the trip list; optional status partial index only after query evidence.
 
-JSONB is used only for bounded, versioned preference structures that change more often than relational access paths. Core ownership and itinerary relationships remain relational. If the application later filters heavily by a preference, promote it to a typed column/table through a migration.
+Revision 0003 adds nullable `accepted_generation_id` and `itinerary_metadata`
+together. The composite FK binds the reference to a run of this exact trip;
+the later acceptance service must also check operation, status and version.
+Metadata is a bounded synthetic/mock object (512 KiB) for the saved policy,
+validation, budget and acceptance time. Days and activities remain relational;
+retrieval must not depend on an unexpired preview.
 
 ### `trip_days`
 
@@ -494,10 +500,14 @@ Unique: `(provider, provider_place_id)`. At the time this design was written, Go
 
 ### `activities`
 
-The initial schema stores only `user_entered` activities, with `user`/`unknown`
-cost confidence. `place_reference_id`, `provider_grounded`, and provider/model
-confidence values below are target additions for the provider milestone;
-there is no provider-reference table or unsupported foreign key in revision 0001.
+Revision 0003 preserves `user_entered` rows with `user`/`unknown` costs.
+Synthetic rows require a proposal candidate ID and cost basis (per person
+or group). An optional location label is fictional. Known synthetic costs
+are confirmed or estimated; unknown costs are null. Walking/driving mode,
+travel seconds and buffer seconds are all present or all absent. The service
+must enforce adjacency and first-stop rules. The activity UUID, not its
+run-local candidate ID, is the stable saved identity. The provider-reference
+and separate route-leg designs below remain future targets, not 0003 tables.
 Trip CRUD now enforces trip versions and prevents trip deletion if any activity
 is locked. Activity edit/lock endpoints and their detailed invariants remain
 future service work; no activity write API is exposed yet.
@@ -552,28 +562,28 @@ Route estimates are not guarantees. Recompute affected adjacent legs after edits
 
 The MVP uses revisions for audit/debugging, not collaborative merge or guaranteed undo. If rollback is later exposed, it is a new mutation validated against current locks/provider freshness.
 
-### `planner_runs`
+### `planner_runs` (PR #18 Milestone 3)
 
-| Column | Type | Rules |
-|---|---|---|
-| `id` | UUID | primary key |
-| `user_id`, `trip_id` | UUID | FKs |
-| `operation_kind` | text | `generate` or `replan` |
-| `idempotency_key` | text | bounded random client key |
-| `request_hash` | text | hash of normalized semantic request |
-| `status` | text | `in_progress`, `succeeded`, `failed` |
-| `base_version`, `result_version` | integer nullable | concurrency/audit |
-| `prompt_version` | text | version identifier, not full prompt |
-| `llm_provider`, `model` | text nullable | actual provider/model used |
-| `input_tokens`, `output_tokens` | integer nullable | provider-reported when available |
-| `external_call_counts` | jsonb | bounded counters by operation/SKU class |
-| `estimated_cost_microunits` | bigint nullable | estimate with currency/config snapshot |
-| `stage_timings_ms` | jsonb | retrieval/model/routes/validation/save |
-| `validation_summary` | jsonb | counts/codes, not sensitive full content |
-| `error_code` | text nullable | safe stable code |
-| `started_at`, `finished_at` | timestamptz | stale-operation recovery |
+The [model](../backend/app/db/models/planner_run.py) and
+[revision 0003](../backend/migrations/versions/0003_itinerary_generation.py)
+store one UUID per generate or accept operation. A composite FK to
+`trips(id, owner_id)` prevents mismatched ownership and cascades trip deletion.
+The unique owner/operation/UUID-key tuple supports replay. A partial unique
+index permits one in-progress generation per trip, not one per process.
 
-Unique: `(user_id, operation_kind, idempotency_key)`. Reuse with a different request hash returns `409 IDEMPOTENCY_KEY_REUSED`. Production does not retain raw model prompts/responses by default. A temporary opt-in debug mode must be redacted, access-controlled, time-bounded, and disabled in normal operation.
+| Fields | Storage contract |
+|---|---|
+| request_hash, base_version, replace_existing | 32-byte semantic digest, positive integer and explicit replacement intent |
+| status | in_progress, preview_ready (generate only), committed, rejected, failed, expired |
+| created_at, completed_at, expires_at | timestamptz; completion for terminal/preview outcomes; expiry required for active leases and previews |
+| committed_version, error_code | base + 1 only for committed outcomes; stable error code only for rejected, failed or expired outcomes |
+| result_snapshot, metrics | normalized synthetic/mock JSONB up to 1 MiB; metrics object up to 8 KiB |
+
+Database checks bound JSON size and provenance, not arbitrary payload safety.
+Future writers must project approved fields and validate typed outcomes; never
+store prompts, raw provider output, tokens or secrets. See [ADR 0022](adr/0022-itinerary-orchestration.md)
+for retention and service responsibilities. The repository and admission
+logic belong to M4; these constraints alone do not implement request replay.
 
 ### `daily_usage`
 
