@@ -31,8 +31,8 @@ not database readiness, production serving, or a new business API. See the
 PR #18 plans the synthetic, offline generate → review → accept → retrieve
 workflow. PR #19 owns required real-world destination grounding, field-level
 rights clearance and separately authorized live AI integration. This decision
-supersedes earlier sequencing and immediate-save descriptions. Milestone 1
-records policy only; no itinerary endpoint or storage change is implemented.
+supersedes earlier sequencing and immediate-save descriptions. Milestone 2
+adds schemas only; no itinerary endpoint or storage change is implemented.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
@@ -716,6 +716,23 @@ Every owner-scoped repository lookup includes `trip.id = :trip_id AND trip.owner
 | `POST` | `/trips/{trip_id}/itinerary/accept` | Owner, CSRF, separate idempotency key, base version, generation ID and required warning acknowledgement; atomic save |
 | `GET` | `/trips/{trip_id}/itinerary` | Owner-only canonical saved schedule, provenance and validation report; no provider calls |
 | `POST` | `/trips/{trip_id}/replan` | Requires instruction, `base_version`, `Idempotency-Key`; returns committed canonical trip/change summary |
+
+PR #18 M2 [wire contracts](../backend/app/schemas/itineraries.py):
+generation takes `base_version` and optional `replace_existing`; acceptance
+takes `base_version`, `generation_id` and optional `acknowledge_warnings`.
+Both flags default to false. Versions are strict positive 32-bit integers.
+The trip ID belongs in the path; session, CSRF and idempotency are HTTP
+concerns. Neither body accepts an owner, schedule, source or verdict.
+
+Success returns a synthetic/mock schedule with trip/version and generation
+IDs, timezone, policy, six coverage entries, final report, group budget and
+1–14 ordered days of 1–4 activities. Times normalize to UTC; days use the
+trip timezone. Unknown amounts and unavailable leg durations are null.
+Only the first stop has no incoming leg. Preview has `state: preview` and
+`expires_at`; acceptance and retrieval use `state: saved` and `saved_at`.
+The report records whether acknowledgement was required, not proof of consent.
+Blocked previews cannot be represented as saved. Failed proposals belong in
+the error envelope. These shape checks do not run PR #16 or authorize a save.
 
 Illustrative replan request:
 

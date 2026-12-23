@@ -8,6 +8,15 @@
 
 ### Verified facts
 
+- 2026-12-22 PR #18 Milestone 2, owner: user with Codex assistance. M1
+  committed as `2f2db5d`; M2 local review on `feat/itinerary-orchestration`.
+  Added [intent-only requests and synthetic itinerary responses](../backend/app/schemas/itineraries.py)
+  with separate preview/saved states, local days, incoming legs, budget and
+  warning/coverage consistency. [Focused tests](../backend/tests/test_itineraries.py):
+  48 passed offline; Ruff format/check and mypy passed on both new files.
+  No route registration, OpenAPI change, database work or provider calls.
+  M3 persistence schema awaits approval.
+
 - 2026-12-22 PR #18 Milestone 1, owner: user with Codex assistance. Documentation
   only on `feat/itinerary-orchestration`, starting from clean PR #17 merge
   `4dc07e3` (supersedes M6's local-only status below). The user approved the
