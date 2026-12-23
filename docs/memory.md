@@ -8,6 +8,20 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 9, owner: user with Codex assistance. M8 is
+  committed as `57026d5`; M9 is uncommitted on `feat/itinerary-orchestration`.
+  [Synthetic review](../backend/app/services/synthetic_review.py) calls the
+  PR #16 repair entry point once and applies ADR 0022 to the delivered schedule
+  and final report. Original and attempted changes remain available for review.
+  Missing required travel blocks saving; only permitted warning gaps require
+  acknowledgement. The default four-stop culture fixture can fail repair when
+  a required shift lacks opening hours; the checkpoint also verifies successful
+  bounded repairs with actual synthetic evidence. No production coordinator,
+  provider refetch, acknowledgement recording, or persistence.
+- 746 focused M5–M9, PR #15/16, itinerary contract and mock routing tests passed
+  (15 new M9 cases). Ruff and targeted mypy passed. The M9 checkpoint blocks
+  HTTP and database transactions.
+
 - 2026-12-23 PR #18 Milestone 8, owner: user with Codex assistance. M7 is
   committed as `9b2f0ce`; M8 is uncommitted on `feat/itinerary-orchestration`.
   [Evidence resolution](../backend/app/services/synthetic_evidence.py) checks

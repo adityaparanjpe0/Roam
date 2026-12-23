@@ -201,6 +201,24 @@ unavailable with null measurements. There is no reverse fallback, distance
 inference, external request, or transaction. The result is PR #16 input, not a
 feasibility check or repair.
 
+### M9 offline feasibility review
+
+The [review service](../../backend/app/services/synthetic_review.py) consumes
+an accepted mock proposal and its normalized evidence. It calls PR #16's repair
+entry point once, retaining the original proposal, original and final reports,
+and repair diagnostics. PR #16 preserves dates, IDs, order and duration, then
+fully revalidates a changed schedule using the same directed route and dated
+opening-hours evidence. No provider is called again. Synthetic routes are
+timeless fixtures; observed or live route data remains outside this contract.
+
+Eligibility uses the delivered schedule's final report and the M2
+`save_eligible` and `acknowledgement_required` flags. Failed repairs and hard
+violations never deliver a partial schedule. Missing required travel blocks
+saving; only the listed hours, budget and preference warnings with matching
+coverage can require acknowledgement. This service records no acknowledgement
+and performs no acceptance or persistence. The offline checkpoint composes the
+existing stages in tests, not in a production coordinator.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;
