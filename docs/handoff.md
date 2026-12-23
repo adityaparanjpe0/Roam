@@ -1,5 +1,15 @@
 # Roam MVP handoff
 
+2026-12-22 PR #18 M1: [ADR 0022](adr/0022-itinerary-orchestration.md) sets
+the current scope. Keep all 15 milestones. Acceptance requires owner-only
+synthetic multi-day generation, explicit review and atomic save, truthful
+uncertainty labels after reload, and preservation of a prior itinerary on
+failure. This is a target, not implemented behavior. PR #19 now owns **required
+real-world destination grounding and live AI integration**, not manual editing.
+See the [pilot and rights gates](adr/0022-itinerary-orchestration.md#pr-19-required-real-world-integration-roadmap).
+Editing, locking, replanning and PDF remain later work. Earlier PR numbering
+and live-data assignments below are historical.
+
 2026-12-21 PR #17: the [local development stack](runbooks/docker-development.md)
 now covers Vite, FastAPI, PostgreSQL and a one-shot Alembic upgrade. After
 one-time setup use `docker compose up --build`. [Isolated verification](runbooks/docker-development.md#isolated-verification)

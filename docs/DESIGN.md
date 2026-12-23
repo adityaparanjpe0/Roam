@@ -27,10 +27,16 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+**2026-12-22 decision — [ADR 0022](adr/0022-itinerary-orchestration.md):**
+PR #18 plans the synthetic, offline generate → review → accept → retrieve
+workflow. PR #19 owns required real-world destination grounding, field-level
+rights clearance and separately authorized live AI integration. This decision
+supersedes earlier sequencing and immediate-save descriptions. Milestone 1
+records policy only; no itinerary endpoint or storage change is implemented.
+
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
-real API integration evidence only; PR #16 feasibility and PR #18 licensed
-real-data orchestration/persistence remain separate. Earlier v1 failures remain
+real API integration evidence only, not real-world grounding. Earlier v1 failures remain
 documented, not removed from evaluation history. No broad quality guarantee.
 
 PR #15 live verification update (2026-12-07): approved experiment made one real
@@ -706,7 +712,9 @@ Every owner-scoped repository lookup includes `trip.id = :trip_id AND trip.owner
 
 | Method | Path | Key contract |
 |---|---|---|
-| `POST` | `/trips/{trip_id}/generate` | Requires auth, CSRF, `Idempotency-Key`, and `base_version`; valid for draft/explicit regeneration policy |
+| `POST` | `/trips/{trip_id}/generate` | Owner, CSRF, `Idempotency-Key`, `base_version`, explicit replacement intent; preview only |
+| `POST` | `/trips/{trip_id}/itinerary/accept` | Owner, CSRF, separate idempotency key, base version, generation ID and required warning acknowledgement; atomic save |
+| `GET` | `/trips/{trip_id}/itinerary` | Owner-only canonical saved schedule, provenance and validation report; no provider calls |
 | `POST` | `/trips/{trip_id}/replan` | Requires instruction, `base_version`, `Idempotency-Key`; returns committed canonical trip/change summary |
 
 Illustrative replan request:
@@ -750,31 +758,45 @@ The client preserve list can only add protection. It cannot remove persisted loc
 
 ## 6. New-plan sequence
 
+Use direct calls within the synchronous monolith. PR #18 uses fictional
+adapters only. See [save policy v1](adr/0022-itinerary-orchestration.md#save-policy-v1)
+for the exact warning allowlist. Missing required travel evidence blocks
+acceptance. Acknowledgement never upgrades UNVERIFIED to FEASIBLE.
+
 ```mermaid
 sequenceDiagram
     participant C as React client
     participant A as FastAPI service
     participant DB as PostgreSQL
-    participant G as Places/Routes
-    participant L as LLM
+    participant G as Candidate and route adapters
+    participant L as Proposal service
 
     C->>A: POST generate (version + idempotency key)
-    A->>DB: owner/version/quota check; claim run
-    DB-->>A: accepted run
+    A->>DB: check owner/version/quota and claim run
+    DB-->>A: immutable snapshot, transaction closed
     A->>G: bounded candidate/details lookup
-    G-->>A: normalized real candidates
+    G-->>A: permitted bounded candidates
     A->>L: constraints + allowlisted candidates + schema
     L-->>A: structured candidate-ID plan
     A->>G: adjacent route lookups
     G-->>A: route durations/distances
-    A->>A: deterministic validation
-    alt valid and version unchanged
-        A->>DB: atomic days/activities/legs/revision/version/run success
-        DB-->>A: committed canonical trip
-        A-->>C: 200 trip + validation report
+    A->>A: validate, at most one deterministic repair, revalidate changes
+    alt reviewable and version unchanged
+        A->>DB: recheck owner and version, finalize preview only
+        A-->>C: preview + report + save eligibility
+        opt owner explicitly accepts an eligible preview
+            C->>A: POST accept (generation ID, version, acknowledgement, new key)
+            A->>DB: lock owned trip and recheck version, preview, policy and locks
+            alt still eligible
+                A->>DB: commit schedule, report, version and acceptance outcome together
+                A-->>C: canonical saved itinerary
+            else stale, expired or protected
+                A-->>C: controlled error, preserve saved itinerary
+            end
+        end
     else invalid/unavailable/conflict
         A->>DB: mark run failed safely
-        A-->>C: stable error; no partial itinerary
+        A-->>C: stable error, no partial itinerary
     end
 ```
 
@@ -785,9 +807,12 @@ sequenceDiagram
 3. If the key exists with a different hash, return `409`.
 4. If it exists and succeeded, return/fetch the prior result version without new paid calls.
 5. If it is actively in progress, return `409 OPERATION_IN_PROGRESS` (or the existing operation representation).
-6. If it is stale beyond a configured threshold, mark/claim retry under a database lock and record the prior attempt. Do not assume the prior provider call was free; budgets count attempts.
+6. Expire abandoned work under lock and reject late completions. Do not retry external work automatically; count prior attempts. A replay cannot extend preview eligibility.
 
-The final itinerary and successful run update commit together. A database failure after external calls wastes those calls but does not lie about committed state. The same idempotency key lets the client recover safely.
+Generation finalizes a preview, not an itinerary. Only acceptance commits the
+canonical itinerary and successful acceptance outcome together. A database
+failure after external calls does not imply a save. Replay the same operation
+key to recover its outcome without repeating the work.
 
 ## 7. LLM planning contract
 
@@ -941,9 +966,9 @@ verification is unavailable because Docker CLI is absent. M10 is ready for human
 final review, not committed. PR #18 orchestration/persistence remain planned;
 PR #17's future unified image is not certified by static no-conflict review.
 
-The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
-source-rights resolution and persistence to PR #18, superseding earlier PR #17
-orchestration references. PR #16 makes no live calls and adds no dependencies.
+The revised sequence assigns Docker to PR #17, synthetic orchestration and
+persistence to PR #18, and real-world rights clearance and integration to
+PR #19. PR #16 makes no live calls and adds no dependencies.
 The optional LLM repair described above is a separate future design; PR #16 implements
 one deterministic repair attempt and revalidation, with no LLM fallback.
 

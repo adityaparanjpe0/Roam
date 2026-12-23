@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-22 PR #18 Milestone 1, owner: user with Codex assistance. Documentation
+  only on `feat/itinerary-orchestration`, starting from clean PR #17 merge
+  `4dc07e3` (supersedes M6's local-only status below). The user approved the
+  15-milestone plan with synthetic-only PR #18 and required real-world grounding
+  and live AI integration in PR #19, superseding the prior editing assignment.
+  [ADR 0022](adr/0022-itinerary-orchestration.md) records source rights,
+  warning acceptance, bounded deterministic repair and the separate review/save
+  boundary. No endpoint, migration, provider permission or live activation
+  added. Next, only upon approval: M2 request and response schemas.
+
 - 2026-12-22 PR #17 Milestone 6, owner: user with Codex assistance. Local
   review on `feat/unified-docker-environment` from M5 commit `a4803ca`
   (supersedes M5's uncommitted status below), compared with local main

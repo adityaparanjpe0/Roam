@@ -1,0 +1,162 @@
+# ADR 0022: Review before save; separate synthetic and real-world planning
+
+2026-12-22 · Owner: user with Codex assistance · Approved direction, PR #18
+Milestone 1 (documentation only). Supersedes earlier roadmap assignments and
+automatic saving on generation, **not** the restrictions in
+[0017](0017-google-places-discovery.md), [0018](0018-routing-foundation.md),
+[0019](0019-structured-itinerary-proposals.md) and
+[0020](0020-deterministic-feasibility-engine.md).
+
+## PR #18: offline vertical slice
+
+An owner generates a preview from a saved trip, reviews the evidence and
+explicitly accepts it. Only that acceptance can replace the saved itinerary.
+Real destination-based AI planning is a required product objective assigned
+to **PR #19**, not a claim about this demonstration.
+
+Keep one synchronous FastAPI service and PostgreSQL. Use direct calls to the
+existing provider interfaces and services, not HTTP calls to Roam itself.
+One coordinator owns the work budget; small mapping functions handle these
+boundaries. No new provider framework, dependencies, workers or queues.
+
+1. **Snapshot:** authenticate, check CSRF on writes, authorize by trip and
+   owner, check version and reserve the operation. Close the transaction.
+2. **Discovery:** select the source on the server. Supply a deterministic
+   multi-stop fictional catalog ranked by trip interests, not the four
+   placeholder coordinates as geographic evidence. Map stable source IDs to
+   unique proposal IDs and keep the reverse lookup private. Reject insufficient
+   coverage; never repeat or invent places to fill dates.
+3. **Proposal:** pass validated preferences and permitted candidate fields to
+   [generate_proposal](../../backend/app/services/itinerary_proposals.py)
+   without live access. Keep strict schema, date and ID checks. The proposal
+   is still `not_checked`. Resolve labels, prices and locations from the
+   trusted lookup, never from generated text.
+4. **Evidence:** use only required directed same-day adjacent legs, deduplicated
+   by endpoints and mode. Match synthetic route fixtures to the catalog.
+   Carry local opening windows, provenance, observation time, cost basis,
+   certainty and currency separately from model input. No guessed travel
+   times, hours, exchange rates or zero prices.
+5. **Validation:** call [repair_schedule](../../backend/app/services/feasibility_repair.py)
+   once. It already validates, attempts at most one eligible deterministic
+   shift and fully revalidates changes. No second repair, model retry or
+   partial repair output. Record original and final classifications separately.
+6. **Review:** return a normalized owner-only preview, not a canonical write.
+   Show “Synthetic demonstration” and mock model provenance on preview and
+   reload, even if every check passes. Never describe fixtures as real venues,
+   directions, reservations or evidence of model quality.
+
+For D inclusive days (1–14), use at most min(6D, 56) candidates, four local
+searches, one mock proposal and four activities per day. For A activities
+covering every date, at most A − D ≤ 42 directed legs; reuse them during repair.
+No external planning requests or billable tokens. Keep the 64 KiB context
+limit; reject rather than truncate. Initial policy v1: 09:00–19:00 trip local
+time, 30–180 minute activities, walking, 15-minute buffer. Show these as
+planning defaults, not user-supplied facts.
+
+## Save policy v1
+
+Use the **delivered proposal and its final report**, not repair eligibility or
+the original report. Apply the first matching row. Rules are enforced on the
+server; acknowledgement does not change a report.
+
+| Evidence or outcome | Decision |
+|---|---|
+| Untrusted source, malformed/invalid input, missing proposal/report, failed repair, any error, failed check or INFEASIBLE | Reject; no save |
+| Any unresolved time, overlap check or required leg, including `ROUTE_UNVERIFIED` | Block save; explain missing coverage. Travel and overlap can be not applicable only when no adjacent pair exists. |
+| FEASIBLE, complete applicable coverage, no issues | Eligible for explicit acceptance, including a fully revalidated REPAIRED schedule |
+| UNVERIFIED with only the warnings below and matching coverage gaps | Require explicit acknowledgement of this preview; keep “Partially verified” and all warnings after saving |
+| Anything else, including unexplained incomplete coverage or an unknown warning | Block save by default |
+
+Allowed warnings: hours → `HOURS_UNKNOWN`; budget → `BUDGET_UNKNOWN`,
+`COST_UNKNOWN`, `COST_ESTIMATED`; preferences → `PREFERENCES_NOT_VERIFIED`.
+Known closures, confirmed or estimated budget overruns and insufficient route
+gaps are never waivable. Unknown cost remains null and excluded from the
+known subtotal. A shift ending UNVERIFIED is not a verified repair.
+
+## Consistency and retention boundaries
+
+- Use the existing session/error conventions. Filter every trip/run lookup by
+  owner and trip; cross-owner access returns the same 404 as missing. Never
+  trust a submitted owner, provider, verdict or edited activity collection.
+- Reserve by owner, operation and key, hashing the normalized request including
+  trip ID and base version. After authorization, replay matching outcomes
+  before testing a stale version; reject mismatched hashes. Allow one active
+  generation per trip. Expire abandoned attempts under lock; fence late
+  completions and never restart an external call automatically.
+- Recheck owner/version when finalizing a preview. Proposed acceptance window:
+  30 minutes. Enforce expiry on access independently of cleanup. Separate
+  acceptance eligibility from replay: never regenerate on a replay or let a
+  replay revive an expired preview. Specify bounded outcome retention and
+  cleanup before adding storage.
+- On acceptance lock the owned trip first. Recheck version, preview identity,
+  expiry, policy, acknowledgement, replacement intent and locks. Reject
+  replacement of protected records. Commit days, stable activity UUIDs,
+  permitted evidence, report, version increment and acceptance outcome together.
+  Use a separate idempotent acceptance operation. Failure leaves the previous
+  itinerary intact. Retrieval reads saved records without provider calls.
+- Store only permitted normalized fields and bounded metrics. Never keep raw
+  prompts, completions, vendor payloads, login material or sensitive log text.
+  Reuse existing trip/day/activity tables; a database run record is justified
+  for cross-request replay and concurrency, not a new infrastructure service.
+
+## PR #19: required real-world integration roadmap
+
+**No live access is approved.** A source must pass each use separately;
+missing evidence means deny that use. This is a design assessment, not a
+license grant. Recheck official terms, region and account before a pilot.
+
+| Source and fields | Discovery and scheduling | External LLM | Storage, display and future PDF |
+|---|---|---|---|
+| Roam fictional catalog and routes | Offline only in #18 | Mock only in #18 | Normalized facts with synthetic label; preserve label in any future export |
+| Owner-entered trip preferences | Use authorized trip snapshot | Only minimized, approved fields; no identity/session data; review free text separately | Existing owner-only records; no automatic inclusion of private notes in exports |
+| Ordinary Google Places and Routes | Preserve existing authorized standalone uses; no planner reuse without clearance | Do not transmit, including paraphrases | Existing attributed displays only. Place ID caching exceptions do not authorize saved place details, route times or PDFs. |
+| Reviewed Wikidata CC0 structured facts and original team observations | Candidate pilot after provenance and coverage review | Only cleared labels/categories and necessary facts | Only cleared fields; record provenance and any notices through saved UI and future PDF |
+| Model-selected IDs and times | Validate independently; not evidence of hours, cost or travel | No recursive prompting | Save only resolved, accepted fields if upstream and model terms permit; never raw output |
+
+1. **Prove one destination first.** Review a small versioned snapshot of
+   [Wikidata structured facts](https://www.wikidata.org/wiki/Wikidata:Licensing)
+   (entity ID, label, category, coordinates, locality). Check each item's
+   origin; exclude linked prose, media and vendor-derived content. Resolve
+   destination ambiguity and timezone before discovery. For a small walking
+   pilot evaluate dated, independently measured team observations for each
+   directed leg and first-hand hours/prices. No scraping. Coverage will be
+   limited; reject unsupported destinations or missing required legs.
+2. **Record evidence before enabling a source.** For each field document
+   source/version, license link, permitted transformations, LLM transfer,
+   retention/refresh deadline, attribution, UI and redistribution rights.
+   Exclude expired or prohibited fields from previews, replay storage and
+   saved data. Future PDF must read only export-cleared canonical fields.
+   [Places policies](https://developers.google.com/maps/documentation/places/web-service/policies),
+   [Routes policies](https://developers.google.com/maps/documentation/routes/policies)
+   and [Google service terms, §§10, 20](https://cloud.google.com/maps-platform/terms/maps-service-terms)
+   do not establish this whole workflow. Agent Tools' linked grounded output
+   and limited retention exceptions are not clearance to extract, modify and
+   redistribute editable rows. Changing routers cannot clear upstream data.
+3. **Version the boundary, not the engine.** Reuse the Places and Routes
+   protocols. Add reviewed-source variants to the synthetic-only
+   [candidate context](../../backend/app/schemas/itinerary_proposals.py)
+   and [feasibility inputs](../../backend/app/schemas/feasibility.py), domain
+   provenance and route checks. Keep v1 rejection tests. Validate current
+   and previous-day hours, local timezone/DST, route direction/mode/freshness,
+   and USD cost certainty/basis. Preserve the deterministic checks; unknown
+   is not success. Version the report scope and persisted provenance. Separate
+   data source from model mode: live Groq on fictional inputs is still synthetic.
+4. **Qualify a free model run.** Recheck [Groq terms](https://console.groq.com/docs/legal/services-agreement),
+   [retention](https://console.groq.com/docs/your-data), [limits](https://console.groq.com/docs/rate-limits)
+   and actual account eligibility. Keep Compose and CI offline. Require separate
+   human approval and confirmed zero-cost access; no billing activation. Reuse
+   explicit Groq access and the existing guard: one attempt, no retries, 4,096
+   completion tokens including reasoning, prepared input bytes + 512 + 4,096
+   reserved against 8,000, one in flight, two attempts/minute and ten/day or
+   stricter account limits. Reservation is conservative, not actual token usage.
+   Process-local counters are not billing guarantees. Oversize inputs fail
+   before transmission. Enforce an overall deadline, not just HTTP phase limits.
+5. **Verify before claiming real grounding.** Pilot local approved catalog and
+   route data first (zero external discovery/routing requests, at most one
+   approved Groq request). If a network router is later cleared, cap at five
+   attempts or the smaller remaining shared allowance, preflight the leg count
+   and charge failures. Test mixed/expired sources, failed providers, privacy,
+   no silent fake fallback, saved provenance and export exclusions offline.
+   Only after approval compare a live result with independently checked facts,
+   measure calls/tokens/latency and verify owner-only reload. Report unsupported
+   coverage explicitly. Lack of a free permitted route keeps that pilot blocked.

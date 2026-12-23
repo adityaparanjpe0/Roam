@@ -5,6 +5,14 @@
 
 ## 1. Working agreement
 
+PR #18 follows [ADR 0022](adr/0022-itinerary-orchestration.md). Implement one
+of the approved 15 milestones per approval. Use focused tests between integration
+checkpoints; consolidate documentation and record evidence. Stop for review
+with changes, checks, rationale, blockers, suggested commit and a short restart
+prompt. The human commits. Keep fixtures offline and preserve the synthetic-only
+contracts. PR #19 owns real-world grounding; neither roadmap nor API keys
+authorize provider requests or billing changes.
+
 PR #16 Milestone 1 callers use prepare_feasibility with the existing PR #15
 proposal/context plus FeasibilityEvidence and FeasibilityPolicyInput. A returned
 snapshot is not_checked, never a feasibility certificate. Keep all evidence and
@@ -13,8 +21,8 @@ HTTP blocked. See [ADR 0020](adr/0020-deterministic-feasibility-engine.md) for t
 contracts and ten review boundaries. After each approved milestone, run focused
 tests and applicable existing backend gates, record evidence, then stop for human
 review/commit. Do not advance automatically. No live calls or installs are needed.
-PR #17 owns unified Docker configuration; PR #18 owns orchestration and real-data
-rights/evidence resolution. Do not alter their infrastructure in PR #16.
+PR #17 owns unified Docker configuration; PR #18 owns synthetic orchestration
+and PR #19 owns real-world integration. Do not alter their infrastructure in PR #16.
 
 PR #16 Milestone 2: handle prepare_feasibility's invalid-input result before calling
 app.domain.feasibility_temporal.validate_temporal(snapshot). The temporal result
