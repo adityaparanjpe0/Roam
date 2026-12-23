@@ -18,6 +18,7 @@ from app.db.planner_run_repository import generation_key_used_on_another_trip
 from app.db.trip_repository import get_owned_trip
 from app.schemas.itineraries import GenerateItineraryRequest
 from app.services import generation_admission as admission
+from app.services.generation_snapshot import SCHEDULING_POLICY_V1, InvalidGenerationTrip
 from app.services.trips import TripNotFound, TripStorageUnavailable, TripVersionConflict
 from tests.migration_support import migration_config
 
@@ -95,6 +96,30 @@ def reserve(trip: tuple[UUID, UUID], key: UUID) -> admission.GenerationReservati
 def expire_lease(run: PlannerRun) -> None:
     run.created_at = PAST
     run.expires_at = PAST + timedelta(minutes=1)
+
+
+def test_reservation_keeps_the_locked_version_after_edit(engine: Engine) -> None:
+    trip = create_trip(engine)
+    first = reserve(trip, uuid4())
+    with Session(engine) as db, db.begin():
+        stored = db.get_one(Trip, trip[1])
+        stored.version = 2
+        stored.interests = ["outdoors"]
+    assert first.policy == SCHEDULING_POLICY_V1
+    assert first.trip.base_version == 1
+    assert first.trip.to_proposal_preferences().interests == ["culture"]
+
+
+def test_invalid_snapshot_does_not_consume_key_or_active_slot(engine: Engine) -> None:
+    trip = create_trip(engine)
+    key = uuid4()
+    with Session(engine) as db, db.begin():
+        db.get_one(Trip, trip[1]).interests = []
+    with pytest.raises(InvalidGenerationTrip):
+        admit(trip, key)
+    with Session(engine) as db, db.begin():
+        db.get_one(Trip, trip[1]).interests = ["culture"]
+    assert reserve(trip, key).trip.interests == ("culture",)
 
 
 def test_owner_scope_and_normalized_replay(engine: Engine) -> None:

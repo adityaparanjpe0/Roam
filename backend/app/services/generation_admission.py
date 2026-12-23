@@ -1,8 +1,8 @@
 """Reserve or replay generation before any planning, in one short transaction."""
 
 import json
-from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta
+from dataclasses import dataclass
+from datetime import datetime, timedelta
 from hashlib import sha256
 from uuid import UUID
 
@@ -22,7 +22,12 @@ from app.db.planner_run_repository import (
 )
 from app.db.session import get_engine
 from app.db.trip_repository import get_owned_trip
+from app.schemas.feasibility import FeasibilityPolicyInput
 from app.schemas.itineraries import GenerateItineraryRequest
+from app.services.generation_snapshot import (
+    SCHEDULING_POLICY_V1,
+    GenerationTripSnapshot,
+)
 from app.services.trips import TripNotFound, TripStorageUnavailable, TripVersionConflict
 
 GENERATION_LEASE = timedelta(minutes=1)
@@ -43,30 +48,13 @@ class GenerationNoLongerActive(ValueError):
 
 
 @dataclass(frozen=True, slots=True)
-class GenerationTripSnapshot:
-    """Planning inputs captured at the reserved version, not live ORM state."""
-
-    trip_id: UUID
-    base_version: int
-    title: str
-    destination_label: str
-    timezone: str
-    start_date: date
-    end_date: date
-    traveler_count: int
-    currency: str
-    budget_per_person_minor: int | None
-    interests: tuple[str, ...]
-    free_text_constraints: str | None = field(repr=False)
-
-
-@dataclass(frozen=True, slots=True)
 class GenerationReservation:
     """Only a newly reserved operation authorizes running the planner."""
 
     generation_id: UUID
     expires_at: datetime
     trip: GenerationTripSnapshot
+    policy: FeasibilityPolicyInput = SCHEDULING_POLICY_V1
 
 
 @dataclass(frozen=True, slots=True)
@@ -188,20 +176,7 @@ def admit_generation(
             return GenerationReservation(
                 generation_id=run.id,
                 expires_at=expires_at,
-                trip=GenerationTripSnapshot(
-                    trip_id=trip.id,
-                    base_version=trip.version,
-                    title=trip.title,
-                    destination_label=trip.destination_label,
-                    timezone=trip.timezone,
-                    start_date=trip.start_date,
-                    end_date=trip.end_date,
-                    traveler_count=trip.traveler_count,
-                    currency=trip.currency,
-                    budget_per_person_minor=trip.budget_per_person_minor,
-                    interests=tuple(trip.interests),
-                    free_text_constraints=trip.free_text_constraints,
-                ),
+                trip=GenerationTripSnapshot.from_trip(trip),
             )
     except (DatabaseConfigurationError, SQLAlchemyError):
         raise TripStorageUnavailable from None

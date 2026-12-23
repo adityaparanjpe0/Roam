@@ -33,7 +33,9 @@ workflow. PR #19 owns required real-world destination grounding, field-level
 rights clearance and separately authorized live AI integration. This decision
 supersedes earlier sequencing and immediate-save descriptions. Milestone 2
 adds wire schemas, Milestone 3 adds storage, and Milestone 4 adds internal
-generation admission. No itinerary endpoint or acceptance service exists yet.
+generation admission. Milestone 5 adds validated, detached trip inputs and the
+explicit v1 scheduling defaults. No itinerary endpoint or acceptance service
+exists yet.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is

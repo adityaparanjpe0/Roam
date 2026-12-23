@@ -135,6 +135,21 @@ the owner/version/active-lease fence in their write transaction, not during
 planning. Admission never changes the accepted itinerary; replacement and
 activity-lock checks still belong to acceptance.
 
+### M5 trip snapshot and scheduling policy
+
+Generation admission validates the locked trip against the existing proposal
+preference contract before committing. The returned snapshot carries the trip
+ID and base version separately from proposal preferences and owns its immutable
+interest tuple. Only fields defined by the existing trip contract are projected:
+the reserved JSON preferences envelope and provider IDs are not planner inputs.
+A missing budget or free-text constraint stays null; invalid required inputs
+fail admission rather than being filled with defaults.
+
+The reservation carries the validated v1 policy separately. Its local-day
+window bounds scheduling, the duration limits bound individual stops, and
+walking plus the buffer define checks for adjacent stops. These defaults do
+not assert venue hours, route availability, or the traveler's preferred mode.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;

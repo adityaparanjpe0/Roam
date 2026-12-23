@@ -8,6 +8,17 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 5, owner: user with Codex assistance. M4 is
+  committed as `6593a2d`; M5 is uncommitted on `feat/itinerary-orchestration`.
+  [Generation snapshots](../backend/app/services/generation_snapshot.py) capture
+  validated planning inputs under the existing trip lock, then expose detached
+  preferences and a separate v1 scheduling policy. Unknown budgets stay null;
+  uncontracted preference JSON and provider IDs are not projected. No candidate
+  discovery, API, schema, or provider changes.
+- 128 focused tests passed on disposable loopback PostgreSQL 17.0, including
+  snapshot/contract checks and admission rollback and version regressions.
+  Ruff and targeted mypy checks passed. The temporary cluster was removed.
+
 - 2026-12-23 PR #18 Milestone 4, owner: user with Codex assistance. M3 is
   committed as `3d2c209`; M4 is uncommitted on `feat/itinerary-orchestration`.
   [Generation admission](../backend/app/services/generation_admission.py) locks
