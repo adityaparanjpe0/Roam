@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router'
 import { useAuth } from '../features/auth/authContext'
+import ItinerarySection from '../features/trip/ItinerarySection'
 import SavedTripDetails from '../features/trip/SavedTripDetails'
 import { useSavedTrip } from '../features/trip/useSavedTrip'
 import { savedTripsFeedback } from '../features/trip/savedTripsFeedback'
@@ -8,7 +9,7 @@ import '../features/trip/SavedTrips.css'
 import '../features/trip/TripDetails.css'
 
 function OwnedTrip({ tripId, retryAuth }: { tripId: string; retryAuth: () => void }) {
-  const { state, retry } = useSavedTrip(tripId)
+  const { state, retry, syncItineraryVersion } = useSavedTrip(tripId)
   const alert = useRef<HTMLParagraphElement>(null)
   const result = useRef<HTMLDivElement>(null)
   const recoveryFocus = useRef(false)
@@ -20,7 +21,13 @@ function OwnedTrip({ tripId, retryAuth }: { tripId: string; retryAuth: () => voi
   }, [state])
 
   if (state.status === 'loading') return <div aria-busy="true"><p role="status" aria-atomic="true">Loading trip details…</p></div>
-  if (state.status === 'success') return <div ref={result} tabIndex={-1}><SavedTripDetails trip={state.trip} /></div>
+  if (state.status === 'success') return <div ref={result} tabIndex={-1}>
+    <SavedTripDetails trip={state.trip} />
+    <ItinerarySection trip={state.trip} onAccepted={syncItineraryVersion} onReloadTrip={() => {
+      recoveryFocus.current = true
+      retry()
+    }} onCheckAccount={retryAuth} />
+  </div>
 
   const unavailable = state.error.code === 'RESOURCE_NOT_FOUND'
   const invalid = state.error.code === 'VALIDATION_FAILED'

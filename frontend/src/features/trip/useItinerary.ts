@@ -24,10 +24,11 @@ interface Lifecycle {
   activity: 'idle' | 'loading' | Mutation['kind']
   error: ItineraryApiError | null
   canRetry: boolean
+  retryOperation: Mutation['kind'] | null
 }
 
 function initial(tripId: string): Lifecycle {
-  return { tripId, saved: { status: 'loading' }, preview: null, activity: 'loading', error: null, canRetry: false }
+  return { tripId, saved: { status: 'loading' }, preview: null, activity: 'loading', error: null, canRetry: false, retryOperation: null }
 }
 
 function retryWithSameKey(error: ItineraryApiError): boolean {
@@ -61,6 +62,7 @@ function load(scope: Scope, update: (apply: (state: Lifecycle) => Lifecycle) => 
       saved: !hide && state.saved.status === 'saved' ? state.saved : { status: 'error', error },
       preview: hide ? null : state.preview,
       canRetry: !hide && state.canRetry,
+      retryOperation: hide ? null : state.retryOperation,
     }))
   }).finally(() => { if (scope.active === controller) scope.active = undefined })
 }
@@ -104,7 +106,7 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
     const controller = new AbortController()
     scope.active = controller
     scope.retry = undefined
-    setLifecycle((previous) => ({ ...previous, activity: operation.kind, error: null, canRetry: false }))
+    setLifecycle((previous) => ({ ...previous, activity: operation.kind, error: null, canRetry: false, retryOperation: null }))
     let accepted: SavedItinerary | undefined
     try {
       if (operation.kind === 'generating') {
@@ -130,7 +132,7 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
       scope.retry = canRetry ? operation : undefined
       const hide = error.code === 'AUTHENTICATION_REQUIRED' || error.code === 'RESOURCE_NOT_FOUND' && operation.kind === 'generating'
       setLifecycle((previous) => ({
-        ...previous, activity: 'idle', error, canRetry,
+        ...previous, activity: 'idle', error, canRetry, retryOperation: canRetry ? operation.kind : null,
         saved: hide ? { status: 'error', error } : previous.saved,
         preview: hide ? null : error.code === 'PREVIEW_EXPIRED' && previous.preview
           ? { ...previous.preview, status: 'expired' } : previous.preview,

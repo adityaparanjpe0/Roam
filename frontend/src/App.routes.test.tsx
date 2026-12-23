@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { errorResponse } from './test/itineraryFixtures'
 
 const user = { id: '00000000-0000-0000-0000-000000000001', email: 'alice@example.com', display_name: 'Alice' }
 const trip = {
@@ -15,6 +16,7 @@ function open(path: string, authenticated = true) {
     if (url === '/api/auth/me') return Promise.resolve(authenticated ? Response.json({ user }) : new Response(null, { status: 401 }))
     if (url === '/api/v1/trips?limit=20') return Promise.resolve(Response.json({ items: [trip], next_cursor: null }))
     if (url === `/api/v1/trips/${trip.id}`) return Promise.resolve(Response.json({ ...trip, timezone: 'Europe/Lisbon', traveler_count: 2, budget_per_person_minor: 75050, currency: 'USD', interests: ['food'], free_text_constraints: null, status: 'draft', created_at: trip.updated_at }))
+    if (url === `/api/v1/trips/${trip.id}/itinerary`) return Promise.resolve(errorResponse('ITINERARY_NOT_FOUND', 404))
     throw new Error('Unexpected request')
   })
   vi.stubGlobal('fetch', fetch)
@@ -50,7 +52,8 @@ test('direct trip navigation independently retrieves canonical saved details', a
   expect(await screen.findByRole('heading', { name: trip.title })).toBeInTheDocument()
   expect(screen.getByRole('heading', { name: 'Trip details', level: 1 })).toHaveFocus()
   expect(screen.getByRole('link', { name: 'Back to My Trips' })).toHaveAttribute('href', '/trips')
-  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', `/api/v1/trips/${trip.id}`])
+  expect(await screen.findByRole('button', { name: 'Generate itinerary' })).toBeEnabled()
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', `/api/v1/trips/${trip.id}`, `/api/v1/trips/${trip.id}/itinerary`])
 })
 
 test('a guest dashboard sends no protected request and still links to the creation form', async () => {

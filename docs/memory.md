@@ -8,6 +8,24 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 14, owner: user with Codex assistance. M13 is
+  committed as `48e8721`. The authenticated trip details page now mounts the
+  [itinerary review UI](../frontend/src/features/trip/ItinerarySection.tsx) and
+  [timeline](../frontend/src/features/trip/ItineraryPlan.tsx). Preview and saved
+  views stay separate; replacement is explicit, acknowledgement cannot unblock
+  an ineligible preview, and ambiguous retries reuse the original operation.
+  Timelines use the trip timezone; group budget totals retain estimated and
+  unknown costs. Synthetic labeling and warnings remain visible after saving.
+- M14 verification on Node 24.22.3: 30 focused itinerary/route tests and 25
+  focused route regressions passed; the full frontend suite passed all 497
+  tests in 27 files. TypeScript, ESLint, production build and Git whitespace
+  checks passed. Mock-only Chrome verification covered empty, multi-day
+  preview, warnings, accepted-after-refresh and recovery views at 375, 768
+  and 1440 CSS px, plus overflow checks at 320 and 720 CSS px (2× density).
+  Keyboard generation, day navigation, acknowledgement and save worked with
+  no JavaScript console errors or non-local requests. No backend changes or
+  backend regression rerun.
+
 - 2026-12-23 PR #18 Milestone 13, owner: user with Codex assistance. M12 is
   committed as `4386cf3`. The [typed itinerary client](../frontend/src/api/itineraries.ts)
   validates preview/saved payloads at runtime and uses an 85-second generation

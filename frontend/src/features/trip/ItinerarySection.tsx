@@ -1,0 +1,174 @@
+import { useLayoutEffect, useRef, useState } from 'react'
+import type { FormEvent, Ref } from 'react'
+import type { ItineraryPreview, SavedItinerary } from '../../api/itineraries'
+import type { TripResponse } from '../../api/trips'
+import ItineraryPlan from './ItineraryPlan'
+import { useItinerary } from './useItinerary'
+import './Itinerary.css'
+
+interface Props {
+  trip: TripResponse
+  onAccepted: (plan: SavedItinerary) => void
+  onReloadTrip: () => void
+  onCheckAccount: () => void
+}
+
+function ReviewActions({ plan, saved, expired, disabled, saving, onAccept }: {
+  plan: ItineraryPreview
+  saved: boolean
+  expired: boolean
+  disabled: boolean
+  saving: boolean
+  onAccept: (acknowledge: boolean) => void
+}) {
+  const [acknowledged, setAcknowledged] = useState(false)
+  const requiresAck = plan.validation.acknowledgement_required
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!disabled && !expired && plan.validation.save_eligible && (!requiresAck || acknowledged)) onAccept(acknowledged)
+  }
+
+  if (expired || !plan.validation.save_eligible) return <p className="itinerary-review-note">
+    {expired ? 'This preview has expired. Generate a new preview to save a plan.'
+      : 'This preview cannot be saved because required planning evidence is missing.'}
+  </p>
+
+  return <form className="itinerary-review" onSubmit={submit}>
+    <h4>{saved ? 'Replace your saved itinerary?' : 'Save this itinerary?'}</h4>
+    {saved && <p>Saving this preview replaces your current itinerary.</p>}
+    {requiresAck && <label className="itinerary-ack">
+      <input type="checkbox" checked={acknowledged} disabled={disabled}
+        onChange={(event) => setAcknowledged(event.target.checked)} />
+      <span>I’ve reviewed the planning notes and understand what is unverified.</span>
+    </label>}
+    <button className="itinerary-button itinerary-primary" type="submit" disabled={disabled || (requiresAck && !acknowledged)}>
+      {saving ? 'Saving itinerary…' : saved ? 'Replace saved itinerary' : 'Save itinerary'}
+    </button>
+  </form>
+}
+
+function PlanHeader({ headingRef, title, validation, expired }: {
+  headingRef: Ref<HTMLHeadingElement>
+  title: string
+  validation: SavedItinerary['validation']
+  expired: boolean
+}) {
+  return <header className="itinerary-plan-header">
+    <h3 ref={headingRef} tabIndex={-1}>{title}</h3>
+    <p className="itinerary-verdict">
+      {expired ? 'Preview expired · ' : ''}{validation.status === 'FEASIBLE' ? 'All applicable demo checks passed' : 'Partially verified'}
+    </p>
+  </header>
+}
+
+export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onCheckAccount }: Props) {
+  const [justSaved, setJustSaved] = useState(false)
+  const lifecycle = useItinerary(trip.id, trip.version, handleAccepted)
+  const { activity, error, preview, canRetry, retryOperation } = lifecycle
+  const saved = lifecycle.saved.status === 'saved' ? lifecycle.saved.itinerary : null
+  const [showSavedFor, setShowSavedFor] = useState<string | null>(null)
+  const showPreview = preview !== null && preview.itinerary.generation_id !== showSavedFor
+  const shown = showPreview ? preview.itinerary : saved
+  const expired = showPreview && preview.status === 'expired'
+  const busy = activity !== 'idle'
+  const sessionError = error?.code === 'AUTHENTICATION_REQUIRED' || error?.code === 'CSRF_FAILED'
+  const versionConflict = error?.code === 'VERSION_CONFLICT'
+  const retryingSave = retryOperation === 'accepting'
+  const canGenerate = lifecycle.saved.status !== 'loading' && lifecycle.saved.status !== 'error'
+    && !sessionError && !versionConflict && !retryingSave
+  const mainHeading = useRef<HTMLHeadingElement>(null)
+  const planHeading = useRef<HTMLHeadingElement>(null)
+  const errorMessage = useRef<HTMLParagraphElement>(null)
+  const moveFocus = useRef(false)
+
+  useLayoutEffect(() => {
+    if (!moveFocus.current || busy) return
+    moveFocus.current = false
+    if (error) errorMessage.current?.focus()
+    else (planHeading.current ?? mainHeading.current)?.focus()
+  }, [busy, error, shown?.generation_id, showPreview])
+
+  function handleAccepted(plan: SavedItinerary) {
+    onAccepted(plan)
+    setJustSaved(true)
+  }
+
+  function generate() {
+    moveFocus.current = true
+    setJustSaved(false)
+    void lifecycle.generate(saved !== null || error?.code === 'REPLACEMENT_REQUIRED')
+  }
+
+  function accept(acknowledged: boolean) {
+    moveFocus.current = true
+    setJustSaved(false)
+    void lifecycle.accept(acknowledged)
+  }
+
+  function retry() {
+    moveFocus.current = true
+    void lifecycle.retry()
+  }
+
+  function reload() {
+    moveFocus.current = true
+    lifecycle.reload()
+  }
+
+  const status = activity === 'loading' ? 'Loading itinerary…'
+    : activity === 'generating' ? 'Generating a demo preview. This may take up to about a minute.'
+    : activity === 'accepting' ? 'Saving itinerary…'
+    : justSaved ? 'Itinerary saved.'
+    : expired ? 'The itinerary preview has expired.'
+    : showPreview ? 'Itinerary preview is ready for review.' : ''
+
+  return <section className="itinerary-section" aria-labelledby="trip-itinerary-heading">
+    <header className="itinerary-heading">
+      <div>
+        <h2 id="trip-itinerary-heading" ref={mainHeading} tabIndex={-1}>Itinerary</h2>
+        <p><strong>Synthetic demonstration.</strong> Stops, routes, and costs are fictional, not destination recommendations.</p>
+      </div>
+      {canGenerate && shown && <button className="itinerary-button itinerary-secondary" type="button"
+        disabled={busy} onClick={generate}>
+        {preview ? 'Generate a new preview' : 'Generate replacement preview'}
+      </button>}
+    </header>
+    <p className="itinerary-status" role="status" aria-atomic="true">{status}</p>
+    {error && <div className="itinerary-error">
+      <p ref={errorMessage} tabIndex={-1} role="alert">{error.message}</p>
+      <div className="itinerary-buttons">
+        {sessionError ? <button type="button" className="itinerary-button itinerary-secondary" onClick={onCheckAccount}>
+          Recheck sign-in
+        </button> : versionConflict ? <button type="button" className="itinerary-button itinerary-secondary" onClick={onReloadTrip}>
+          Reload trip and itinerary
+        </button> : canRetry ? <button type="button" className="itinerary-button itinerary-secondary" disabled={busy} onClick={retry}>
+          {retryingSave ? 'Retry saving the same preview' : 'Retry the same generation'}
+        </button> : lifecycle.saved.status === 'error' && error.code !== 'RESOURCE_NOT_FOUND'
+          ? <button type="button" className="itinerary-button itinerary-secondary" disabled={busy} onClick={reload}>Retry loading itinerary</button> : null}
+      </div>
+    </div>}
+    {saved && preview && <div className="itinerary-view-switch">
+      <button type="button" className="itinerary-button itinerary-secondary" onClick={() => {
+        moveFocus.current = true
+        setShowSavedFor(showPreview ? preview.itinerary.generation_id : null)
+      }}>{showPreview ? 'View saved itinerary' : 'Return to preview'}</button>
+      {showPreview && <p>This preview does not change your saved itinerary.</p>}
+    </div>}
+    {shown ? <>
+      <PlanHeader headingRef={planHeading} title={showPreview ? 'Unsaved preview' : 'Saved itinerary'}
+        validation={shown.validation} expired={expired} />
+      <ItineraryPlan key={`plan-${shown.generation_id}`} plan={shown} />
+      {showPreview && <ReviewActions key={`review-${preview.itinerary.generation_id}`} plan={preview.itinerary}
+        saved={saved !== null} expired={expired}
+        disabled={busy || canRetry || sessionError || versionConflict}
+        saving={activity === 'accepting'} onAccept={accept} />}
+    </> : lifecycle.saved.status === 'empty' && <div className="itinerary-empty">
+      <h3>No saved itinerary yet</h3>
+      <p>Generate a day-by-day preview with activities, travel gaps, and a spending summary. Review it before deciding what to save.</p>
+      {canGenerate && <button className="itinerary-button itinerary-primary" type="button"
+        disabled={busy} onClick={generate}>
+        {error?.code === 'REPLACEMENT_REQUIRED' ? 'Generate replacement preview' : 'Generate itinerary'}
+      </button>}
+    </div>}
+  </section>
+}

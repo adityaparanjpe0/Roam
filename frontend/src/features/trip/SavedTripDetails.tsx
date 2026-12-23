@@ -23,10 +23,6 @@ function SavedTripDetails({ trip }: { trip: TripResponse }) {
       </ul> : 'No interests provided.'}</dd></div>
       <div className="trip-details-wide"><dt>Additional preferences or constraints</dt><dd className="trip-details-preferences">{trip.free_text_constraints?.trim() ? trip.free_text_constraints : 'No additional preferences provided.'}</dd></div>
     </dl>
-    <section className="saved-trips-panel" aria-labelledby="trip-itinerary-heading">
-      <h2 id="trip-itinerary-heading">Itinerary</h2>
-      <p>Itinerary details are not available in this view. The current API returns saved trip preferences, without itinerary activities or confirmation of whether an itinerary has been generated.</p>
-    </section>
   </>
 }
 

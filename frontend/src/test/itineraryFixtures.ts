@@ -50,6 +50,45 @@ export function savedFixture(trip_version = 2): SavedItinerary {
   }
 }
 
+/** Two-day demo for timeline and visual checks; no real places or route data. */
+export function multiDayPreview(): ItineraryPreview {
+  const plan = previewFixture()
+  const base = plan.days[0].activities[0]
+  const travel = { mode: 'walking', status: 'available', duration_seconds: 840, buffer_seconds: 900 } as const
+  const dayOne = [
+    { ...base, title: 'Lantern Market tasting', location_label: 'Lantern Market', starts_at: '2030-01-01T15:00:00Z', ends_at: '2030-01-01T16:00:00Z' },
+    { ...base, id: '5863ad74-75f9-48cb-9cd2-16082dc33701', title: 'Juniper Print Studio', category: 'culture' as const,
+      starts_at: '2030-01-01T16:45:00Z', ends_at: '2030-01-01T17:45:00Z',
+      estimated_cost_minor: 1800, cost_certainty: 'estimated' as const, cost_basis: 'per_person' as const, travel_from_previous: travel },
+    { ...base, id: 'dd2fd7d1-65df-465f-8eb6-ee778018b2db', title: 'Cedar Canal garden walk', category: 'outdoors' as const,
+      starts_at: '2030-01-01T18:30:00Z', ends_at: '2030-01-01T19:15:00Z',
+      estimated_cost_minor: 0, cost_certainty: 'confirmed' as const, travel_from_previous: travel },
+  ]
+  const dayTwo = [{
+    ...base, id: 'e259972d-d03b-4c2d-9ac2-fc13753c9b01', title: 'Paper Harbor gallery', category: 'culture' as const,
+    starts_at: '2030-01-02T15:30:00Z', ends_at: '2030-01-02T16:20:00Z',
+    estimated_cost_minor: 1200, cost_certainty: 'confirmed' as const,
+  }]
+  return {
+    ...plan,
+    days: [{ ...plan.days[0], activities: dayOne }, {
+      id: 'a5a06be7-0796-459e-8ee6-4e764046d621', date: '2030-01-02', activities: dayTwo,
+    }],
+    budget: { ...plan.budget, known_group_minor: 4800, confirmed_group_minor: 1200, estimated_group_minor: 3600 },
+    validation: {
+      ...plan.validation,
+      coverage: plan.validation.coverage.map((check) => ({
+        ...check,
+        status: check.category === 'hours' ? 'unverified' : ['travel', 'overlap'].includes(check.category) ? 'passed' : check.status,
+      })),
+      issues: [...plan.validation.issues,
+        { code: 'HOURS_UNKNOWN', activity_ids: [dayOne[0].id], severity: 'warning', message: 'Opening hours could not be verified.' },
+        { code: 'COST_ESTIMATED', activity_ids: [dayOne[1].id], severity: 'warning', message: 'Some costs are estimated.' },
+      ],
+    },
+  }
+}
+
 export function errorResponse(code: string, status: number, details: Record<string, unknown> = {}): Response {
   return Response.json({ error: { code, request_id: REQUEST_KEY, message: 'private upstream text', details } }, { status })
 }
