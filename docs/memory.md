@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 6, owner: user with Codex assistance. M5 is
+  committed as `5aa3947`; M6 is uncommitted on `feat/itinerary-orchestration`.
+  [Offline discovery](../backend/app/services/synthetic_discovery.py) ranks
+  56 fictional activities across all eight interests, deduplicates by fixture
+  key, and applies the per-trip cap and existing proposal context byte limit.
+  The private lookup carries synthetic location IDs; costs and hours remain
+  unknown. 62 focused tests passed (19 discovery cases plus snapshot and
+  proposal contract/preparation tests). Ruff format/lint and targeted mypy
+  passed. No DB, live providers, or Milestone 7 orchestration.
+
 - 2026-12-23 PR #18 Milestone 5, owner: user with Codex assistance. M4 is
   committed as `6593a2d`; M5 is uncommitted on `feat/itinerary-orchestration`.
   [Generation snapshots](../backend/app/services/generation_snapshot.py) capture

@@ -150,6 +150,24 @@ window bounds scheduling, the duration limits bound individual stops, and
 walking plus the buffer define checks for adjacent stops. These defaults do
 not assert venue hours, route availability, or the traveler's preferred mode.
 
+### M6 offline candidate discovery
+
+The [synthetic catalog](../../backend/app/providers/synthetic_activity_catalog.py)
+contains 56 authored activities, interleaved across all eight trip interests.
+Discovery takes one local pass: deduplicate by stable fixture key, put
+interest matches first, then supplement from the remaining catalog up to
+`min(6D, 56)`. Identical duplicate rows collapse; conflicting definitions or
+fewer than one distinct candidate per day fail without fabricating coverage.
+Trip destination, free text and budget are not treated as geographic or
+availability evidence.
+
+The proposal context contains the allowlisted fields and stable candidate IDs.
+The reverse lookup keeps synthetic location IDs private and represents
+missing cost and opening-hours evidence as unknown. The existing proposal
+contract enforces its byte bound; discovery never truncates preference text to
+fit. This catalog does not replace the standalone Places adapter or authorize
+real-source use.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;

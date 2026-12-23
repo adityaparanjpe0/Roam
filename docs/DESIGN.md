@@ -34,7 +34,8 @@ rights clearance and separately authorized live AI integration. This decision
 supersedes earlier sequencing and immediate-save descriptions. Milestone 2
 adds wire schemas, Milestone 3 adds storage, and Milestone 4 adds internal
 generation admission. Milestone 5 adds validated, detached trip inputs and the
-explicit v1 scheduling defaults. No itinerary endpoint or acceptance service
+explicit v1 scheduling defaults. Milestone 6 adds offline synthetic discovery
+and an interest-ranked catalog. No itinerary endpoint or acceptance service
 exists yet.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
