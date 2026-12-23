@@ -8,6 +8,19 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 13, owner: user with Codex assistance. M12 is
+  committed as `4386cf3`. The [typed itinerary client](../frontend/src/api/itineraries.ts)
+  validates preview/saved payloads at runtime and uses an 85-second generation
+  timeout; ordinary requests retain 10 seconds. The [local lifecycle hook](../frontend/src/features/trip/useItinerary.ts)
+  separates saved and preview data, preserves the original key/body for
+  explicit retries after ambiguous failures, and synchronizes the saved trip
+  version through the existing metadata hook. It is ready for M14 UI wiring.
+- M13 verification: 135 focused Vitest cases passed (including the shared trip
+  transport regressions); all 10 itinerary cases passed again after final
+  client adjustments. TypeScript, ESLint and Git whitespace checks passed
+  using cached Node 24.22.3. No live requests, dependencies or backend changes;
+  full frontend regression and browser verification remain M14 work.
+
 - 2026-12-23 PR #18 Milestone 12, owner: user with Codex assistance. M11 is
   committed as `bd7bf4f`. M12 wires the
   [authenticated itinerary routes](../backend/app/api/itineraries.py) to the

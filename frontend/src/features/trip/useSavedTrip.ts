@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { getTrip, TripApiError } from '../../api/trips'
 import type { TripResponse } from '../../api/trips'
+import type { SavedItinerary } from '../../api/itineraries'
 
 type SavedTripState =
   | { status: 'loading' }
@@ -34,5 +35,13 @@ export function useSavedTrip(tripId: string) {
     setAttempt((previous) => previous + 1)
   }
 
-  return { state, retry }
+  function syncItineraryVersion(itinerary: SavedItinerary) {
+    setState((previous) => {
+      if (previous.status !== 'success' || previous.trip.id !== itinerary.trip_id
+        || previous.trip.version >= itinerary.trip_version) return previous
+      return { status: 'success', trip: { ...previous.trip, version: itinerary.trip_version } }
+    })
+  }
+
+  return { state, retry, syncItineraryVersion }
 }
