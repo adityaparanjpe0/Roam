@@ -116,6 +116,25 @@ because this slice needs one predecessor at most, not a reusable route cache.
 Downgrade refuses to lose any run or synthetic activity; it is not a data
 cleanup mechanism.
 
+### M4 generation admission (2026-12-23)
+
+The [admission service](../../backend/app/services/generation_admission.py)
+locks the owned trip first, then checks the generation key before the version.
+The digest includes the canonical trip UUID, base version and normalized
+replacement intent. Only a new, committed reservation returns planning inputs.
+An identical active key returns its existing run; a different active key is
+blocked. Across trips, the owner/operation/key unique constraint decides races;
+the losing transaction rolls back without changing the prior reservation.
+
+The active lease is one minute from PostgreSQL wall time, independent of the
+preview acceptance window. Under the trip lock, an abandoned run becomes
+terminal on matching replay or admission of a fresh key. Its original key is
+never reused, and replay of an expired preview retains the original outcome
+and expiry while flagging it as expired. Future completion writers must use
+the owner/version/active-lease fence in their write transaction, not during
+planning. Admission never changes the accepted itinerary; replacement and
+activity-lock checks still belong to acceptance.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;

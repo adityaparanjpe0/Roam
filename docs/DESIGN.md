@@ -32,8 +32,8 @@ PR #18 plans the synthetic, offline generate → review → accept → retrieve
 workflow. PR #19 owns required real-world destination grounding, field-level
 rights clearance and separately authorized live AI integration. This decision
 supersedes earlier sequencing and immediate-save descriptions. Milestone 2
-adds wire schemas and Milestone 3 adds storage only. No itinerary endpoint,
-generation admission or acceptance service is implemented yet.
+adds wire schemas, Milestone 3 adds storage, and Milestone 4 adds internal
+generation admission. No itinerary endpoint or acceptance service exists yet.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
@@ -582,8 +582,10 @@ index permits one in-progress generation per trip, not one per process.
 Database checks bound JSON size and provenance, not arbitrary payload safety.
 Future writers must project approved fields and validate typed outcomes; never
 store prompts, raw provider output, tokens or secrets. See [ADR 0022](adr/0022-itinerary-orchestration.md)
-for retention and service responsibilities. The repository and admission
-logic belong to M4; these constraints alone do not implement request replay.
+for retention and service responsibilities. M4 admission combines the owned
+trip row lock with these constraints to reserve or replay generation without
+changing the canonical itinerary. A one-minute active lease is independent
+of preview acceptance expiry.
 
 ### `daily_usage`
 

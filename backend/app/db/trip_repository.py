@@ -20,7 +20,9 @@ def get_owned_trip(
 ) -> Trip | None:
     statement = select(Trip).where(Trip.id == trip_id, Trip.owner_id == owner_id)
     if for_update:
-        statement = statement.with_for_update()
+        statement = statement.with_for_update().execution_options(
+            populate_existing=True
+        )
     return db.scalar(statement)
 
 

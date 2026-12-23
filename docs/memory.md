@@ -8,6 +8,21 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 4, owner: user with Codex assistance. M3 is
+  committed as `3d2c209`; M4 is uncommitted on `feat/itinerary-orchestration`.
+  [Generation admission](../backend/app/services/generation_admission.py) locks
+  the owned trip, replays normalized keys before checking versions, and uses
+  the existing unique constraints to arbitrate races. A one-minute active
+  lease and completion fence protect against interrupted or stale work;
+  replay neither renews preview eligibility nor modifies accepted records.
+  No migration, API wiring, provider calls or M5 work.
+- On disposable loopback PostgreSQL 17.0: 113 focused tests passed (13 new
+  [admission cases](../backend/tests/integration/test_generation_admission.py),
+  plus planner storage, trip PATCH/DELETE and wire schemas). Concurrent cases
+  use independent sessions. Existing Starlette/HTTPX warning only; Ruff
+  format/lint and mypy passed for touched Python files. Temporary cluster
+  stopped and removed; no development database changes.
+
 - 2026-12-23 PR #18 Milestone 3, owner: user with Codex assistance. M2
   committed as `b9cab79`; M3 local review on `feat/itinerary-orchestration`.
   [Revision 0003](../backend/migrations/versions/0003_itinerary_generation.py)
