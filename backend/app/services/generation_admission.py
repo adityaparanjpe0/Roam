@@ -106,7 +106,7 @@ def _replay(run: PlannerRun, digest: bytes, now: datetime) -> GenerationReplay:
         error_code=run.error_code,
         expires_at=run.expires_at,
         preview_expired=(
-            run.status == "preview_ready"
+            run.status in {"preview_ready", "committed"}
             and run.expires_at is not None
             and run.expires_at <= now
         ),
@@ -182,20 +182,28 @@ def admit_generation(
         raise TripStorageUnavailable from None
 
 
-def lock_generation_for_completion(
+def lock_generation_claim(
     db: Session, *, owner_id: UUID, trip_id: UUID, run_id: UUID
-) -> PlannerRun:
-    """Guard a future outcome write; caller must write within this transaction."""
+) -> tuple[PlannerRun, int, datetime]:
+    """Lock parent first; the caller may only expire a stale active claim."""
     trip = _lock_owned_trip(db, owner_id, trip_id)
     run = get_generation(db, owner_id=owner_id, trip_id=trip_id, run_id=run_id)
     if run is None:
         raise TripNotFound
-    if (
-        run.status != "in_progress"
-        or run.expires_at is None
-        or run.expires_at <= _database_now(db)
-    ):
+    if run.status != "in_progress" or run.expires_at is None:
         raise GenerationNoLongerActive
-    if run.base_version != trip.version:
-        raise TripVersionConflict(trip.version)
+    return run, trip.version, _database_now(db)
+
+
+def lock_generation_for_completion(
+    db: Session, *, owner_id: UUID, trip_id: UUID, run_id: UUID
+) -> PlannerRun:
+    """Guard a successful write in this same transaction."""
+    run, version, now = lock_generation_claim(
+        db, owner_id=owner_id, trip_id=trip_id, run_id=run_id
+    )
+    if run.expires_at is None or run.expires_at <= now:
+        raise GenerationNoLongerActive
+    if run.base_version != version:
+        raise TripVersionConflict(version)
     return run

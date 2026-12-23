@@ -8,6 +8,19 @@
 
 ### Verified facts
 
+- 2026-12-23 PR #18 Milestone 10, owner: user with Codex assistance. M9 is
+  committed as `d9b30cc`; M10 is uncommitted on `feat/itinerary-orchestration`.
+  [Generation](../backend/app/services/itinerary_generation.py) runs offline
+  between admission and an owner/version/lease-checked ledger write. Stored
+  previews include a private candidate mapping, 30-minute acceptance expiry
+  and separate sanitized metrics. One-minute cooperative budget; no retries.
+  The food fixture exercises an eligible preview requiring acknowledgement.
+  No acceptance, canonical writes, migration, endpoint, or frontend changes.
+- 133 focused tests passed on disposable PostgreSQL 17.0, including 13 new
+  [generation cases](../backend/tests/integration/test_itinerary_generation.py).
+  Mock proposal and route calls held no checked-out connection. Ruff format,
+  lint and mypy passed on seven files. Temporary cluster removed; no live calls.
+
 - 2026-12-23 PR #18 Milestone 9, owner: user with Codex assistance. M8 is
   committed as `57026d5`; M9 is uncommitted on `feat/itinerary-orchestration`.
   [Synthetic review](../backend/app/services/synthetic_review.py) calls the

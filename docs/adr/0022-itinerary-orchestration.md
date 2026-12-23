@@ -219,6 +219,30 @@ coverage can require acknowledgement. This service records no acknowledgement
 and performs no acceptance or persistence. The offline checkpoint composes the
 existing stages in tests, not in a production coordinator.
 
+### M10 offline generation coordinator
+
+[Generation](../../backend/app/services/itinerary_generation.py) receives the
+authenticated principal ID from its caller. Admission commits before discovery.
+Only a fresh reservation runs the offline stages. Finalization locks the owned
+trip first, checks the active run, lease and version, and writes one terminal
+outcome or a validated preview. A stale version records a rejection, not a
+preview. An interrupted or rolled-back completion remains subject to the
+original lease; no automatic regeneration. Replays retain the original expiry.
+
+The one-minute monotonic budget starts before admission. Stage checks are
+cooperative, not preemption of a running synchronous function. The database
+lease is independently checked at finalization and after flushing a preview.
+Acceptance expiry is 30 minutes from finalization. The ledger stores the M2
+preview plus the private mapping from generation-scoped activity UUIDs to
+candidate IDs; only the preview is returned. Nothing replaces accepted data.
+
+Offline metrics report elapsed milliseconds through preparation of the final
+write (not commit latency), stage durations, counts, review outcomes and zero
+external requests. There is no token measurement for the mock. The food
+fixtures add three directed walks and three local opening windows so a
+default-policy schedule can exercise bounded repair and warning acknowledgement.
+Prices remain unknown. Unsupported legs still block saving.
+
 ## PR #19: required real-world integration roadmap
 
 **No live access is approved.** A source must pass each use separately;

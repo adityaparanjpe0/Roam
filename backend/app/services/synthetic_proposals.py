@@ -28,5 +28,12 @@ def generate_synthetic_proposal(
 ) -> SyntheticProposal:
     """Call after admission commits; this path never opens a DB session."""
     discovery = discover_synthetic_candidates(snapshot)
+    return propose_from_discovery(discovery, policy)
+
+
+def propose_from_discovery(
+    discovery: SyntheticDiscovery, policy: FeasibilityPolicyInput
+) -> SyntheticProposal:
+    """Separate the one mock call so the coordinator can budget both stages."""
     generation = generate_proposal(discovery.context, fixture_policy=policy)
     return SyntheticProposal(discovery, policy, generation)

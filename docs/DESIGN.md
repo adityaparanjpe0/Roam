@@ -39,8 +39,9 @@ and an interest-ranked catalog. Milestone 7 passes those candidates to the
 existing proposal service in offline multi-stop mock mode. Milestone 8
 resolves those proposals against local synthetic evidence for PR #16.
 Milestone 9 adds offline feasibility review, bounded repair and save
-eligibility. No production coordinator, itinerary endpoint or acceptance
-service is wired yet.
+eligibility. Milestone 10 coordinates these offline stages between admission
+and a fenced preview write, with a one-minute cooperative deadline and
+sanitized stage metrics. No itinerary endpoint or acceptance service is wired.
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
