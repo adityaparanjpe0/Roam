@@ -1,12 +1,16 @@
 # Roam MVP handoff
 
-2026-12-23 PR #18: [ADR 0022](adr/0022-itinerary-orchestration.md) sets
+2026-12-24 · PR #19: follow the [17-milestone roadmap](pr19-roadmap.md)
+and [ADR 0023](adr/0023-real-world-generation.md). See [memory](memory.md)
+for the latest completed work. Chicago only; no worldwide coverage claim.
+
+PR #18 merged at `5bb2663`: [ADR 0022](adr/0022-itinerary-orchestration.md) sets
 the scope. The synthetic planner supports owner-only generation, explicit
 review and atomic save, uncertainty labels after reload, and preservation
 of a prior itinerary on failure. See the [final review packet](pr18-final-review.md)
-for verification evidence and review status. PR #19 owns **required
+for pre-merge verification evidence. PR #19 owns **required
 real-world destination grounding and live AI integration**, not manual editing.
-See the [pilot and rights gates](adr/0022-itinerary-orchestration.md#pr-19-required-real-world-integration-roadmap).
+See the [current rights gates](provider-rights.md).
 Editing, locking, replanning and PDF remain later work. Earlier PR numbering
 and live-data assignments below are historical.
 

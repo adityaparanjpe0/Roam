@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M1 · Owner: user with Codex assistance. Approved
+  [ADR 0023 direction](adr/0023-real-world-generation.md) refines ADR 0022's
+  pilot: Chicago first, offline imports, proposed local pedestrian precompute
+  subject to [rights and quality review](provider-rights.md). Docs only.
+  Offline v2 synthetic 3-day/18-candidate probe: 6,412 prepared bytes vs
+  3,392 available; compact projection 3,086 before new instructions.
+  No live calls or runtime changes. Next after approval: [M2](pr19-roadmap.md),
+  reviewed-source contracts only. Route clearance, real coverage, final prompt
+  fit and free-account qualification remain open.
+
 - 2026-12-23 PR #18 Milestone 15, owner: user with Codex assistance. M14 is
   committed as `fb36c2f`. The [extended Compose smoke](../backend/scripts/smoke_compose.py)
   verified generation, warning acknowledgement, acceptance, replay, and an
@@ -19,8 +29,8 @@
   tests on Node 24.22.3, plus 93 affected tests and a fresh build after the copy
   fix. Ruff, strict mypy, TypeScript, ESLint and Compose config passed.
   [Review packet](pr18-final-review.md) records the 57 ms single synthetic run,
-  verification boundaries and PR #19 rights gates. Ready for human review,
-  not merged; no live providers or real OAuth used.
+  verification boundaries and PR #19 rights gates. M15 committed as `bad395d`;
+  PR #18 merged at `5bb2663`. No live providers or real OAuth used in M15.
 
 - 2026-12-23 PR #18 Milestone 14, owner: user with Codex assistance. M13 is
   committed as `48e8721`. The authenticated trip details page now mounts the

@@ -27,8 +27,13 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+**2026-12-24 · PR #19 design, not runtime:** [ADR 0023](adr/0023-real-world-generation.md)
+extends the same coordinator with reviewed, destination-independent snapshots
+and separately gated inference. Chicago is the only required pilot. See the
+[rights boundary](provider-rights.md) and [milestones](pr19-roadmap.md).
+
 **2026-12-22 decision — [ADR 0022](adr/0022-itinerary-orchestration.md):**
-PR #18 implements the synthetic, offline generate → review → accept → retrieve
+PR #18 (merged at `5bb2663`) implements the synthetic, offline generate → review → accept → retrieve
 workflow. PR #19 owns required real-world destination grounding, field-level
 rights clearance and separately authorized live AI integration. This decision
 supersedes earlier sequencing and immediate-save descriptions. Milestone 2
@@ -1030,8 +1035,8 @@ All 28 deterministic correctness rows and corpus hash match the M9 run. No
 production algorithm/interface changes were required. Local final backend result:
 1,482 passed, 136 PostgreSQL opt-in skips, zero failures; local Docker/Compose
 verification is unavailable because Docker CLI is absent. M10 is ready for human
-final review, not committed. PR #18 orchestration/persistence remain planned;
-PR #17's future unified image is not certified by static no-conflict review.
+final review at that historical PR #16 checkpoint. That static review did not
+certify PR #17's image. PR #18 orchestration and persistence have since merged.
 
 The revised sequence assigns Docker to PR #17, synthetic orchestration and
 persistence to PR #18, and real-world rights clearance and integration to
