@@ -1,6 +1,6 @@
 # Roam
 
-Roam is a planned AI-native travel planner built by two student developers.
+Roam is an AI-native travel planner in development by two student developers.
 See the [product handoff](docs/handoff.md) and [technical design](docs/DESIGN.md)
 for the MVP scope and architecture.
 
@@ -30,11 +30,17 @@ For the optional timing command and measured results, see the
 Current code includes FastAPI trip CRUD with owner-scoped queries,
 PostgreSQL/SQLAlchemy migrations, Google OIDC/database-backed sessions, the
 authenticated creation form, My Trips dashboard and individual saved metadata
-details. See [Saved trips](docs/SAVED_TRIPS.md) for implemented contracts,
-launch instructions, verification and limitations. AI planning/maps/editing/PDF
-controls and production deployment remain planned. Automated frontend fixtures
-do not prove live authentication or backend ownership; real-service verification
-and current blockers are recorded separately in [project memory](docs/memory.md).
+details. PR #18 adds **synthetic itinerary planning**: create a trip, open it
+from My Trips, choose **Generate itinerary**, review the schedule and warnings,
+and choose **Save itinerary**. Reopen the trip or refresh to retrieve the saved
+plan. A replacement preview leaves the saved plan unchanged until acceptance.
+Demo stops, routes and prices are fictional. Real-world grounding, maps,
+itinerary editing, PDF export and production deployment remain future work.
+
+See [Saved trips](docs/SAVED_TRIPS.md) for metadata contracts,
+the [itinerary API](docs/DESIGN.md#ai-operations) for planning contracts and
+timeouts, and the [PR #18 review packet](docs/pr18-final-review.md) for verification
+evidence and limitations.
 
 Follow the [backend setup instructions](backend/README.md) to install
 dependencies, start the local server, and run the available checks. Use the

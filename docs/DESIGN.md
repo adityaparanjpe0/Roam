@@ -28,7 +28,7 @@ not database readiness, production serving, or a new business API. See the
 ## 1. Context and design goals
 
 **2026-12-22 decision — [ADR 0022](adr/0022-itinerary-orchestration.md):**
-PR #18 plans the synthetic, offline generate → review → accept → retrieve
+PR #18 implements the synthetic, offline generate → review → accept → retrieve
 workflow. PR #19 owns required real-world destination grounding, field-level
 rights clearance and separately authorized live AI integration. This decision
 supersedes earlier sequencing and immediate-save descriptions. Milestone 2
@@ -43,7 +43,9 @@ eligibility. Milestone 10 coordinates these offline stages between admission
 and a fenced preview write, with a one-minute cooperative deadline and
 sanitized stage metrics. Milestone 11 adds explicit owner-scoped acceptance,
 atomic canonical writes, and saved itinerary retrieval. Milestone 12 exposes
-those services through the authenticated REST endpoints below.
+those services through the authenticated REST endpoints below. M13–14 connect
+the typed browser client and the itinerary review UI. M15 verification and
+remaining limitations are recorded in the [review packet](pr18-final-review.md).
 
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
@@ -777,8 +779,10 @@ lease/deadline exhaustion is `504`, and unexpected failures are a generic
 
 The Vite development proxy gives only the generation path 75 seconds upstream
 inactivity timeout, above M10's existing 60-second cooperative generation budget.
-The earlier 35/45/50-second proposal does not match M10. Ordinary API traffic
-keeps its 15-second proxy timeout. M12 adds no browser-side timeout.
+The browser allows 85 seconds for generation. Ordinary requests retain the
+15-second Vite proxy timeout and 10-second browser timeout. A browser timeout
+does not roll back a backend operation; a user-triggered retry after an
+ambiguous result reuses the original key and payload.
 
 Illustrative replan request:
 

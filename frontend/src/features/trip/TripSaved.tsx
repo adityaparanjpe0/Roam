@@ -17,7 +17,7 @@ function TripSaved({ trip, onCreateAnother }: TripSavedProps) {
   return (
     <section className="trip-review" aria-labelledby={`${id}-heading`} aria-describedby={`${id}-notice`}>
       <h2 ref={heading} id={`${id}-heading`} tabIndex={-1}>Trip saved</h2>
-      <p id={`${id}-notice`} role="status">Your trip details were saved to your account. They remain saved after a refresh. Itinerary planning is coming later.</p>
+      <p id={`${id}-notice`} role="status">Your trip details were saved to your account. Open the saved trip to generate a synthetic itinerary preview.</p>
       <dl className="trip-summary">
         <div><dt>Title</dt><dd>{trip.title}</dd></div>
         <div><dt>Destination</dt><dd>{trip.destination_label}</dd></div>

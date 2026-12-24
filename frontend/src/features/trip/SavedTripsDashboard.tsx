@@ -149,7 +149,7 @@ function SavedTripsDashboard({ page = false }: { page?: boolean }) {
         <a className="saved-trips-new primary-link" href="/#create-trip"><span aria-hidden="true">+</span> Plan a New Trip</a>
       </header>
       <div className="saved-trips-content">{content}</div>
-      <p className="saved-trips-note">Saved trip details from your account. Itinerary planning is not available yet.</p>
+      <p className="saved-trips-note">Open a saved trip to generate, review, or revisit its synthetic itinerary.</p>
     </section>
   )
 }

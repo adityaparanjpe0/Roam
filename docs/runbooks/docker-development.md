@@ -130,20 +130,27 @@ file or local overrides. Do not run the overlays manually against your project.
 - **Smoke:** the [overlay](../../compose.smoke.yml) reuses the development
   services on an internal network. The first missing-URL startup is deliberately
   rejected. A corrected startup must reach Alembic head. A synthetic identity
-  exercises real sessions, CSRF, trip creation, retrieval and logout through
-  Vite. The runner checks frontend setting names and looks for a synthetic
-  OAuth code and test password in logs without printing them. It recreates
-  the stack and must retrieve the trip without creating it again.
+  exercises real sessions, CSRF, trip creation, typed generation, required
+  warning acknowledgement, explicit acceptance and same-key replay through
+  Vite. It tests stale regeneration and verifies the saved itinerary stays
+  unchanged. The runner checks frontend settings and logs without printing
+  credentials or OAuth callback query values. It recreates the full stack
+  on the same isolated PostgreSQL volume and compares the typed canonical
+  itinerary fingerprint, including stable activity IDs, cost certainty and
+  warnings. It emits only allowlisted generation counts and timings.
 
 The database test command has a 300-second timeout. Smoke readiness waits
-are capped at 120 seconds per startup and each HTTP probe process at 60 seconds.
+are capped at 120 seconds per startup. The creation probe has 120 seconds
+and the retrieval probe has 60 seconds.
 The script cleans up its own test resources on exit, including on normal
 interrupts. If Docker itself stops or the script is forcibly killed, inspect
 only the printed random test projects before taking action. Never prune
 volumes or reset the development database to fix a test failure.
 
-These checks supplement the ordinary frontend and backend suites. They do not
-verify browser rendering, host file events, live Google login or hosted CI.
+These commands supplement the ordinary frontend and backend suites; the
+automated Compose smoke uses HTTP, not a browser. The [PR #18 review packet](../pr18-final-review.md)
+distinguishes browser evidence from smoke and regression checks. Neither the
+isolated runner nor the browser fixtures require live Google login.
 To check hot updates manually, change a visible heading in a local branch and
 confirm the browser updates without a page reload. Save a harmless Python
 edit under `backend/app`, watch `docker compose logs -f backend` for Uvicorn

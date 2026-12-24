@@ -1,12 +1,26 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-23
+> Last updated: 2026-12-24
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-23 PR #18 Milestone 15, owner: user with Codex assistance. M14 is
+  committed as `fb36c2f`. The [extended Compose smoke](../backend/scripts/smoke_compose.py)
+  verified generation, warning acknowledgement, acceptance, replay, and an
+  identical canonical fingerprint across full container recreation on a
+  disposable PostgreSQL volume. Real Chrome completed the flow with synthetic
+  auth and verified refresh, replacement preview and stale-version recovery.
+  Removed obsolete trip-flow copy; no migration or production auth changes.
+- Final local gates: 1,857 backend tests with PostgreSQL 18.7; 497 frontend
+  tests on Node 24.22.3, plus 93 affected tests and a fresh build after the copy
+  fix. Ruff, strict mypy, TypeScript, ESLint and Compose config passed.
+  [Review packet](pr18-final-review.md) records the 57 ms single synthetic run,
+  verification boundaries and PR #19 rights gates. Ready for human review,
+  not merged; no live providers or real OAuth used.
 
 - 2026-12-23 PR #18 Milestone 14, owner: user with Codex assistance. M13 is
   committed as `48e8721`. The authenticated trip details page now mounts the

@@ -15,7 +15,8 @@ deletion controls and PDF export are not implemented by this frontend feature.
 | [useSavedTrips](../frontend/src/features/trip/useSavedTrips.ts) | One bounded page, cursor history, explicit retry/refresh, pending guard and cancellation. |
 | [SavedTripList](../frontend/src/features/trip/SavedTripList.tsx), [TripCard](../frontend/src/features/trip/TripCard.tsx) | Typed presentation, stable trip UUID keys and links; no requests or invented enrichment. |
 | [TripDetailsPage](../frontend/src/routes/TripDetailsPage.tsx), [useSavedTrip](../frontend/src/features/trip/useSavedTrip.ts) | Route UUID, independent canonical read, account/error gates and back navigation. |
-| [SavedTripDetails](../frontend/src/features/trip/SavedTripDetails.tsx) | Saved facts/preferences and explicit itinerary limitation. |
+| [SavedTripDetails](../frontend/src/features/trip/SavedTripDetails.tsx) | Saved trip facts and preferences. |
+| [ItinerarySection](../frontend/src/features/trip/ItinerarySection.tsx) | Synthetic preview, explicit acceptance and canonical itinerary on the same authenticated page. |
 | [Trip client](../frontend/src/api/trips.ts) | Existing relative URLs, runtime parsing, safe errors, cookies, cancellation and deadline. |
 | [Formatting helpers](../frontend/src/features/trip/tripFormatting.ts) | Calendar dates, inclusive days, traveler labels and integer minor-unit currency display. |
 
@@ -167,9 +168,8 @@ fixtures demonstrate rendering/navigation without Google or a database; they
 must never be described as live authenticated FastAPI/PostgreSQL verification.
 No real end-to-end pass is claimed until the prerequisites and steps above run.
 
-The itinerary section explicitly states that the API does not return activities
-or establish whether generation occurred. It does not invent an empty itinerary,
-activities or inactive generation/edit/export buttons. Future features must add
-typed authoritative itinerary contracts, retain the stable UUID/timezone/version,
-extend this section with real data and preserve backend ownership/validation.
-Shared mutation/cache coordination can be reconsidered when that work exists.
+Metadata responses still do not infer itinerary presence from trip status. PR #18
+uses a [separate owner-scoped itinerary API](DESIGN.md#ai-operations) for loading,
+generation and explicit acceptance; only `404 ITINERARY_NOT_FOUND` means there
+is no saved itinerary. See the [review packet](pr18-final-review.md) for evidence
+from the real application with synthetic authentication and providers.

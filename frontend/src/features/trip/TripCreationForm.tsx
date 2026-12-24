@@ -71,7 +71,7 @@ function TripCreationForm({ values, onChange, onSubmit, errors = {}, focusOnMoun
       setSubmitAttempt((previous) => previous + 1)
     }}>
       <h2 id={headingId}>Trip details</h2>
-      <p className="trip-form-help" id={helpId}>Review your details, then choose Save trip to save them to your account. Itinerary planning is coming later.</p>
+      <p className="trip-form-help" id={helpId}>Review your details, then choose Save trip to save them to your account. Open the saved trip to generate a synthetic itinerary preview.</p>
       <p className="trip-form-help">Sign in using the account controls before saving. Signing in leaves this page and clears unsaved details.</p>
       <p className="trip-form-help">Required fields are marked. Additional preferences are optional.</p>
       <p className="trip-form-help">The review ignores surrounding spaces; your entered text stays unchanged when you return to edit.</p>

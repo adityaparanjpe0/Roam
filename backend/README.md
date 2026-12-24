@@ -181,7 +181,17 @@ settings and a migrated local database. See [AUTH](../docs/AUTH.md) for actual
 contracts, private local environment setup, startup and troubleshooting, and the
 [manual checklist](../docs/auth-manual-checklist.md) for live verification.
 
-## Itinerary proposals — PR #15
+## Synthetic itinerary API — PR #18
+
+Authenticated generation returns a typed preview without mutating the saved
+itinerary. Explicit acceptance checks the version, warning acknowledgement
+and server-side eligibility before atomically saving it. Retrieval reads
+canonical rows in chronological order. See the [API contracts](../docs/DESIGN.md#ai-operations)
+for endpoints and idempotency. Run `./scripts/verify-compose.sh smoke` from the
+repository root for a credential-free check with disposable PostgreSQL. Use
+the [review packet](../docs/pr18-final-review.md) for evidence and limitations.
+
+## Historical proposal evaluation — PR #15
 
 Final smoke evidence: all three small prompt-v2 synthetic scenarios passed local
 acceptance across approved runs, including a two-day proposal. Earlier v1 failures
@@ -197,8 +207,9 @@ Latest live smoke: one approved Groq request authenticated and returned usage,
 but local INVALID_SCHEMA rejection stopped the experiment. No accepted proposal;
 two cases unrun. See the runbook before requesting any renewed live verification.
 
-Internal proposal generation is offline by default; no endpoint, saved itinerary
-or feasibility claim. Run `uv run --locked python -m scripts.evaluate_itinerary_proposals`
+This evaluation targets internal proposal parsing only, not the PR #18
+endpoint, saved itinerary or feasibility validation. Run
+`uv run --locked python -m scripts.evaluate_itinerary_proposals`
 from backend/ for eight synthetic scenarios with zero provider requests. See
 the [proposal runbook](../docs/runbooks/itinerary-proposals.md) for metrics,
 configuration and the separately approved three-request Groq smoke procedure.
