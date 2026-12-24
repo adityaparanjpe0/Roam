@@ -8,6 +8,19 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M2 · Owner: user with Codex assistance. Added
+  [reviewed-source domain](../backend/app/domain/reviewed_sources.py) and
+  [strict inputs](../backend/app/schemas/reviewed_sources.py) without changing
+  synthetic v1 or wiring runtime generation. Server-owned grants are scoped
+  to an exact provenance record, field and use; parsing does not grant access.
+  Explicit UTC freshness is checked for new use; permitted historical reads
+  retain stale evidence without qualifying it for planning. Zero, estimated
+  and unknown costs remain distinct. Focused reviewed, proposal and feasibility
+  contract checks: 122 passed; targeted Ruff and mypy passed.
+  No evidence TTL or actual field clearance has been assigned. Apply the
+  [rights gates](provider-rights.md) when reviewing real sources. Next after
+  approval: [M3 destination resolution](pr19-roadmap.md).
+
 - 2026-12-24 · PR #19 M1 · Owner: user with Codex assistance. Approved
   [ADR 0023 direction](adr/0023-real-world-generation.md) refines ADR 0022's
   pilot: Chicago first, offline imports, proposed local pedestrian precompute
