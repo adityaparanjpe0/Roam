@@ -170,15 +170,24 @@ def test_invalid_input_reports_failure_and_preserves_output(
     assert output.read_bytes() == b"existing catalog"
 
 
-def test_default_registry_never_uses_synthetic_fixture_coverage(tmp_path: Path) -> None:
+@pytest.mark.parametrize("mode", [[], ["--dry-run"]])
+def test_default_registry_never_uses_synthetic_fixture_coverage(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], mode: list[str]
+) -> None:
     other = destination_fixture("chicago-us-il")
     row = source_row(destination_id=other.destination_id)
     review = make_review(other, row)
     (tmp_path / "review.json").write_text(review.model_dump_json(), encoding="utf-8")
     assert (
-        main(args_for(tmp_path, [row], destination_id=other.destination_id), as_of=NOW)
+        main(
+            [*args_for(tmp_path, [row], destination_id=other.destination_id), *mode],
+            as_of=NOW,
+        )
         == 1
     )
+    summary = json.loads(capsys.readouterr().out)
+    assert summary["processed"] == summary["accepted"] == summary["rejected"] == 0
+    assert summary["failures"] == ["Reviewed geographic coverage is unavailable."]
     assert not (tmp_path / "catalog.json").exists()
 
 

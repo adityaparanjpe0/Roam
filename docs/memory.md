@@ -8,6 +8,15 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M4B · Owner: user with Codex assistance. **Blocked**:
+  the [bounded Wikidata query and fallback](data/chicago-provenance.md) are
+  recorded. Sandbox connection failed; one out-of-sandbox attempt timed out
+  without a response. No rows acquired, accepted or rejected; no catalog.
+  Chicago coverage and fresh field clearances are still unapproved. The
+  importer rejects both Chicago dry run and publication with fixture-only
+  coverage; 96 focused tests and targeted Ruff/mypy passed. Resume M4B with
+  a usable export, reviewed rectangle and trusted grants. M5 not started.
+
 - 2026-12-24 · PR #19 M4A · Owner: user with Codex assistance. Implemented
   [offline catalog import and reload](runbooks/reviewed-place-import.md).
   Separate trusted manifests pin normalized input values and field grants.
