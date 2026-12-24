@@ -1,4 +1,5 @@
 import { AuthError, csrfCookie } from './auth'
+import { calendarDate, integer, readJson, record, request, RequestTimeout, text, timestamp, UUID_PATTERN } from './http'
 import type { Interest } from '../features/trip/tripCreationModels'
 
 /** Wire contract for POST /api/v1/trips, not editable form values. */
@@ -114,35 +115,10 @@ export class TripApiError extends Error {
   }
 }
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const TRIPS_PATH = '/api/v1/trips'
 
 function cursor(value: unknown): value is string {
   return typeof value === 'string' && value.length >= 1 && value.length <= 512 && /^[A-Za-z0-9_-]+$/.test(value)
-}
-
-function record(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
-function text(value: unknown, maximum: number): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && Array.from(value).length <= maximum
-}
-
-function integer(value: unknown, minimum: number): value is number {
-  return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum
-}
-
-function calendarDate(value: unknown): value is string {
-  if (typeof value !== 'string' || !/^(?!0000)[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value)) return false
-  const date = new Date(`${value}T00:00:00Z`)
-  return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value
-}
-
-function timestamp(value: unknown): value is string {
-  return typeof value === 'string' && calendarDate(value.slice(0, 10))
-    && /^[0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9](?:\.[0-9]{1,6})?(?:Z|[+-][0-9]{2}:[0-9]{2})$/.test(value)
-    && Number.isFinite(Date.parse(value))
 }
 
 function tripSummary(value: unknown, status: number): TripSummary {
@@ -187,10 +163,7 @@ function tripListResponse(value: unknown, status: number): TripListResponse {
 }
 
 async function json(response: Response): Promise<unknown> {
-  if (response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-    throw new TripApiError('INVALID_RESPONSE', response.status)
-  }
-  try { return await response.json() as unknown } catch (error) {
+  try { return await readJson(response) } catch (error) {
     if (error instanceof SyntaxError) throw new TripApiError('INVALID_RESPONSE', response.status)
     throw error
   }
@@ -229,29 +202,18 @@ async function tripRequest<T>(
   signal?: AbortSignal,
 ): Promise<T> {
   signal?.throwIfAborted()
-  const controller = new AbortController()
-  let timedOut = false
-  const timeout = setTimeout(() => { timedOut = true; controller.abort() }, 10_000)
-  const cancel = () => controller.abort()
-  signal?.addEventListener('abort', cancel, { once: true })
   try {
-    const response = await fetch(path, {
-      ...options, credentials: 'same-origin', cache: 'no-store', redirect: 'error', signal: controller.signal,
-    })
-    if (response.status !== expectedStatus) throw await failure(response, operation)
-    const result = parse(await json(response), response.status)
-    controller.signal.throwIfAborted()
-    return result
+    return await request(path, options, async (response) => {
+      if (response.status !== expectedStatus) throw await failure(response, operation)
+      return parse(await json(response), response.status)
+    }, signal)
   } catch (error) {
     if (signal?.aborted) throw new DOMException('Request cancelled', 'AbortError')
-    if (timedOut) throw new TripApiError('TIMEOUT', undefined, undefined, {}, operation)
+    if (error instanceof RequestTimeout) throw new TripApiError('TIMEOUT', undefined, undefined, {}, operation)
     if (error instanceof TripApiError) {
       throw new TripApiError(error.code, error.status, error.requestId, error.fieldErrors, operation)
     }
     throw new TripApiError('NETWORK_ERROR', undefined, undefined, {}, operation)
-  } finally {
-    clearTimeout(timeout)
-    signal?.removeEventListener('abort', cancel)
   }
 }
 

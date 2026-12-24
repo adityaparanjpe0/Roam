@@ -1,12 +1,203 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-22
+> Last updated: 2026-12-24
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-23 PR #18 Milestone 15, owner: user with Codex assistance. M14 is
+  committed as `fb36c2f`. The [extended Compose smoke](../backend/scripts/smoke_compose.py)
+  verified generation, warning acknowledgement, acceptance, replay, and an
+  identical canonical fingerprint across full container recreation on a
+  disposable PostgreSQL volume. Real Chrome completed the flow with synthetic
+  auth and verified refresh, replacement preview and stale-version recovery.
+  Removed obsolete trip-flow copy; no migration or production auth changes.
+- Final local gates: 1,857 backend tests with PostgreSQL 18.7; 497 frontend
+  tests on Node 24.22.3, plus 93 affected tests and a fresh build after the copy
+  fix. Ruff, strict mypy, TypeScript, ESLint and Compose config passed.
+  [Review packet](pr18-final-review.md) records the 57 ms single synthetic run,
+  verification boundaries and PR #19 rights gates. Ready for human review,
+  not merged; no live providers or real OAuth used.
+
+- 2026-12-23 PR #18 Milestone 14, owner: user with Codex assistance. M13 is
+  committed as `48e8721`. The authenticated trip details page now mounts the
+  [itinerary review UI](../frontend/src/features/trip/ItinerarySection.tsx) and
+  [timeline](../frontend/src/features/trip/ItineraryPlan.tsx). Preview and saved
+  views stay separate; replacement is explicit, acknowledgement cannot unblock
+  an ineligible preview, and ambiguous retries reuse the original operation.
+  Timelines use the trip timezone; group budget totals retain estimated and
+  unknown costs. Synthetic labeling and warnings remain visible after saving.
+- M14 verification on Node 24.22.3: 30 focused itinerary/route tests and 25
+  focused route regressions passed; the full frontend suite passed all 497
+  tests in 27 files. TypeScript, ESLint, production build and Git whitespace
+  checks passed. Mock-only Chrome verification covered empty, multi-day
+  preview, warnings, accepted-after-refresh and recovery views at 375, 768
+  and 1440 CSS px, plus overflow checks at 320 and 720 CSS px (2× density).
+  Keyboard generation, day navigation, acknowledgement and save worked with
+  no JavaScript console errors or non-local requests. No backend changes or
+  backend regression rerun.
+
+- 2026-12-23 PR #18 Milestone 13, owner: user with Codex assistance. M12 is
+  committed as `4386cf3`. The [typed itinerary client](../frontend/src/api/itineraries.ts)
+  validates preview/saved payloads at runtime and uses an 85-second generation
+  timeout; ordinary requests retain 10 seconds. The [local lifecycle hook](../frontend/src/features/trip/useItinerary.ts)
+  separates saved and preview data, preserves the original key/body for
+  explicit retries after ambiguous failures, and synchronizes the saved trip
+  version through the existing metadata hook. It is ready for M14 UI wiring.
+- M13 verification: 135 focused Vitest cases passed (including the shared trip
+  transport regressions); all 10 itinerary cases passed again after final
+  client adjustments. TypeScript, ESLint and Git whitespace checks passed
+  using cached Node 24.22.3. No live requests, dependencies or backend changes;
+  full frontend regression and browser verification remain M14 work.
+
+- 2026-12-23 PR #18 Milestone 12, owner: user with Codex assistance. M11 is
+  committed as `bd7bf4f`. M12 wires the
+  [authenticated itinerary routes](../backend/app/api/itineraries.py) to the
+  existing generation, acceptance and canonical read services. Both POSTs
+  use CSRF and one UUID idempotency header. The Vite generation timeout is
+  75 seconds for the existing 60-second budget; other API traffic keeps 15
+  seconds. No provider, persistence, or frontend client changes.
+- M12 verification: 12 [focused API tests](../backend/tests/integration/test_itinerary_api.py)
+  passed; the full backend checkpoint passed all 1,857 tests with the
+  database suite enabled on disposable PostgreSQL 18.7. Ruff lint/format,
+  strict mypy, six Vite proxy tests, frontend typecheck/lint and Git
+  whitespace checks passed. Frontend checks used installed Node 24.6.0,
+  below the declared minimum. No live provider calls.
+
+- 2026-12-23 PR #18 Milestone 11, owner: user with Codex assistance. M10 is
+  committed as `b6f9448`; M11 is uncommitted on `feat/itinerary-orchestration`.
+  [Acceptance](../backend/app/services/itinerary_acceptance.py) locks the owned
+  trip, replays the acceptance key before version checks, and commits days,
+  activities, metadata, version, generation pointer and the acceptance replay
+  together. Current saved reads use canonical rows in one ordered projection,
+  not the historical replay. No REST, frontend, provider or migration changes.
+- 116 focused tests passed on disposable PostgreSQL 17.0, including 17 new
+  [M11 cases](../backend/tests/integration/test_itinerary_acceptance.py) for
+  replay, independent-session races, authorization, and rollback. Ruff and
+  targeted mypy passed. Temporary cluster removed; no live calls.
+
+- 2026-12-23 PR #18 Milestone 10, owner: user with Codex assistance. M9 is
+  committed as `d9b30cc`; M10 is uncommitted on `feat/itinerary-orchestration`.
+  [Generation](../backend/app/services/itinerary_generation.py) runs offline
+  between admission and an owner/version/lease-checked ledger write. Stored
+  previews include a private candidate mapping, 30-minute acceptance expiry
+  and separate sanitized metrics. One-minute cooperative budget; no retries.
+  The food fixture exercises an eligible preview requiring acknowledgement.
+  No acceptance, canonical writes, migration, endpoint, or frontend changes.
+- 133 focused tests passed on disposable PostgreSQL 17.0, including 13 new
+  [generation cases](../backend/tests/integration/test_itinerary_generation.py).
+  Mock proposal and route calls held no checked-out connection. Ruff format,
+  lint and mypy passed on seven files. Temporary cluster removed; no live calls.
+
+- 2026-12-23 PR #18 Milestone 9, owner: user with Codex assistance. M8 is
+  committed as `57026d5`; M9 is uncommitted on `feat/itinerary-orchestration`.
+  [Synthetic review](../backend/app/services/synthetic_review.py) calls the
+  PR #16 repair entry point once and applies ADR 0022 to the delivered schedule
+  and final report. Original and attempted changes remain available for review.
+  Missing required travel blocks saving; only permitted warning gaps require
+  acknowledgement. The default four-stop culture fixture can fail repair when
+  a required shift lacks opening hours; the checkpoint also verifies successful
+  bounded repairs with actual synthetic evidence. No production coordinator,
+  provider refetch, acknowledgement recording, or persistence.
+- 746 focused M5–M9, PR #15/16, itinerary contract and mock routing tests passed
+  (15 new M9 cases). Ruff and targeted mypy passed. The M9 checkpoint blocks
+  HTTP and database transactions.
+
+- 2026-12-23 PR #18 Milestone 8, owner: user with Codex assistance. M7 is
+  committed as `9b2f0ce`; M8 is uncommitted on `feat/itinerary-orchestration`.
+  [Evidence resolution](../backend/app/services/synthetic_evidence.py) checks
+  proposal/shortlist references against the fictional catalog, attaches
+  authored local hours and USD cost facts, and resolves only unique directed
+  same-day adjacent legs through the mock router. Missing facts stay unknown.
+  Output fits PR #16 input; validation, repair and orchestration are not wired.
+- 109 focused tests passed (11 M8 cases and routing, discovery, proposal and
+  feasibility-contract regressions). M8 tests block HTTP and database
+  transactions. Ruff and targeted mypy passed.
+
+- 2026-12-23 PR #18 Milestone 7, owner: user with Codex assistance. M6 is
+  committed as `555e349`; M7 is uncommitted on `feat/itinerary-orchestration`.
+  [Synthetic proposals](../backend/app/services/synthetic_proposals.py) reuse
+  PR #15 validation with the detached snapshot and discovery context. The
+  opt-in offline fixture proposes up to four distinct stops per day; PR #15's
+  default mock remains one stop. Policy and private lookup stay outside
+  model input. The result is `not_checked`; no routes, evidence resolution,
+  feasibility evaluation, persistence, or live access.
+- 101 focused tests passed (12 M7 cases plus discovery, snapshot, and PR #15
+  regressions). The M7 suite blocks HTTP and DB transactions. Ruff and
+  targeted mypy passed.
+
+- 2026-12-23 PR #18 Milestone 6, owner: user with Codex assistance. M5 is
+  committed as `5aa3947`; M6 is uncommitted on `feat/itinerary-orchestration`.
+  [Offline discovery](../backend/app/services/synthetic_discovery.py) ranks
+  56 fictional activities across all eight interests, deduplicates by fixture
+  key, and applies the per-trip cap and existing proposal context byte limit.
+  The private lookup carries synthetic location IDs; costs and hours remain
+  unknown. 62 focused tests passed (19 discovery cases plus snapshot and
+  proposal contract/preparation tests). Ruff format/lint and targeted mypy
+  passed. No DB, live providers, or Milestone 7 orchestration.
+
+- 2026-12-23 PR #18 Milestone 5, owner: user with Codex assistance. M4 is
+  committed as `6593a2d`; M5 is uncommitted on `feat/itinerary-orchestration`.
+  [Generation snapshots](../backend/app/services/generation_snapshot.py) capture
+  validated planning inputs under the existing trip lock, then expose detached
+  preferences and a separate v1 scheduling policy. Unknown budgets stay null;
+  uncontracted preference JSON and provider IDs are not projected. No candidate
+  discovery, API, schema, or provider changes.
+- 128 focused tests passed on disposable loopback PostgreSQL 17.0, including
+  snapshot/contract checks and admission rollback and version regressions.
+  Ruff and targeted mypy checks passed. The temporary cluster was removed.
+
+- 2026-12-23 PR #18 Milestone 4, owner: user with Codex assistance. M3 is
+  committed as `3d2c209`; M4 is uncommitted on `feat/itinerary-orchestration`.
+  [Generation admission](../backend/app/services/generation_admission.py) locks
+  the owned trip, replays normalized keys before checking versions, and uses
+  the existing unique constraints to arbitrate races. A one-minute active
+  lease and completion fence protect against interrupted or stale work;
+  replay neither renews preview eligibility nor modifies accepted records.
+  No migration, API wiring, provider calls or M5 work.
+- On disposable loopback PostgreSQL 17.0: 113 focused tests passed (13 new
+  [admission cases](../backend/tests/integration/test_generation_admission.py),
+  plus planner storage, trip PATCH/DELETE and wire schemas). Concurrent cases
+  use independent sessions. Existing Starlette/HTTPX warning only; Ruff
+  format/lint and mypy passed for touched Python files. Temporary cluster
+  stopped and removed; no development database changes.
+
+- 2026-12-23 PR #18 Milestone 3, owner: user with Codex assistance. M2
+  committed as `b9cab79`; M3 local review on `feat/itinerary-orchestration`.
+  [Revision 0003](../backend/migrations/versions/0003_itinerary_generation.py)
+  adds the owner-bound operation ledger, same-trip generation reference,
+  bounded synthetic metadata, cost basis and incoming travel fields. See
+  [ADR 0022](adr/0022-itinerary-orchestration.md#m3-storage-decision-2026-12-23)
+  for retention and downgrade limits. No application write path or M4 admission
+  logic added. The development database was not migrated.
+- On isolated PostgreSQL 18.7 tmpfs: 99 focused planner, migration, model,
+  Compose migration, trip PATCH and DELETE tests passed (existing Starlette
+  warning). The 23 planner storage cases passed again after a fixture type
+  annotation correction; not additional cases. Ruff format/check and mypy
+  passed on seven touched Python files. Original stopped development container
+  ID and volume name inventory matched. No live provider calls.
+
+- 2026-12-22 PR #18 Milestone 2, owner: user with Codex assistance. M1
+  committed as `2f2db5d`; M2 local review on `feat/itinerary-orchestration`.
+  Added [intent-only requests and synthetic itinerary responses](../backend/app/schemas/itineraries.py)
+  with separate preview/saved states, local days, incoming legs, budget and
+  warning/coverage consistency. [Focused tests](../backend/tests/test_itineraries.py):
+  48 passed offline; Ruff format/check and mypy passed on both new files.
+  No route registration, OpenAPI change, database work or provider calls.
+  M3 persistence schema awaits approval.
+
+- 2026-12-22 PR #18 Milestone 1, owner: user with Codex assistance. Documentation
+  only on `feat/itinerary-orchestration`, starting from clean PR #17 merge
+  `4dc07e3` (supersedes M6's local-only status below). The user approved the
+  15-milestone plan with synthetic-only PR #18 and required real-world grounding
+  and live AI integration in PR #19, superseding the prior editing assignment.
+  [ADR 0022](adr/0022-itinerary-orchestration.md) records source rights,
+  warning acceptance, bounded deterministic repair and the separate review/save
+  boundary. No endpoint, migration, provider permission or live activation
+  added. Next, only upon approval: M2 request and response schemas.
 
 - 2026-12-22 PR #17 Milestone 6, owner: user with Codex assistance. Local
   review on `feat/unified-docker-environment` from M5 commit `a4803ca`

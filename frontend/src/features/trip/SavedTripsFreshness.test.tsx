@@ -6,6 +6,7 @@ import SavedTripsDashboard from './SavedTripsDashboard'
 import { useSavedTrips } from './useSavedTrips'
 import { AuthContext } from '../auth/authContext'
 import TripSaved from './TripSaved'
+import { errorResponse } from '../../test/itineraryFixtures'
 
 const user = { id: '00000000-0000-0000-0000-000000000001', email: 'alice@example.com', display_name: 'Alice' }
 const oldTrip = {
@@ -70,15 +71,18 @@ test('merged creation flow leads to a freshly requested dashboard without resubm
 test('details Back to My Trips remounts a fresh first page and preserves API order', async () => {
   window.history.replaceState(null, '', `/trips/${oldTrip.id}`)
   vi.stubEnv('DEV', false)
-  const fetch = vi.fn((path: string) => Promise.resolve(Response.json(path === '/api/auth/me' ? { user }
-    : path === `/api/v1/trips/${oldTrip.id}` ? oldTrip : { items: [newTrip, oldTrip], next_cursor: null })))
+  const itineraryPath = `/api/v1/trips/${oldTrip.id}/itinerary`
+  const fetch = vi.fn((path: string) => path === itineraryPath
+    ? Promise.resolve(errorResponse('ITINERARY_NOT_FOUND', 404))
+    : Promise.resolve(Response.json(path === '/api/auth/me' ? { user }
+      : path === `/api/v1/trips/${oldTrip.id}` ? oldTrip : { items: [newTrip, oldTrip], next_cursor: null })))
   vi.stubGlobal('fetch', fetch)
   render(<App />)
   await screen.findByRole('heading', { name: oldTrip.title })
   fireEvent.click(screen.getByRole('link', { name: 'Back to My Trips' }))
   await list().findByRole('article', { name: newTrip.title })
   expect(list().getAllByRole('article').map((article) => within(article).getByRole('heading').textContent)).toEqual([newTrip.title, oldTrip.title])
-  expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/auth/me', `/api/v1/trips/${oldTrip.id}`, '/api/v1/trips?limit=20'])
+  expect(fetch.mock.calls.map(([path]) => path)).toEqual(['/api/auth/me', `/api/v1/trips/${oldTrip.id}`, itineraryPath, '/api/v1/trips?limit=20'])
 })
 
 test('cached history restoration hides old data until session confirmation, then fetches once', async () => {

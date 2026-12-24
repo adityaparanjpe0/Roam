@@ -54,7 +54,7 @@ uv run --env-file ../.env --locked uvicorn app.main:app --reload --host 127.0.0.
 ```
 
 Confirm the database is your local development database before applying existing
-migrations. Expected revision: `0002 (head)` and no new upgrade operations.
+migrations. Expected revision: `0003 (head)` and no new upgrade operations.
 Never downgrade or clear tables to diagnose sign-in. Uvicorn intentionally stays
 running: leave that terminal open. It is not a stalled check.
 

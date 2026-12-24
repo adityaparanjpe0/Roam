@@ -3,10 +3,12 @@ import { afterEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { authUser, savedTrip } from './test/tripFixtures'
 import { deferred } from './test/deferred'
+import { errorResponse, savedFixture } from './test/itineraryFixtures'
 
 const user = authUser()
 const trip = savedTrip()
 const path = `/api/v1/trips/${trip.id}`
+const itineraryPath = `${path}/itinerary`
 function enter(url = `/trips/${trip.id}`) {
   window.history.replaceState(null, '', url)
   vi.stubEnv('DEV', false)
@@ -23,6 +25,7 @@ test('the card URL independently loads canonical details and creation navigation
     if (url === '/api/auth/me') return Promise.resolve(Response.json({ user }))
     if (url === '/api/v1/trips?limit=20') return Promise.resolve(Response.json({ items: [trip], next_cursor: null }))
     if (url === path) return Promise.resolve(Response.json({ ...trip, title: 'Canonical detail title' }))
+    if (url === itineraryPath) return Promise.resolve(errorResponse('ITINERARY_NOT_FOUND', 404))
     throw new Error('Unexpected fixture endpoint')
   })
   vi.stubGlobal('fetch', fetch)
@@ -44,7 +47,8 @@ test('the card URL independently loads canonical details and creation navigation
   expect(main().getByRole('form', { name: 'Trip details' })).toBeInTheDocument()
   expect(screen.getByLabelText('Destination (required)')).toHaveFocus()
   expect(fetch.mock.calls.filter(([url]) => url === path)).toHaveLength(1)
-  expect(fetch.mock.calls.filter(([url]) => url.startsWith('/api/v1/trips'))).toHaveLength(3)
+  expect(fetch.mock.calls.filter(([url]) => url === itineraryPath)).toHaveLength(1)
+  expect(fetch.mock.calls.filter(([url]) => url.startsWith('/api/v1/trips'))).toHaveLength(4)
 })
 
 test('direct detail entry waits for real auth confirmation and then announces request loading', async () => {
@@ -53,6 +57,7 @@ test('direct detail entry waits for real auth confirmation and then announces re
   const fetch = vi.fn((url: string) => {
     if (url === '/api/auth/me') return account.promise
     if (url === path) return detail.promise
+    if (url === itineraryPath) return Promise.resolve(errorResponse('ITINERARY_NOT_FOUND', 404))
     throw new Error('Unexpected fixture endpoint')
   })
   vi.stubGlobal('fetch', fetch)
@@ -64,7 +69,7 @@ test('direct detail entry waits for real auth confirmation and then announces re
   expect(main().queryByText(trip.title)).not.toBeInTheDocument()
   await act(async () => { detail.resolve(Response.json(trip)) })
   expect(main().getByRole('heading', { name: trip.title })).toBeInTheDocument()
-  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', path, itineraryPath])
 })
 
 test('detail 401 recovery checks the real auth endpoint and shows the established expiry notice', async () => {
@@ -103,35 +108,42 @@ test('real logout clears already rendered details while waiting for confirmation
   const fetch = vi.fn((url: string) => {
     if (url === '/api/auth/me') return Promise.resolve(Response.json({ user }))
     if (url === path) return Promise.resolve(Response.json(trip))
+    if (url === itineraryPath) return Promise.resolve(Response.json({ ...savedFixture(), trip_id: trip.id }))
     if (url === '/api/auth/logout') return logout.promise
     throw new Error('Unexpected fixture endpoint')
   })
   vi.stubGlobal('fetch', fetch)
   enter()
   await main().findByRole('heading', { name: trip.title })
+  await main().findByRole('heading', { name: 'Saved itinerary' })
   fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
   expect(main().queryByText(trip.title)).not.toBeInTheDocument()
+  expect(main().queryByRole('heading', { name: 'Saved itinerary' })).not.toBeInTheDocument()
   expect(main().getByRole('status')).toHaveTextContent('Trip details are hidden')
   await act(async () => { logout.resolve(new Response(null, { status: 204 })) })
   expect(main().getByRole('heading', { name: 'Sign in to view this trip' })).toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Sign in with Google' })).toHaveFocus()
-  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', path, '/api/auth/logout'])
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', path, itineraryPath, '/api/auth/logout'])
 })
 
 test.each(['draft', 'ready', 'archived'])('status %s never fabricates an empty or generated itinerary', async (status) => {
+  const itineraryResponse = deferred<Response>()
   const fetch = vi.fn((url: string) => {
     if (url === '/api/auth/me') return Promise.resolve(Response.json({ user }))
     if (url === path) return Promise.resolve(Response.json(savedTrip({ status })))
+    if (url === itineraryPath) return itineraryResponse.promise
     throw new Error('Unexpected fixture endpoint')
   })
   vi.stubGlobal('fetch', fetch)
   enter()
   const itinerary = await main().findByRole('region', { name: 'Itinerary' })
-  expect(itinerary).toHaveTextContent('without itinerary activities or confirmation of whether an itinerary has been generated')
+  expect(itinerary).toHaveTextContent('Loading itinerary')
   expect(within(itinerary).queryByRole('list')).not.toBeInTheDocument()
   expect(main().queryByRole('button', { name: /generate|edit|export|delete/i })).not.toBeInTheDocument()
-  expect(main().queryByText(/no itinerary has been generated/i)).not.toBeInTheDocument()
-  expect(fetch).toHaveBeenCalledTimes(2)
+  expect(main().queryByText('No saved itinerary yet')).not.toBeInTheDocument()
+  await act(async () => { itineraryResponse.resolve(Response.json({ ...savedFixture(), trip_id: trip.id })) })
+  expect(within(itinerary).getByRole('heading', { name: 'Saved itinerary' })).toBeInTheDocument()
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual(['/api/auth/me', path, itineraryPath])
 })
 
 test('saved preferences remain literal text rather than executable markup', async () => {
@@ -139,6 +151,7 @@ test('saved preferences remain literal text rather than executable markup', asyn
   const fetch = vi.fn((url: string) => {
     if (url === '/api/auth/me') return Promise.resolve(Response.json({ user }))
     if (url === path) return Promise.resolve(Response.json(savedTrip({ title: text, destination_label: text, interests: [text], free_text_constraints: text })))
+    if (url === itineraryPath) return Promise.resolve(errorResponse('ITINERARY_NOT_FOUND', 404))
     throw new Error('Unexpected fixture endpoint')
   })
   vi.stubGlobal('fetch', fetch)

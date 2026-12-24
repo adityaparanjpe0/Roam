@@ -115,7 +115,7 @@ smoke_compose exec -T frontend node -e '
     throw Error("Unexpected private settings in the frontend")
   }
 '
-smoke_compose exec -T backend timeout 60 python -m scripts.smoke_compose create
+created=$(smoke_compose exec -T backend timeout 120 python -m scripts.smoke_compose create)
 logs=$(smoke_compose logs --no-color)
 if [[ $logs == *"$ROAM_TEST_PASSWORD"* || $logs == *ROAM_SMOKE_CALLBACK* ]]; then
   echo "Synthetic password or OAuth code appeared in Compose logs." >&2
@@ -128,5 +128,10 @@ if [[ -z "$first_db" || -z "$second_db" || "$second_db" == "$first_db" ]]; then
   echo "Expected PostgreSQL to run in a new container." >&2
   exit 1
 fi
-smoke_compose exec -T backend timeout 60 python -m scripts.smoke_compose retrieve
+retrieved=$(smoke_compose exec -T backend timeout 60 python -m scripts.smoke_compose retrieve)
+if [[ ! $created =~ ^[0-9a-f]{64}$ || $created != "$retrieved" ]]; then
+  echo "The canonical itinerary changed after container recreation." >&2
+  exit 1
+fi
+echo "Canonical itinerary matches after container recreation."
 echo "Compose smoke checks passed."

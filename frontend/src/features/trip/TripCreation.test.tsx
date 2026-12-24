@@ -72,7 +72,7 @@ test('prevents native submission and provides a local validation action', () => 
 
   expect(fireEvent.submit(form)).toBe(false)
   expect(within(form).getByRole('button', { name: 'Review trip details' })).toBeInTheDocument()
-  expect(form).toHaveAccessibleDescription('Review your details, then choose Save trip to save them to your account. Itinerary planning is coming later.')
+  expect(form).toHaveAccessibleDescription('Review your details, then choose Save trip to save them to your account. Open the saved trip to generate a synthetic itinerary preview.')
 })
 
 test('shows associated field errors after submit and focuses the first invalid input', () => {

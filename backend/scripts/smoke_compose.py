@@ -3,18 +3,23 @@
 import os
 import re
 import sys
-from uuid import UUID
+from hashlib import sha256
+from time import monotonic
+from uuid import UUID, uuid4
 
 import httpx
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from sqlalchemy import text
+from sqlalchemy.orm import Session
 
 from app.core.llm_config import load_llm_settings
 from app.core.places_config import load_places_settings
 from app.core.routing_config import load_routing_settings
+from app.db.models import PlannerRun
 from app.db.session import get_engine
 from app.domain.identity import VerifiedIdentity
+from app.schemas.itineraries import ItineraryPreview, SavedItinerary
 from app.services.auth import create_login_session
 from scripts.compose_dev import ALEMBIC_INI, compose_database_settings
 from tests.trip_fixtures import trip_payload
@@ -47,6 +52,77 @@ def check_environment() -> None:
     os.environ["DATABASE_URL"] = settings.database_url.get_secret_value()
 
 
+def expect_error(response: httpx.Response, status: int, code: str) -> None:
+    assert response.status_code == status, f"Expected {status} {code}"
+    assert response.json()["error"]["code"] == code
+
+
+def create_itinerary(client: httpx.Client, trip_path: str) -> SavedItinerary:
+    generate = f"{trip_path}/generate"
+    itinerary = f"{trip_path}/itinerary"
+    accept = f"{itinerary}/accept"
+    generation_headers = {"Idempotency-Key": str(uuid4())}
+    generation = {"base_version": 1}
+
+    expect_error(client.get(itinerary), 404, "ITINERARY_NOT_FOUND")
+    started = monotonic()
+    response = client.post(
+        generate, json=generation, headers=generation_headers, timeout=80
+    )
+    generation_ms = round((monotonic() - started) * 1000)
+    preview = ItineraryPreview.model_validate(response.raise_for_status().json())
+    assert (
+        preview.validation.save_eligible and preview.validation.acknowledgement_required
+    )
+    assert preview.validation.issues and preview.budget.unknown_cost_count > 0
+    assert preview.data_mode == "synthetic" and preview.model_mode == "mock"
+    assert "candidate_ids" not in response.json()
+    expect_error(client.get(itinerary), 404, "ITINERARY_NOT_FOUND")
+
+    acceptance_headers = {"Idempotency-Key": str(uuid4())}
+    acceptance = {"base_version": 1, "generation_id": str(preview.generation_id)}
+    expect_error(
+        client.post(accept, json=acceptance, headers=acceptance_headers),
+        409,
+        "ACKNOWLEDGEMENT_REQUIRED",
+    )
+    acceptance["acknowledge_warnings"] = True
+    response = client.post(accept, json=acceptance, headers=acceptance_headers)
+    saved = SavedItinerary.model_validate(response.raise_for_status().json())
+    assert saved.trip_version == 2 and saved.generation_id == preview.generation_id
+    assert saved.days == preview.days
+    assert saved.validation == preview.validation and saved.budget == preview.budget
+
+    # Both successful requests replay even though base version 1 is now stale.
+    replay = client.post(accept, json=acceptance, headers=acceptance_headers)
+    assert SavedItinerary.model_validate(replay.raise_for_status().json()) == saved
+    replay = client.post(generate, json=generation, headers=generation_headers)
+    assert ItineraryPreview.model_validate(replay.raise_for_status().json()) == preview
+    expect_error(
+        client.post(
+            generate,
+            json={"base_version": 1, "replace_existing": True},
+            headers={"Idempotency-Key": str(uuid4())},
+        ),
+        409,
+        "VERSION_CONFLICT",
+    )
+    with Session(get_engine()) as db:
+        metrics = db.get_one(PlannerRun, saved.generation_id).metrics
+        assert metrics["external_requests"] == 0
+        print(
+            f"Synthetic generation n=1: HTTP {generation_ms} ms, "
+            f"{metrics['candidates']} candidates, {metrics['activities']} activities, "
+            f"{metrics['mock_legs']} directed legs, {metrics['original_status']} → "
+            f"{metrics['final_status']} ({metrics['repair_outcome']}, "
+            f"{metrics['shifts']} proposed shifts), "
+            f"{saved.budget.unknown_cost_count} unknown costs, "
+            "0 external provider requests; both replays matched.",
+            file=sys.stderr,
+        )
+    return saved
+
+
 def check_stack(phase: str) -> None:
     check_environment()
     head = ScriptDirectory.from_config(Config(ALEMBIC_INI)).get_current_head()
@@ -76,6 +152,7 @@ def check_stack(phase: str) -> None:
         assert client.get("/api/auth/me").status_code == 200
         trips = "/api/v1/trips"
         payload = trip_payload()
+        payload.update(end_date=payload["start_date"], interests=["food"])
         assert client.post(trips, json=payload).status_code == 403
         client.headers["X-CSRF-Token"] = session.csrf_token
         if phase == "create":
@@ -84,11 +161,25 @@ def check_stack(phase: str) -> None:
         items = client.get(trips).raise_for_status().json()["items"]
         assert len(items) == 1, "Expected exactly one persisted trip"
         trip_id = UUID(items[0]["id"])
-        trip = client.get(f"{trips}/{trip_id}").raise_for_status().json()
+        trip_path = f"{trips}/{trip_id}"
+        accepted = create_itinerary(client, trip_path) if phase == "create" else None
+        trip = client.get(trip_path).raise_for_status().json()
         assert trip["destination_label"] == payload["destination_label"]
+        saved = SavedItinerary.model_validate(
+            client.get(f"{trip_path}/itinerary").raise_for_status().json()
+        )
+        assert saved.trip_id == trip_id and saved.trip_version == trip["version"] == 2
+        if accepted is not None:
+            assert saved == accepted
         assert client.post("/api/auth/logout").status_code == 204
         assert client.get("/api/auth/me").status_code == 401
-    print(f"Smoke {phase}: schema, UI, proxy, session, CSRF and saved trip OK.")
+    print(
+        f"Smoke {phase}: schema, proxy, session, CSRF and saved itinerary OK.",
+        file=sys.stderr,
+    )
+    # Compare the entire typed canonical response across stack lifetimes,
+    # without printing trip data or requiring another write.
+    print(sha256(saved.model_dump_json().encode()).hexdigest())
 
 
 if __name__ == "__main__":

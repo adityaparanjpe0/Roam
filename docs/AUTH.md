@@ -191,7 +191,7 @@ uv run --env-file ../.env --locked alembic current
 uv run --env-file ../.env --locked uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-Current migration head is 0002. Startup does not auto-migrate. The Uvicorn command
+Current migration head is 0003. Host Uvicorn does not auto-migrate. The Uvicorn command
 keeps running; wait for startup completion, not process exit. Keep one worker;
 reload/restarts during an OAuth attempt discard its process-local flow state.
 Do not enable DEBUG or HTTP wire logging. /health returning 200 proves liveness,

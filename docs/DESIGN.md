@@ -27,10 +27,29 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+**2026-12-22 decision — [ADR 0022](adr/0022-itinerary-orchestration.md):**
+PR #18 implements the synthetic, offline generate → review → accept → retrieve
+workflow. PR #19 owns required real-world destination grounding, field-level
+rights clearance and separately authorized live AI integration. This decision
+supersedes earlier sequencing and immediate-save descriptions. Milestone 2
+adds wire schemas, Milestone 3 adds storage, and Milestone 4 adds internal
+generation admission. Milestone 5 adds validated, detached trip inputs and the
+explicit v1 scheduling defaults. Milestone 6 adds offline synthetic discovery
+and an interest-ranked catalog. Milestone 7 passes those candidates to the
+existing proposal service in offline multi-stop mock mode. Milestone 8
+resolves those proposals against local synthetic evidence for PR #16.
+Milestone 9 adds offline feasibility review, bounded repair and save
+eligibility. Milestone 10 coordinates these offline stages between admission
+and a fenced preview write, with a one-minute cooperative deadline and
+sanitized stage metrics. Milestone 11 adds explicit owner-scoped acceptance,
+atomic canonical writes, and saved itinerary retrieval. Milestone 12 exposes
+those services through the authenticated REST endpoints below. M13–14 connect
+the typed browser client and the itinerary review UI. M15 verification and
+remaining limitations are recorded in the [review packet](pr18-final-review.md).
+
 PR #15 final smoke update: all three small synthetic prompt-v2 scenarios passed
 local acceptance across explicit approvals, with no automatic retries. This is
-real API integration evidence only; PR #16 feasibility and PR #18 licensed
-real-data orchestration/persistence remain separate. Earlier v1 failures remain
+real API integration evidence only, not real-world grounding. Earlier v1 failures remain
 documented, not removed from evaluation history. No broad quality guarantee.
 
 PR #15 live verification update (2026-12-07): approved experiment made one real
@@ -457,7 +476,12 @@ expired/revoked rows cannot authenticate while retained. No worker is needed.
 
 Indexes: `(owner_id, updated_at desc, id)` for the trip list; optional status partial index only after query evidence.
 
-JSONB is used only for bounded, versioned preference structures that change more often than relational access paths. Core ownership and itinerary relationships remain relational. If the application later filters heavily by a preference, promote it to a typed column/table through a migration.
+Revision 0003 adds nullable `accepted_generation_id` and `itinerary_metadata`
+together. The composite FK binds the reference to a run of this exact trip;
+the later acceptance service must also check operation, status and version.
+Metadata is a bounded synthetic/mock object (512 KiB) for the saved policy,
+validation, budget and acceptance time. Days and activities remain relational;
+retrieval must not depend on an unexpired preview.
 
 ### `trip_days`
 
@@ -488,10 +512,14 @@ Unique: `(provider, provider_place_id)`. At the time this design was written, Go
 
 ### `activities`
 
-The initial schema stores only `user_entered` activities, with `user`/`unknown`
-cost confidence. `place_reference_id`, `provider_grounded`, and provider/model
-confidence values below are target additions for the provider milestone;
-there is no provider-reference table or unsupported foreign key in revision 0001.
+Revision 0003 preserves `user_entered` rows with `user`/`unknown` costs.
+Synthetic rows require a proposal candidate ID and cost basis (per person
+or group). An optional location label is fictional. Known synthetic costs
+are confirmed or estimated; unknown costs are null. Walking/driving mode,
+travel seconds and buffer seconds are all present or all absent. The service
+must enforce adjacency and first-stop rules. The activity UUID, not its
+run-local candidate ID, is the stable saved identity. The provider-reference
+and separate route-leg designs below remain future targets, not 0003 tables.
 Trip CRUD now enforces trip versions and prevents trip deletion if any activity
 is locked. Activity edit/lock endpoints and their detailed invariants remain
 future service work; no activity write API is exposed yet.
@@ -546,28 +574,30 @@ Route estimates are not guarantees. Recompute affected adjacent legs after edits
 
 The MVP uses revisions for audit/debugging, not collaborative merge or guaranteed undo. If rollback is later exposed, it is a new mutation validated against current locks/provider freshness.
 
-### `planner_runs`
+### `planner_runs` (PR #18 Milestone 3)
 
-| Column | Type | Rules |
-|---|---|---|
-| `id` | UUID | primary key |
-| `user_id`, `trip_id` | UUID | FKs |
-| `operation_kind` | text | `generate` or `replan` |
-| `idempotency_key` | text | bounded random client key |
-| `request_hash` | text | hash of normalized semantic request |
-| `status` | text | `in_progress`, `succeeded`, `failed` |
-| `base_version`, `result_version` | integer nullable | concurrency/audit |
-| `prompt_version` | text | version identifier, not full prompt |
-| `llm_provider`, `model` | text nullable | actual provider/model used |
-| `input_tokens`, `output_tokens` | integer nullable | provider-reported when available |
-| `external_call_counts` | jsonb | bounded counters by operation/SKU class |
-| `estimated_cost_microunits` | bigint nullable | estimate with currency/config snapshot |
-| `stage_timings_ms` | jsonb | retrieval/model/routes/validation/save |
-| `validation_summary` | jsonb | counts/codes, not sensitive full content |
-| `error_code` | text nullable | safe stable code |
-| `started_at`, `finished_at` | timestamptz | stale-operation recovery |
+The [model](../backend/app/db/models/planner_run.py) and
+[revision 0003](../backend/migrations/versions/0003_itinerary_generation.py)
+store one UUID per generate or accept operation. A composite FK to
+`trips(id, owner_id)` prevents mismatched ownership and cascades trip deletion.
+The unique owner/operation/UUID-key tuple supports replay. A partial unique
+index permits one in-progress generation per trip, not one per process.
 
-Unique: `(user_id, operation_kind, idempotency_key)`. Reuse with a different request hash returns `409 IDEMPOTENCY_KEY_REUSED`. Production does not retain raw model prompts/responses by default. A temporary opt-in debug mode must be redacted, access-controlled, time-bounded, and disabled in normal operation.
+| Fields | Storage contract |
+|---|---|
+| request_hash, base_version, replace_existing | 32-byte semantic digest, positive integer and explicit replacement intent |
+| status | in_progress, preview_ready (generate only), committed, rejected, failed, expired |
+| created_at, completed_at, expires_at | timestamptz; completion for terminal/preview outcomes; expiry required for active leases and previews |
+| committed_version, error_code | base + 1 only for committed outcomes; stable error code only for rejected, failed or expired outcomes |
+| result_snapshot, metrics | normalized synthetic/mock JSONB up to 1 MiB; metrics object up to 8 KiB |
+
+Database checks bound JSON size and provenance, not arbitrary payload safety.
+Future writers must project approved fields and validate typed outcomes; never
+store prompts, raw provider output, tokens or secrets. See [ADR 0022](adr/0022-itinerary-orchestration.md)
+for retention and service responsibilities. M4 admission combines the owned
+trip row lock with these constraints to reserve or replay generation without
+changing the canonical itinerary. A one-minute active lease is independent
+of preview acceptance expiry.
 
 ### `daily_usage`
 
@@ -706,8 +736,53 @@ Every owner-scoped repository lookup includes `trip.id = :trip_id AND trip.owner
 
 | Method | Path | Key contract |
 |---|---|---|
-| `POST` | `/trips/{trip_id}/generate` | Requires auth, CSRF, `Idempotency-Key`, and `base_version`; valid for draft/explicit regeneration policy |
+| `POST` | `/trips/{trip_id}/generate` | Owner, CSRF, `Idempotency-Key`, `base_version`, explicit replacement intent; preview only |
+| `POST` | `/trips/{trip_id}/itinerary/accept` | Owner, CSRF, separate idempotency key, base version, generation ID and required warning acknowledgement; atomic save |
+| `GET` | `/trips/{trip_id}/itinerary` | Owner-only canonical saved schedule, provenance and validation report; no provider calls |
 | `POST` | `/trips/{trip_id}/replan` | Requires instruction, `base_version`, `Idempotency-Key`; returns committed canonical trip/change summary |
+
+PR #18 M2 [wire contracts](../backend/app/schemas/itineraries.py):
+generation takes `base_version` and optional `replace_existing`; acceptance
+takes `base_version`, `generation_id` and optional `acknowledge_warnings`.
+Both flags default to false. Versions are strict positive 32-bit integers.
+The trip ID belongs in the path; session, CSRF and idempotency are HTTP
+concerns. Neither body accepts an owner, schedule, source or verdict.
+
+Success returns a synthetic/mock schedule with trip/version and generation
+IDs, timezone, policy, six coverage entries, final report, group budget and
+1–14 ordered days of 1–4 activities. Times normalize to UTC; days use the
+trip timezone. Unknown amounts and unavailable leg durations are null.
+Only the first stop has no incoming leg. Preview has `state: preview` and
+`expires_at`; acceptance and retrieval use `state: saved` and `saved_at`.
+The report records whether acknowledgement was required, not proof of consent.
+Blocked previews cannot be represented as saved. Failed proposals belong in
+the error envelope. These shape checks do not run PR #16 or authorize a save.
+
+M12 returns `200` with `Cache-Control: no-store` for preview, acceptance and
+canonical retrieval. Both POSTs require exactly one UUID `Idempotency-Key` and
+the ordinary session CSRF header/cookie and trusted origin. Generation never
+replaces the itinerary; its replacement flag permits a later explicit accept.
+Replay preserves the original response body and preview expiry; acceptance
+replay precedes version checks. GET reads canonical itinerary records without
+changing them; the shared session dependency retains normal idle tracking.
+
+The standard error envelope uses `401 AUTHENTICATION_REQUIRED`,
+`403 CSRF_FAILED`, `404 RESOURCE_NOT_FOUND` for missing/inaccessible resources,
+and `404 ITINERARY_NOT_FOUND` for an owned trip without a saved itinerary.
+Invalid inputs are `422 VALIDATION_FAILED`; rejected proposals are `422` with
+the safe validation classification. Operation conflicts are `409` (including
+`IDEMPOTENCY_CONFLICT`, `GENERATION_IN_PROGRESS`, `VERSION_CONFLICT`,
+`PREVIEW_EXPIRED` and `ACKNOWLEDGEMENT_REQUIRED`). Invalid generation output
+is `502`, unavailable storage or provider configuration is `503`, generation
+lease/deadline exhaustion is `504`, and unexpected failures are a generic
+`500 INTERNAL_ERROR`.
+
+The Vite development proxy gives only the generation path 75 seconds upstream
+inactivity timeout, above M10's existing 60-second cooperative generation budget.
+The browser allows 85 seconds for generation. Ordinary requests retain the
+15-second Vite proxy timeout and 10-second browser timeout. A browser timeout
+does not roll back a backend operation; a user-triggered retry after an
+ambiguous result reuses the original key and payload.
 
 Illustrative replan request:
 
@@ -750,31 +825,45 @@ The client preserve list can only add protection. It cannot remove persisted loc
 
 ## 6. New-plan sequence
 
+Use direct calls within the synchronous monolith. PR #18 uses fictional
+adapters only. See [save policy v1](adr/0022-itinerary-orchestration.md#save-policy-v1)
+for the exact warning allowlist. Missing required travel evidence blocks
+acceptance. Acknowledgement never upgrades UNVERIFIED to FEASIBLE.
+
 ```mermaid
 sequenceDiagram
     participant C as React client
     participant A as FastAPI service
     participant DB as PostgreSQL
-    participant G as Places/Routes
-    participant L as LLM
+    participant G as Candidate and route adapters
+    participant L as Proposal service
 
     C->>A: POST generate (version + idempotency key)
-    A->>DB: owner/version/quota check; claim run
-    DB-->>A: accepted run
+    A->>DB: check owner/version/quota and claim run
+    DB-->>A: immutable snapshot, transaction closed
     A->>G: bounded candidate/details lookup
-    G-->>A: normalized real candidates
+    G-->>A: permitted bounded candidates
     A->>L: constraints + allowlisted candidates + schema
     L-->>A: structured candidate-ID plan
     A->>G: adjacent route lookups
     G-->>A: route durations/distances
-    A->>A: deterministic validation
-    alt valid and version unchanged
-        A->>DB: atomic days/activities/legs/revision/version/run success
-        DB-->>A: committed canonical trip
-        A-->>C: 200 trip + validation report
+    A->>A: validate, at most one deterministic repair, revalidate changes
+    alt reviewable and version unchanged
+        A->>DB: recheck owner and version, finalize preview only
+        A-->>C: preview + report + save eligibility
+        opt owner explicitly accepts an eligible preview
+            C->>A: POST accept (generation ID, version, acknowledgement, new key)
+            A->>DB: lock owned trip and recheck version, preview, policy and locks
+            alt still eligible
+                A->>DB: commit schedule, report, version and acceptance outcome together
+                A-->>C: canonical saved itinerary
+            else stale, expired or protected
+                A-->>C: controlled error, preserve saved itinerary
+            end
+        end
     else invalid/unavailable/conflict
         A->>DB: mark run failed safely
-        A-->>C: stable error; no partial itinerary
+        A-->>C: stable error, no partial itinerary
     end
 ```
 
@@ -785,9 +874,12 @@ sequenceDiagram
 3. If the key exists with a different hash, return `409`.
 4. If it exists and succeeded, return/fetch the prior result version without new paid calls.
 5. If it is actively in progress, return `409 OPERATION_IN_PROGRESS` (or the existing operation representation).
-6. If it is stale beyond a configured threshold, mark/claim retry under a database lock and record the prior attempt. Do not assume the prior provider call was free; budgets count attempts.
+6. Expire abandoned work under lock and reject late completions. Do not retry external work automatically; count prior attempts. A replay cannot extend preview eligibility.
 
-The final itinerary and successful run update commit together. A database failure after external calls wastes those calls but does not lie about committed state. The same idempotency key lets the client recover safely.
+Generation finalizes a preview, not an itinerary. Only acceptance commits the
+canonical itinerary and successful acceptance outcome together. A database
+failure after external calls does not imply a save. Replay the same operation
+key to recover its outcome without repeating the work.
 
 ## 7. LLM planning contract
 
@@ -941,9 +1033,9 @@ verification is unavailable because Docker CLI is absent. M10 is ready for human
 final review, not committed. PR #18 orchestration/persistence remain planned;
 PR #17's future unified image is not certified by static no-conflict review.
 
-The human-approved sequence assigns unified Docker work to PR #17 and orchestration,
-source-rights resolution and persistence to PR #18, superseding earlier PR #17
-orchestration references. PR #16 makes no live calls and adds no dependencies.
+The revised sequence assigns Docker to PR #17, synthetic orchestration and
+persistence to PR #18, and real-world rights clearance and integration to
+PR #19. PR #16 makes no live calls and adds no dependencies.
 The optional LLM repair described above is a separate future design; PR #16 implements
 one deterministic repair attempt and revalidation, with no LLM fallback.
 
