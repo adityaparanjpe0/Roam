@@ -41,9 +41,10 @@ boundary and catalog version. Reject ambiguous, unsupported or mismatched
 trips before inference; never silently change the saved zone. No city-specific
 branches. A second destination should need data and review, not a new adapter.
 
-M4 proposed CLI (not implemented): `scripts/import_catalog.py --destination
-<manifest> --input <local-entities.jsonl> --mapping <categories> --version
-<revision> --output <directory>` under the backend. Accept a bounded local
+M4A's [offline import CLI](../runbooks/reviewed-place-import.md) takes a
+destination ID, local JSONL, independent review (including the category
+mapping), catalog version and output path. M4B supplies the reviewed Chicago
+inputs. Accept a bounded local
 subset of [Wikidata structured dumps](https://www.wikidata.org/wiki/Wikidata:Database_download)
 or equivalent reviewed records. Keep acquisition separate; no public query
 service, full dump download, cron or network dependency in the importer.

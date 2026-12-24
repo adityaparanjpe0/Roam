@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M4A · Owner: user with Codex assistance. Implemented
+  [offline catalog import and reload](runbooks/reviewed-place-import.md).
+  Separate trusted manifests pin normalized input values and field grants.
+  The CLI reports errors and duplicate counts, produces deterministic bytes,
+  and publishes new files without overwriting existing snapshots.
+  95 focused tests passed; targeted Ruff and mypy passed. No live calls,
+  Chicago rows, coverage clearance or runtime generation changes. Next after
+  approval: M4B from the runbook; obtain the reviewed Chicago boundary and
+  permitted source export before publishing a pilot catalog.
+
 - 2026-12-24 · PR #19 M3 · Owner: user with Codex assistance. Added an offline
   [reviewed registry](../backend/app/providers/reviewed_destinations.py) and
   [resolver](../backend/app/services/destination_resolution.py). Chicago
