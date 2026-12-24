@@ -8,6 +8,18 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M3 · Owner: user with Codex assistance. Added an offline
+  [reviewed registry](../backend/app/providers/reviewed_destinations.py) and
+  [resolver](../backend/app/services/destination_resolution.py). Chicago
+  (`chicago-us-il`) resolves by explicit alias and exact `America/Chicago`
+  timezone. Cross-record alias conflicts stay ambiguous; duplicate IDs are
+  invalid. Snapshot opt-in does not change trip creation or synthetic discovery.
+  Chicago has no approved coverage bounds or coverage provenance; a geography
+  operation requires both coverage and a fresh, server-owned planning grant.
+  Focused resolver/snapshot tests: 45 passed; targeted Ruff checks passed.
+  Next after approval: [M4 offline import](pr19-roadmap.md); obtain and review
+  Chicago boundary evidence rather than inferring it from the identity record.
+
 - 2026-12-24 · PR #19 M2 · Owner: user with Codex assistance. Added
   [reviewed-source domain](../backend/app/domain/reviewed_sources.py) and
   [strict inputs](../backend/app/schemas/reviewed_sources.py) without changing
