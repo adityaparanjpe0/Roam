@@ -8,6 +8,20 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M5 · Owner: user with Codex assistance. Added
+  [weighted greedy ranking](../backend/app/domain/candidate_ranking.py) and
+  [offline reviewed discovery](../backend/app/services/reviewed_discovery.py).
+  The loader gates provenance, coverage, permissions and freshness; ranking
+  rejects single-visit budget overruns and fully evidenced non-fitting hours.
+  Weights (interest/proximity/diversity/budget/availability/completeness) are
+  35/20/15/15/10/5. Stable source identities break ties. Nearest selected
+  straight-line proximity is a soft preference, not route evidence. Keep
+  min(6 × days, 56), with at least one eligible candidate per trip day by count.
+  38 focused tests and targeted Ruff/mypy passed. Fictional preference profiles
+  led with the Free Museum (62.50) vs Cafe (45.00). Chicago M4B remains blocked;
+  real-data evaluation is pending. No coordinator changes or live calls.
+  M6 is not started; see its coverage and licensing gates in the ADR.
+
 - 2026-12-24 · PR #19 M4B · Owner: user with Codex assistance. **Blocked**:
   the [bounded Wikidata query and fallback](data/chicago-provenance.md) are
   recorded. Sandbox connection failed; one out-of-sandbox attempt timed out
