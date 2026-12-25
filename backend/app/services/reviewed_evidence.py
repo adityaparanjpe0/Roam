@@ -43,7 +43,7 @@ class ReviewedEvidence:
     snapshot: domain.FeasibilitySnapshot
 
 
-def _checked_places(
+def checked_reviewed_places(
     trip: GenerationTripSnapshot,
     discovery: ReviewedDiscovery,
     review: CatalogReview,
@@ -107,7 +107,7 @@ def resolve_reviewed_evidence(
     """
     try:
         trip.to_proposal_preferences()
-        shortlist, validation = _checked_places(trip, discovery, review, as_of)
+        shortlist, validation = checked_reviewed_places(trip, discovery, review, as_of)
         proposal = ItineraryProposalModel.model_validate_json(_input_json(proposal))
         check_proposal_references(
             proposal, trip.start_date, trip.end_date, set(shortlist)

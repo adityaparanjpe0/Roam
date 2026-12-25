@@ -15,9 +15,32 @@ from app.providers.groq_llm import (
     TokenUsage,
 )
 from app.schemas.feasibility import FeasibilityPolicyInput
-from app.schemas.itinerary_proposals import PlanningContext, ProposalResult
-from app.services.proposal_context import PreparedProposal, prepare_proposal
-from app.services.proposal_validation import accept_proposal
+from app.schemas.itinerary_proposals import (
+    ItineraryProposalModel,
+    PlanningContext,
+    ProposalResult,
+)
+from app.services.proposal_context import (
+    PreparedProposal,
+    PreparedReviewedProposal,
+    prepare_proposal,
+)
+from app.services.proposal_validation import (
+    accept_proposal,
+    check_proposal_references,
+    parse_proposal,
+)
+
+
+def accept_reviewed_proposal(
+    content: str, prepared: PreparedReviewedProposal
+) -> ItineraryProposalModel:
+    """Offline response boundary: only IDs actually present in the envelope count."""
+    proposal = parse_proposal(content)
+    check_proposal_references(
+        proposal, prepared.start_date, prepared.end_date, set(prepared.candidate_lookup)
+    )
+    return proposal
 
 
 class StructuredLlmProvider(Protocol):

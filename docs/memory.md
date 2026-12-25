@@ -8,6 +8,19 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M9 · Owner: user with Codex assistance. Added
+  [offline reviewed projection](../backend/app/services/proposal_context.py)
+  and [v3 prompt](../backend/app/prompts/itinerary_proposal_v3.txt); synthetic
+  v2 and provider dispatch are unchanged. Recheck pinned provenance and
+  inference grants; omit labels/coordinates and uncleared optional facts.
+  Fail on unstructured constraints rather than silently dropping them. Only
+  the longest fitting ranked prefix is referenceable by the response.
+  Fictional 1/3/5/14-day input bytes: 3,790/6,422/9,087/14,898 v2 versus
+  2,521/3,251/3,352/3,392 v3, retaining 6/18/19/17 candidates. Three days
+  reserve 7,859 of 8,000 units with all 18 candidates. 50 focused offline
+  tests passed; no actual model tokens measured. Chicago data and live
+  qualification remain pending. M10 not started.
+
 - 2026-12-24 · PR #19 M8 · Owner: user with Codex assistance. Added
   [reviewed-constraint regressions](../backend/tests/test_reviewed_constraints.py)
   for dated and overnight hours, DST, exact minor-unit budgets and the

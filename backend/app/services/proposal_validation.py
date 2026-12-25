@@ -30,7 +30,7 @@ def _invalid_constant(value: str) -> None:
     raise ValueError("Nonstandard JSON number")
 
 
-def accept_proposal(content: str, context: PlanningContext) -> ItineraryProposalModel:
+def parse_proposal(content: str) -> ItineraryProposalModel:
     try:
         size = len(content.encode("utf-8"))
     except UnicodeError:
@@ -69,6 +69,11 @@ def accept_proposal(content: str, context: PlanningContext) -> ItineraryProposal
             )[:20]
         ]
         raise ProposalRejected("INVALID_SCHEMA", issues) from None
+    return proposal
+
+
+def accept_proposal(content: str, context: PlanningContext) -> ItineraryProposalModel:
+    proposal = parse_proposal(content)
     check_proposal_references(
         proposal,
         context.preferences.start_date,
