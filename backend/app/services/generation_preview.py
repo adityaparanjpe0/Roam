@@ -4,7 +4,7 @@ from dataclasses import asdict
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
-from pydantic import model_validator
+from pydantic import StrictBool, model_validator
 
 from app.domain.feasibility import InvalidFeasibilityInput
 from app.domain.feasibility_temporal import resolve_local_time
@@ -170,6 +170,8 @@ class StoredReviewedPreview(ReviewedItineraryPreview):
 
     candidate_ids: dict[UUID, CandidateID]
     source_refs: dict[UUID, ReviewedSourceRef]
+    # Older previews can replay, but lack the server's retention attestation.
+    persistence_approved: StrictBool = False
 
     @model_validator(mode="after")
     def consistent_private_refs(self) -> "StoredReviewedPreview":
@@ -187,7 +189,9 @@ class StoredReviewedPreview(ReviewedItineraryPreview):
 
     def public_preview(self) -> ReviewedItineraryPreview:
         return ReviewedItineraryPreview.model_validate(
-            self.model_dump(exclude={"candidate_ids", "source_refs"})
+            self.model_dump(
+                exclude={"candidate_ids", "source_refs", "persistence_approved"}
+            )
         )
 
 
@@ -251,6 +255,14 @@ def build_reviewed_preview(
     policies = {
         (policy.provenance, policy.field): policy for policy in evidence.policies
     }
+    for policy in policies.values():
+        require_reviewed_use(
+            policy.provenance,
+            policy.field,
+            "persist",
+            policy=policy,
+            as_of=evidence.as_of,
+        )
     notices: set[str] = set()
 
     def disclose(provenance: ReviewedProvenance, field: ReviewedField) -> None:
@@ -371,6 +383,7 @@ def build_reviewed_preview(
             "policy": claim.policy,
             "candidate_ids": {value: key for key, value in ids.items()},
             "source_refs": source_refs,
+            "persistence_approved": True,
             "days": days,
             "budget": {
                 **asdict(report.budget),

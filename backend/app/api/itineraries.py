@@ -14,7 +14,6 @@ from app.schemas.itineraries import (
     AcceptItineraryRequest,
     GenerateItineraryRequest,
     ItineraryPreviewResponse,
-    SavedItinerary,
     SavedItineraryResponse,
 )
 from app.services import itinerary_acceptance, itinerary_generation
@@ -181,7 +180,7 @@ def accept(
     user: UserDependency,
     key: IdempotencyKey,
     response: Response,
-) -> SavedItinerary:
+) -> SavedItineraryResponse:
     """Accept the server-stored preview or replay the original saved response."""
     with _service_errors():
         result = itinerary_acceptance.accept_itinerary(
@@ -196,7 +195,9 @@ def accept(
     response_model=SavedItineraryResponse,
     responses={500: {"model": ErrorResponse}},
 )
-def retrieve(trip_id: UUID, user: UserDependency, response: Response) -> SavedItinerary:
+def retrieve(
+    trip_id: UUID, user: UserDependency, response: Response
+) -> SavedItineraryResponse:
     """Read the current saved itinerary, not the historical acceptance response."""
     with _service_errors():
         result = itinerary_acceptance.retrieve_saved_itinerary(user.id, trip_id)

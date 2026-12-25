@@ -811,8 +811,7 @@ and canonical retrieval are not activated by these contracts.
 Absent/None selects synthetic/mock. A reviewed profile supplies the local
 catalog path, trusted manifest, resolver, optional indexed walking table and
 model choice (mock by default; Groq still requires the M10 gates). No request
-field or header selects a profile. Missing mandatory legs block saving;
-reviewed acceptance itself returns 409 PREVIEW_NOT_ELIGIBLE until M14.
+field or header selects a profile. Missing mandatory legs block saving.
 
 Keep the existing request hash (trip ID and normalized request). Transaction A
 checks owner and replay before stale version and active-lease admission.
@@ -832,6 +831,24 @@ write preparation, not response delivery. Replay/conflicts log only outcome
 labels. Capacity errors return 429, unusable upstream responses 502,
 unavailable configuration/provider 503 and timeouts 504. HTTPX timeouts are
 capped by remaining time; synchronous I/O still requires late-result fencing.
+
+**PR #19 M14 — reviewed acceptance and canonical retrieval.** The existing
+accept request is unchanged: base version, generation ID, acknowledgement
+and idempotency key. New reviewed previews carry a private server attestation
+that their retained fields have persistence clearance. Older reviewed
+previews without it can replay but require regeneration before saving.
+The owner-locked transaction validates identity, version, eligibility and
+expiry, then replaces days and stops and commits the acceptance ledger,
+generation state and version together. A same-key retry returns the original
+saved response, even if a later acceptance has superseded it.
+
+For M15: accept and GET return the M12 union discriminated by `data_mode`.
+A reviewed saved response uses `state: "saved"` and `saved_at`, not
+`expires_at`. Show `evidence_as_of` and `evidence_fresh_until` as historical
+evidence dates, not a current venue check. Canonical reads use the relational
+schedule and stored observation times and hours status, not current catalogs,
+provider calls or the preview ledger's schedule. Source references, internal
+history and the attestation are not public fields.
 
 The standard error envelope uses `401 AUTHENTICATION_REQUIRED`,
 `403 CSRF_FAILED`, `404 RESOURCE_NOT_FOUND` for missing/inaccessible resources,

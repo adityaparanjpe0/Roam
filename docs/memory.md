@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-25 · PR #19 M14 · Owner: user with Codex assistance. Reviewed
+  [acceptance and canonical reads](../backend/app/services/itinerary_acceptance.py)
+  now use the M11 schema and existing owner lock, replay and rollback path.
+  Only newly attested reviewed previews can be saved; historical evidence
+  dates live in bounded metadata. Same-key replay returns the original save.
+  100 offline and 111 disposable PostgreSQL 17 UTC tests passed, including
+  competing accepts and a failure after the old days were deleted. Cluster
+  removed; Ruff/mypy passed; no provider calls. M4B/M6B and live qualification
+  remain pending. M15 can consume the [saved union](DESIGN.md); not started.
+
 - 2026-12-25 · PR #19 M13B · Owner: user with Codex assistance. The
   [authenticated generation lifecycle](../backend/app/services/itinerary_generation.py)
   supports server-selected reviewed previews, with synthetic/mock default.

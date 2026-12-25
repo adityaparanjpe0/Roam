@@ -178,12 +178,16 @@ def test_missing_travel_blocks_save_without_acknowledgement(tmp_path: Path) -> N
         ReviewedItineraryPreview.model_validate(data)
 
 
-def test_display_denial_expiry_and_hard_conflict(tmp_path: Path) -> None:
+@pytest.mark.parametrize("denied_use", ["display", "persist"])
+def test_permission_denial_expiry_and_hard_conflict(
+    tmp_path: Path,
+    denied_use: Literal["display", "persist"],
+) -> None:
     claim, inference, evidence = material(tmp_path)
     denied = replace(
         evidence,
         policies=tuple(
-            replace(policy, uses=policy.uses - {"display"})
+            replace(policy, uses=policy.uses - {denied_use})
             for policy in evidence.policies
         ),
     )

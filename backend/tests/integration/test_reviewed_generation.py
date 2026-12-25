@@ -202,19 +202,7 @@ def test_authenticated_preview_replay_and_owner_scope(
     )
     assert post(alice, url, key).json() == response.json()
     assert calls == 2
-    expect_error(
-        alice.post(
-            url + "/itinerary/accept",
-            headers=key_header(),
-            json=BODY
-            | {
-                "generation_id": str(preview.generation_id),
-                "acknowledge_warnings": True,
-            },
-        ),
-        409,
-        "PREVIEW_NOT_ELIGIBLE",
-    )
+    # Replaying generation never accepts or replaces a canonical itinerary.
     expect_error(alice.get(url + "/itinerary"), 404, "ITINERARY_NOT_FOUND")
 
 
