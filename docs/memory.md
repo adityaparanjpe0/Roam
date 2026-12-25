@@ -6,8 +6,9 @@
 
 ## PR #19 teammate continuation — 2026-12-25
 
-**Branch:** `feat/real-world-itinerary-generation`. Inspected tip: `88956d5`
-(M14), 11 commits ahead of the locally recorded origin ref; no fetch performed.
+**Branch:** `feat/real-world-itinerary-generation`. At M15 takeover, the
+clean checkout was at handoff commit `173cdea`, matching the locally recorded
+origin ref. M14 backend baseline: `88956d5`. No fetch performed.
 Goal: owner-only reviewed itinerary generation, validation, explicit atomic
 acceptance and historical reload, then frontend integration and qualification
 for the Chicago pilot. Local VS Code settings are unrelated.
@@ -82,12 +83,32 @@ From frontend run `npm run test -- --run src/api/itineraries.test.ts` and
 `./scripts/verify-compose.sh database` in the documented shell. Never point
 migration or destructive tests at the development database.
 
-**Start next: M15 only.** Inspect local OpenAPI and update
+**M15 takeover — 2026-12-25 · Owner: second developer with Codex assistance.**
+Implemented in the working tree, pending review:
 [frontend API models](../frontend/src/api/itineraryModels.ts),
 [client](../frontend/src/api/itineraries.ts) and
-[tests](../frontend/src/api/itineraries.test.ts) for both variants and typed
-errors, keeping legacy fixtures. M16 handles accessible itinerary UI,
-provenance, warnings and reload/recovery. M17 runs isolated Compose/browser
+[tests](../frontend/src/api/itineraries.test.ts) now cover the synthetic and
+reviewed wire variants. Reviewed mock and Groq metadata are validated as
+distinct combinations; Groq is fixture-only here. Parsing preserves attribution,
+evidence dates, walking classifications, nullable costs and server save policy.
+The client maps documented planning errors without changing auth, CSRF,
+idempotency, cancellation, timeouts or retry behavior.
+
+TypeScript build-mode typecheck, targeted ESLint and direct offline
+parser/transport smoke passed. Follow-up validation rejects reviewed responses
+whose warning coverage, hours evidence or acknowledgement flags disagree.
+The initial Electron-based Vitest attempt could not load Rolldown; standalone
+Homebrew Node 24.6.0 ran the API, hook and itinerary section suites successfully
+(38 tests across 3 files). That runtime is below the declared Node minimum;
+the Vitest run does not qualify the declared runtime. No backend suites,
+Docker rebuild, database operations or live provider calls in M15.
+
+**Start next after review:** rerun the focused M15 Vitest suite on the declared
+Node version as part of normal verification. Begin M16 in
+[ItinerarySection](../frontend/src/features/trip/ItinerarySection.tsx) and
+[ItineraryPlan](../frontend/src/features/trip/ItineraryPlan.tsx): expose
+reviewed provenance, freshness, warnings and accessible acceptance/recovery
+without changing eligibility. M17 runs isolated Compose/browser
 qualification and documents evidence; qualify a bounded live smoke only
 after data, rights, free-only account and separate authorization are confirmed.
 Follow the [roadmap](pr19-roadmap.md). One milestone at a time; $0 additional
