@@ -36,6 +36,26 @@ live access; no standard paid-mode fallback, automatic upgrade or alternate mode
 Never use a VITE_ key. The actual .env is ignored and untracked, verified without
 printing its values. Do not overwrite it or commit downloaded credentials.
 
+### Reviewed application inference (PR #19 M10)
+
+The separate reviewed proposal service is implemented but not wired to the
+generation coordinator. After the separately authorized M17 qualification,
+use server-side `APP_ENV=development`, `LLM_MODE=groq`,
+`LLM_LIVE_ACCESS_APPROVED=true`, the pinned `LLM_MODEL=openai/gpt-oss-20b`
+(the default if unset), and an approved `GROQ_API_KEY`. CI rejects this path.
+It rebuilds the rights-checked v3 context from trusted discovery, and does not
+turn failures into mock success. Synthetic v2 and the separate explicit
+diagnostic CLI are unchanged.
+
+One process admits one in-flight request, two attempts and 8,000 conservative
+reserved units per 60-second window, and ten attempts per UTC day. The 4,096
+completion cap includes reasoning. Failed admitted requests are not refunded.
+The adapter uses 10 s connect and 30 s HTTPX operation timeouts with a 60 s
+deadline checked at headers and between chunks; this is not asynchronous
+cancellation of a blocking operation. Process restarts and other processes
+have independent counters. Check actual free-only account access and limits
+before enabling; counters are not an account-wide spending cap.
+
 The user reports Free access without billing. That is not account-side verification
 by the evaluator. Verify no payment method/Developer upgrade before live approval.
 Neither CLI acknowledgment flags nor key strings prove tier or a dollar cap.

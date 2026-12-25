@@ -7,6 +7,8 @@ from pathlib import Path
 from types import MappingProxyType
 from typing import Mapping
 
+from app.core.llm_config import LlmSettings
+from app.core.llm_limits import MAX_RESERVED_UNITS
 from app.domain.reviewed_sources import ReviewedField, require_reviewed_use
 from app.providers.reviewed_places import (
     CatalogReview,
@@ -24,9 +26,9 @@ from app.services.reviewed_evidence import checked_reviewed_places
 
 PROMPT_VERSION = "itinerary-proposal-v2"
 REVIEWED_PROMPT_VERSION = "itinerary-proposal-v3"
-COMPLETION_TOKEN_CAP = 4096  # Visible output AND reasoning, not two allowances.
+COMPLETION_TOKEN_CAP = LlmSettings().max_completion_tokens  # Output plus reasoning.
 TOKEN_FRAMING_MARGIN = 512
-PUBLISHED_FREE_TPM = 8000  # Reference only; account limits must be checked live.
+PUBLISHED_FREE_TPM = MAX_RESERVED_UNITS  # Reference only; not an account cap.
 MAX_PREPARED_BYTES = 73_728  # Existing 64 KiB context plus bounded prompt/schema.
 
 

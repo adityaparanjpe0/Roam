@@ -3,20 +3,25 @@
 import json
 from dataclasses import dataclass
 from time import monotonic
-from typing import Literal
 
 import httpx
 from pydantic import (
     BaseModel,
     ConfigDict,
     Field,
-    SecretStr,
     ValidationError,
     model_validator,
 )
 
-from app.core.llm_config import LlmConfigurationError, LlmSettings
-from app.services.proposal_context import PreparedProposal
+from app.core.llm_config import GroqAccess as GroqAccess
+from app.core.llm_config import LlmConfigurationError, LlmSettings, require_non_ci
+from app.core.llm_limits import MAX_RESERVED_UNITS
+from app.services.proposal_context import (
+    PreparedMessages,
+    PreparedReviewedProposal,
+    _prepared_bytes,
+    _reservation,
+)
 
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MAX_REQUEST_BYTES = 81_920
@@ -27,28 +32,6 @@ class LlmProviderError(Exception):
     def __init__(self, code: str) -> None:
         self.code = code
         super().__init__("LLM request failed: " + code)
-
-
-class GroqAccess(BaseModel):
-    """Explicit constructor access only; no live environment loader in M3."""
-
-    model_config = ConfigDict(frozen=True, hide_input_in_errors=True, extra="forbid")
-    app_env: Literal["development"]
-    approved: bool = Field(strict=True)
-    api_key: SecretStr = Field(repr=False, exclude=True)
-
-    @model_validator(mode="after")
-    def approved_key(self) -> "GroqAccess":
-        key = self.api_key.get_secret_value()
-        if (
-            not self.approved
-            or not 1 <= len(key) <= 256
-            or any(not c.isascii() or not (c.isalnum() or c in "-_") for c in key)
-        ):
-            raise ValueError(
-                "Explicit approved development access and a safe key required"
-            )
-        return self
 
 
 class TokenUsage(BaseModel):
@@ -143,7 +126,24 @@ class GroqLlmProvider:
             raise LlmConfigurationError("Invalid explicit Groq access.") from None
         self._transport = transport
 
-    def generate(self, prepared: PreparedProposal) -> LlmResponse:
+    def generate(self, prepared: PreparedMessages) -> LlmResponse:
+        reviewed = isinstance(prepared, PreparedReviewedProposal)
+        if reviewed != (self._settings.mode == "groq"):
+            raise LlmConfigurationError(
+                "Proposal mode does not match Groq configuration."
+            )
+        if reviewed or self._transport is None:
+            require_non_ci()
+        measured = _prepared_bytes(
+            prepared.system_message, prepared.user_message, prepared.response_schema
+        )
+        reservation = _reservation(measured)
+        if (
+            measured != prepared.input_bytes
+            or reservation != prepared.conservative_token_reservation
+            or reservation > MAX_RESERVED_UNITS
+        ):
+            raise LlmProviderError("INPUT_LIMIT")
         payload = {
             "model": self._settings.model,
             "messages": [
@@ -158,9 +158,9 @@ class GroqLlmProvider:
                     "schema": prepared.response_schema,
                 },
             },
-            "reasoning_effort": "low",
+            "reasoning_effort": self._settings.reasoning_effort,
             "include_reasoning": False,
-            "max_completion_tokens": 4096,
+            "max_completion_tokens": self._settings.max_completion_tokens,
             "stream": False,
             "n": 1,
         }
@@ -193,6 +193,8 @@ class GroqLlmProvider:
                         "Accept": "application/json",
                     },
                 ) as response:
+                    if monotonic() > deadline:
+                        raise LlmProviderError("TIMEOUT")
                     status = response.status_code
                     if status in {400, 401, 403, 404}:
                         raise LlmProviderError("CONFIGURATION")

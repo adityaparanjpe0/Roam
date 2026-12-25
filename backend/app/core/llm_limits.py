@@ -6,6 +6,8 @@ from datetime import UTC, date, datetime
 from threading import Lock
 from time import monotonic
 
+MAX_RESERVED_UNITS = 8000
+
 
 class GenerationLimitError(Exception):
     def __init__(self, code: str) -> None:
@@ -28,7 +30,7 @@ class GenerationGuard:
 
     @contextmanager
     def reserve(self, tokens: int) -> Iterator[None]:
-        if type(tokens) is not int or not 0 < tokens <= 8000:
+        if type(tokens) is not int or not 0 < tokens <= MAX_RESERVED_UNITS:
             raise GenerationLimitError("INPUT_CAPACITY")
         if not self._flight.acquire(blocking=False):
             raise GenerationLimitError("BUSY")
@@ -42,7 +44,7 @@ class GenerationGuard:
             if (
                 self._daily_attempts >= 10
                 or self._window_attempts >= 2
-                or self._window_tokens + tokens > 8000
+                or self._window_tokens + tokens > MAX_RESERVED_UNITS
             ):
                 raise GenerationLimitError("ALLOWANCE_EXHAUSTED")
             self._daily_attempts += 1

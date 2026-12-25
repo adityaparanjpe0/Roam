@@ -8,6 +8,17 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M10 · Owner: user with Codex assistance. Added
+  [controlled reviewed Groq dispatch](../backend/app/services/itinerary_proposals.py)
+  behind development-only server opt-in and CI denial. Rebuilds rights-checked
+  v3, reserves once using the shared guard, and validates returned IDs against
+  the actual transmitted subset. No retry or fallback. M9 fixture remeasured:
+  all 18 three-day candidates at 3,251 bytes / 7,859 reserved units; largest
+  tested useful shortlist 19. 76 focused mocked/offline tests passed; zero
+  live requests. See [activation and limits](runbooks/itinerary-proposals.md)
+  for process-local caveats. No approved Chicago data or live qualification;
+  no coordinator integration or M11 changes.
+
 - 2026-12-24 · PR #19 M9 · Owner: user with Codex assistance. Added
   [offline reviewed projection](../backend/app/services/proposal_context.py)
   and [v3 prompt](../backend/app/prompts/itinerary_proposal_v3.txt); synthetic

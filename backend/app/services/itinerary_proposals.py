@@ -1,10 +1,17 @@
 """Internal generation service; no endpoint, DB, retries or feasibility claims."""
 
-import os
 from dataclasses import dataclass
+from datetime import datetime
+from time import monotonic
 from typing import Protocol
 
-from app.core.llm_config import LlmConfigurationError, LlmSettings, load_llm_settings
+from app.core.llm_config import (
+    LlmConfigurationError,
+    LlmSettings,
+    load_llm_settings,
+    load_reviewed_groq_settings,
+    require_non_ci,
+)
 from app.core.llm_limits import GenerationGuard
 from app.providers.fake_llm import FakeLlmProvider
 from app.providers.groq_llm import (
@@ -14,6 +21,7 @@ from app.providers.groq_llm import (
     LlmResponse,
     TokenUsage,
 )
+from app.providers.reviewed_places import CatalogReview
 from app.schemas.feasibility import FeasibilityPolicyInput
 from app.schemas.itinerary_proposals import (
     ItineraryProposalModel,
@@ -24,12 +32,14 @@ from app.services.proposal_context import (
     PreparedProposal,
     PreparedReviewedProposal,
     prepare_proposal,
+    prepare_reviewed_proposal,
 )
 from app.services.proposal_validation import (
     accept_proposal,
     check_proposal_references,
     parse_proposal,
 )
+from app.services.reviewed_discovery import ReviewedDiscovery
 
 
 def accept_reviewed_proposal(
@@ -54,9 +64,42 @@ class GenerationOutcome:
     attempts: int
     usage: TokenUsage | None
     reasoning_tokens: int | None
+    reserved_units: int | None = None
+    elapsed_ms: int | None = None
 
 
 _guard = GenerationGuard()
+
+
+def generate_reviewed_proposal(
+    discovery: ReviewedDiscovery,
+    *,
+    review: CatalogReview,
+    as_of: datetime,
+) -> GenerationOutcome:
+    """One guarded attempt. No prebuilt envelope or provider from the caller."""
+    settings, access = load_reviewed_groq_settings()
+    prepared = prepare_reviewed_proposal(discovery, review=review, as_of=as_of)
+    with _guard.reserve(prepared.conservative_token_reservation):
+        start = monotonic()
+        output = GroqLlmProvider(access, settings).generate(prepared)
+        proposal = accept_reviewed_proposal(output.content, prepared)
+        return GenerationOutcome(
+            ProposalResult(
+                schema_version="1",
+                mode="live",
+                provider="groq",
+                model=settings.model,
+                feasibility="not_checked",
+                proposal=proposal,
+            ),
+            prepared.prompt_version,
+            1,
+            output.usage,
+            output.reasoning_tokens,
+            reserved_units=prepared.conservative_token_reservation,
+            elapsed_ms=int((monotonic() - start) * 1000),
+        )
 
 
 def generate_proposal(
@@ -94,8 +137,7 @@ def generate_proposal(
             None,
             None,
         )
-    if os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"):
-        raise LlmConfigurationError("Live generation is forbidden in CI.")
+    require_non_ci()
     # Revalidate explicit settings even when a test provider is injected.
     validated = GroqAccess.model_validate(
         {
