@@ -8,6 +8,15 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M6B · Owner: user with Codex assistance. **Blocked**:
+  zero approved Chicago candidates; no geographic download or real routes.
+  Added [offline OSRM table preprocessing](../backend/scripts/import_reviewed_routes.py)
+  and [reproduction/approval steps](data/chicago-routing.md). Fictional
+  fixture: 5/30 directed legs, 3/3 required daily legs; not a real-world
+  measurement. 50 focused tests and targeted Ruff/mypy passed. Resume M6B
+  after M4B, rights/QA review and separate approval of substantial tooling
+  and extract acquisition. No production artifact or M7 integration.
+
 - 2026-12-24 · PR #19 M6A · Owner: user with Codex assistance. Added
   [offline directed walking lookup](../backend/app/providers/reviewed_routes.py)
   and [fictional fixtures](../backend/tests/test_reviewed_routes.py). Pin the
