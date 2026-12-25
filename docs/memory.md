@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M8 · Owner: user with Codex assistance. Added
+  [reviewed-constraint regressions](../backend/tests/test_reviewed_constraints.py)
+  for dated and overnight hours, DST, exact minor-unit budgets and the
+  existing save-policy gate. No validator gap found; no production code
+  changed. 251 focused offline tests and targeted Ruff/mypy passed.
+  The mixed-cost fixture proves a $345 known subtotal, not full affordability.
+  Hard closure and budget violations and missing travel remain non-waivable;
+  permitted uncertainty still requires acknowledgement. Chicago data and
+  routing remain unapproved. M9 not started.
+
 - 2026-12-24 · PR #19 M7 · Owner: user with Codex assistance. Added the
   [reviewed evidence boundary](../backend/app/services/reviewed_evidence.py)
   over M5 discovery and M6A directed lookup. Recheck trip, catalog, grants,
