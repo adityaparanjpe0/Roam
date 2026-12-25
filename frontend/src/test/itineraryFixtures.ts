@@ -94,3 +94,29 @@ export function multiDayPreview(): SyntheticPreview {
 export function errorResponse(code: string, status: number, details: Record<string, unknown> = {}): Response {
   return Response.json({ error: { code, request_id: REQUEST_KEY, message: 'private upstream text', details } }, { status })
 }
+
+export function reviewedFixture() {
+  const plan = multiDayPreview()
+  const observed_at = '2029-12-31T12:00:00Z'
+  return {
+    ...plan,
+    data_mode: 'reviewed', provider: 'mock', model: null,
+    destination_id: 'fixture_city', catalog_version: 'fixture-v1',
+    attribution: 'Fictional review fixture',
+    evidence_as_of: '2030-01-01T12:00:00Z',
+    evidence_fresh_until: '2030-01-02T12:00:00Z',
+    expires_at: '2030-01-01T12:30:00Z',
+    days: plan.days.map((day) => ({
+      ...day,
+      activities: day.activities.map((activity) => ({
+        ...activity,
+        hours_status: activity.id === REQUEST_KEY && day === plan.days[0] ? 'unknown' : 'verified',
+        source: { origin: 'original_observation', version: 'fixture-v1', observed_at },
+        travel_from_previous: activity.travel_from_previous && {
+          ...activity.travel_from_previous,
+          classification: 'engine_estimate', source_version: 'walk-v1', observed_at,
+        },
+      })),
+    })),
+  }
+}

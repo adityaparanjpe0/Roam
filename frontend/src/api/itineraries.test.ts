@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { acceptItinerary, generateItinerary, getItinerary } from './itineraries'
-import { CSRF, errorResponse, GENERATION_ID, OTHER_TRIP_ID, multiDayPreview, previewFixture, REQUEST_KEY, savedFixture, TRIP_ID, TRIP_PATH } from '../test/itineraryFixtures'
+import { CSRF, errorResponse, GENERATION_ID, OTHER_TRIP_ID, previewFixture, REQUEST_KEY, reviewedFixture, savedFixture, TRIP_ID, TRIP_PATH } from '../test/itineraryFixtures'
 
 const fetchMock = vi.fn<typeof fetch>()
 
@@ -106,32 +106,6 @@ describe('itinerary API', () => {
     expect(vi.getTimerCount()).toBe(0)
   })
 })
-
-function reviewedFixture() {
-  const plan = multiDayPreview()
-  const observed_at = '2029-12-31T12:00:00Z'
-  return {
-    ...plan,
-    data_mode: 'reviewed', provider: 'mock', model: null,
-    destination_id: 'fixture_city', catalog_version: 'fixture-v1',
-    attribution: 'Fictional review fixture',
-    evidence_as_of: '2030-01-01T12:00:00Z',
-    evidence_fresh_until: '2030-01-02T12:00:00Z',
-    expires_at: '2030-01-01T12:30:00Z',
-    days: plan.days.map((day) => ({
-      ...day,
-      activities: day.activities.map((activity) => ({
-        ...activity,
-        hours_status: activity.id === REQUEST_KEY && day === plan.days[0] ? 'unknown' : 'verified',
-        source: { origin: 'original_observation', version: 'fixture-v1', observed_at },
-        travel_from_previous: activity.travel_from_previous && {
-          ...activity.travel_from_previous,
-          classification: 'engine_estimate', source_version: 'walk-v1', observed_at,
-        },
-      })),
-    })),
-  }
-}
 
 describe('reviewed itinerary API', () => {
   it.each([

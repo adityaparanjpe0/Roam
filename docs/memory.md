@@ -114,6 +114,42 @@ after data, rights, free-only account and separate authorization are confirmed.
 Follow the [roadmap](pr19-roadmap.md). One milestone at a time; $0 additional
 spend, offline defaults, no unapproved live calls or new infrastructure.
 
+### M16 UI continuation — 2026-12-25
+
+Owner: second developer with Codex assistance. M16 is implemented in the
+working tree on `feat/real-world-itinerary-generation`, based on M15 commit
+`07d4fe8`. The existing preview and saved timeline now distinguishes reviewed
+places from synthetic data and demo inference from live Groq metadata.
+Attribution, source observations, walking classifications, historical
+freshness, availability uncertainty and group/per-person costs are displayed
+without new requests. Reviewed totals preserve unknown versus confirmed zero
+and do not imply budget headroom. Actual backend budget rejections have
+separate confirmed and estimated messages.
+
+The existing hook still owns async state, cancellation and same-key recovery;
+day selection and acknowledgement stay local to the plan and review form.
+Only a confirmed response announces a save. Ineligible, expired and locally
+stale previews remain readable without a save action. Server authorization
+and acceptance contracts are unchanged. Attribution is plain React text, not
+HTML or links; no browser provider configuration was added.
+
+Evidence: 63 focused API, hook, itinerary-section and trip-detail tests passed;
+typecheck, frontend ESLint, production build and diff check passed. Local
+standalone Node 24.6.0/npm 11.5.1 is below the declared Node minimum
+(`>=24.22.3 <25`); qualification on supported standalone Node is outstanding.
+An offline Chromium fixture passed preview/save focus, day switching,
+acknowledgement and overflow checks at 320, 375, 768 and 1280 CSS pixels;
+320 and 1280 screenshots were inspected. Actual 200% browser zoom and
+screen-reader behavior were not manually verified.
+
+**M17 after M16 review:** use the [roadmap](pr19-roadmap.md) and isolated
+[Docker runbook](runbooks/docker-development.md) to qualify the complete offline
+authenticated flow, including reload and recovery, on supported runtimes.
+No backend, DB, Docker or live provider work was done in M16. Chicago catalog
+and walking coverage remain blocked; live Groq remains unverified. Keep
+offline defaults and `$0` additional spend. Only run a bounded live smoke
+after the data, rights and free-only account gates and separate authorization.
+
 ## 1. Current snapshot
 
 ### Verified facts
