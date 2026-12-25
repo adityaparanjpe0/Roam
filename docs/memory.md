@@ -1,12 +1,22 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-24
+> Last updated: 2026-12-25
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-25 · PR #19 M11 · Owner: user with Codex assistance. [0004](../backend/migrations/versions/0004_reviewed_itinerary_sources.py)
+  extends activity, run and accepted-trip checks for reviewed/mock and
+  reviewed/live Groq; see [storage and rollback](DESIGN.md). No wire or
+  acceptance changes. Downgrade refuses reviewed rows before DDL.
+  114 targeted tests passed on a disposable loopback-only PostgreSQL 17.0
+  UTC cluster (removed; Docker unavailable), including 0003 preservation,
+  rollback refusal and model CHECK parity. Ruff and targeted mypy passed;
+  0004 is the sole head. Next after approval: M12 preview contracts.
+  Chicago data, routing and live qualification remain pending.
 
 - 2026-12-24 · PR #19 M10 · Owner: user with Codex assistance. Added
   [controlled reviewed Groq dispatch](../backend/app/services/itinerary_proposals.py)

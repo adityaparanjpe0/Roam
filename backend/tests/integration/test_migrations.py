@@ -7,7 +7,7 @@ from uuid import uuid4
 import pytest
 from alembic import command
 from pydantic import SecretStr
-from sqlalchemy import insert, inspect, select, text
+from sqlalchemy import insert, inspect, select, text, update
 from sqlalchemy.engine import URL
 
 from app.core.config import DatabaseSettings
@@ -162,5 +162,132 @@ def test_planner_revision_preserves_legacy_rows_and_guards_downgrade(
                     connection.scalar(text("SELECT version_num FROM alembic_version"))
                     == "0003"
                 )
+        finally:
+            engine.dispose()
+
+
+@pytest.mark.parametrize("blocker", ["activity", "snapshot", "metadata"])
+def test_reviewed_revision_round_trip_and_refusal(
+    scratch_database: Callable[[], AbstractContextManager[URL]], blocker: str
+) -> None:
+    from sqlalchemy.orm import Session
+
+    from tests.integration.test_planner_storage import (
+        LIVE,
+        NOW,
+        PROVENANCE,
+        SOURCE,
+        new_trip,
+        run_for,
+    )
+
+    with scratch_database() as url:
+        engine = create_database_engine(
+            DatabaseSettings(
+                database_url=SecretStr(url.render_as_string(hide_password=False))
+            )
+        )
+        try:
+            with engine.connect() as connection:
+                config = migration_config(connection)
+                command.upgrade(config, "0003")
+                with Session(connection, expire_on_commit=False) as db:
+                    trip = new_trip(db)
+                    run = run_for(trip)
+                    run.status, run.completed_at, run.committed_version = (
+                        "committed",
+                        NOW,
+                        2,
+                    )
+                    run.result_snapshot = PROVENANCE
+                    db.add(run)
+                    db.flush()
+                    trip.version = 2
+                    trip.accepted_generation_id, trip.itinerary_metadata = (
+                        run.id,
+                        PROVENANCE,
+                    )
+                    db.commit()
+                day = uuid4()
+                connection.execute(
+                    text(
+                        "INSERT INTO trip_days (id,trip_id,local_date) "
+                        "VALUES (:day,:trip,'2027-01-01')"
+                    ),
+                    {"day": day, "trip": trip.id},
+                )
+                connection.execute(
+                    text("""
+                    INSERT INTO activities (id,trip_day_id,title,category,starts_at,
+                        ends_at,origin,candidate_id,cost_basis,estimated_cost_minor,
+                        cost_confidence,locked,sort_order)
+                    VALUES (gen_random_uuid(),:day,'Fixture','culture',
+                        '2027-01-01 09:00+00',
+                        '2027-01-01 10:00+00','synthetic','c_00000001',
+                        'group',0,'confirmed',true,0),
+                        (gen_random_uuid(),:day,'Manual','culture',
+                        '2027-01-01 11:00+00',
+                        '2027-01-01 12:00+00','user_entered',NULL,NULL,0,'user',true,1)
+                """),
+                    {"day": day},
+                )
+                legacy = text("""
+                    SELECT a.id,a.origin,a.locked,a.estimated_cost_minor,
+                           a.cost_confidence,
+                           a.candidate_id,t.version,t.accepted_generation_id,
+                           t.itinerary_metadata,
+                           r.id,r.result_snapshot,r.idempotency_key,r.status
+                    FROM activities a JOIN trip_days d ON a.trip_day_id=d.id
+                    JOIN trips t ON d.trip_id=t.id
+                    JOIN planner_runs r ON r.id=t.accepted_generation_id
+                    ORDER BY a.sort_order
+                """)
+                expected = connection.execute(legacy).all()
+                assert len(expected) == 2
+                connection.commit()
+                for target in ("0004", "0003", "head"):
+                    if target == "0003":
+                        command.downgrade(config, target)
+                    else:
+                        command.upgrade(config, target)
+                    assert connection.execute(legacy).all() == expected
+                    columns = {
+                        c["name"] for c in inspect(connection).get_columns("activities")
+                    }
+                    assert ("reviewed_source" in columns) == (target != "0003")
+                    connection.commit()
+                command.check(config)
+                connection.commit()
+                from app.db.models import Activity, PlannerRun, Trip
+
+                if blocker == "activity":
+                    connection.execute(
+                        update(Activity)
+                        .where(Activity.origin == "synthetic")
+                        .values(origin="reviewed", reviewed_source=SOURCE)
+                    )
+                elif blocker == "snapshot":
+                    connection.execute(update(PlannerRun).values(result_snapshot=LIVE))
+                else:
+                    connection.execute(update(Trip).values(itinerary_metadata=LIVE))
+                before = connection.execute(legacy).all()
+                connection.commit()
+                with pytest.raises(RuntimeError, match="Refusing downgrade to 0003"):
+                    command.downgrade(config, "0003")
+                connection.rollback()
+                assert (
+                    connection.scalar(text("SELECT version_num FROM alembic_version"))
+                    == "0004"
+                )
+                assert connection.execute(legacy).all() == before
+                if blocker == "activity":
+                    assert (
+                        connection.scalar(
+                            select(Activity.reviewed_source).where(
+                                Activity.origin == "reviewed"
+                            )
+                        )
+                        == SOURCE
+                    )
         finally:
             engine.dispose()

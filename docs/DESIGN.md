@@ -484,9 +484,32 @@ Indexes: `(owner_id, updated_at desc, id)` for the trip list; optional status pa
 Revision 0003 adds nullable `accepted_generation_id` and `itinerary_metadata`
 together. The composite FK binds the reference to a run of this exact trip;
 the later acceptance service must also check operation, status and version.
-Metadata is a bounded synthetic/mock object (512 KiB) for the saved policy,
+In 0003 metadata is a bounded synthetic/mock object (512 KiB) for the saved policy,
 validation, budget and acceptance time. Days and activities remain relational;
 retrieval must not depend on an unexpired preview.
+
+**PR #19 M11 — [0004](../backend/migrations/versions/0004_reviewed_itinerary_sources.py)**
+extends storage only, not acceptance or HTTP contracts. The trip metadata
+and planner result (1 MiB) retain synthetic/mock v1 (provider/model may be
+absent). Reviewed envelopes require `data_mode=reviewed`, `destination_id`,
+`catalog_version`, nonblank `attribution`, and the tuple
+`(model_mode, provider, model)` = (mock, mock, JSON null) or
+(live, groq, openai/gpt-oss-20b). This records provenance, not permission.
+
+Reviewed activities keep existing candidate, integer cost, basis and confidence
+columns. Only these rows carry a bounded (4 KiB) `reviewed_source` object:
+`origin` (wikidata or original_observation), `source_id`, `entity_id` and
+`version`. Positive incoming walking seconds require `travel_classification`
+(observed or engine_estimate) and `travel_version`; omit both without a leg.
+The buffer remains separate. Preserve approved historical notices in the
+envelope; never store raw provider data. Services must still check field
+rights, freshness, candidate membership, and agreement across records.
+
+Both directions take transaction-scoped exclusive locks on trips, planner_runs
+and activities. Revalidating checks scans existing rows; schedule a quiet
+window. No table rebuild or backfill. Downgrade locks before checking all
+three tables and refuses reviewed data before DDL. Keep 0004 or restore a
+verified pre-upgrade backup separately; never relabel or discard records.
 
 ### `trip_days`
 

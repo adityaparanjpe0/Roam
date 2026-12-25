@@ -1,4 +1,4 @@
-"""Owned trip preferences and optional accepted synthetic itinerary."""
+"""Owned trip preferences and optional accepted itinerary."""
 
 from datetime import date
 from typing import TYPE_CHECKING
@@ -19,6 +19,7 @@ from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.base import AuditMixin, Base, IdentityMixin
+from app.db.models.planner_run import itinerary_provenance
 
 if TYPE_CHECKING:
     from app.db.models.trip_day import TripDay
@@ -37,8 +38,8 @@ class Trip(IdentityMixin, AuditMixin, Base):
         ),
         CheckConstraint(
             "(accepted_generation_id IS NULL) = (itinerary_metadata IS NULL) AND "
-            "(itinerary_metadata IS NULL OR (itinerary_metadata @> "
-            '\'{"data_mode":"synthetic","model_mode":"mock"}\'::jsonb AND '
+            "(itinerary_metadata IS NULL OR ("
+            f"({itinerary_provenance('itinerary_metadata')}) AND "
             "octet_length(itinerary_metadata::text) <= 524288))",
             name="itinerary",
         ),
