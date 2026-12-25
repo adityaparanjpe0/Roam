@@ -8,6 +8,17 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M6A · Owner: user with Codex assistance. Added
+  [offline directed walking lookup](../backend/app/providers/reviewed_routes.py)
+  and [fictional fixtures](../backend/tests/test_reviewed_routes.py). Pin the
+  artifact digest separately from catalog identity/version/fingerprint and
+  walking-leg grants. Coverage reports available, missing, stale and invalid
+  keys; no inference, reverse synthesis, segment composition or buffer added.
+  36 focused tests passed; targeted Ruff and mypy passed. Chicago still has
+  zero approved candidates. M6B needs M4B coverage and catalog, cleared OSM
+  rights, pinned extract/OSRM foot build, independent path checks, freshness
+  decisions and directed coverage measurements. No real routes acquired.
+
 - 2026-12-24 · PR #19 M5 · Owner: user with Codex assistance. Added
   [weighted greedy ranking](../backend/app/domain/candidate_ranking.py) and
   [offline reviewed discovery](../backend/app/services/reviewed_discovery.py).
