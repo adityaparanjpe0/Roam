@@ -1,10 +1,12 @@
-"""Owner-scoped offline generation. Only admission and finalization use SQL."""
+"""Owner-scoped generation. Only admission and finalization use SQL."""
 
 from collections.abc import Callable, Iterator
 from contextlib import contextmanager
-from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from dataclasses import dataclass, field, replace
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from time import monotonic
+from typing import Literal
 from uuid import UUID
 
 from pydantic import ValidationError
@@ -14,10 +16,19 @@ from sqlalchemy.orm import Session
 
 from app.core.config import DatabaseConfigurationError
 from app.core.llm_config import LlmConfigurationError
+from app.core.llm_limits import GenerationLimitError
 from app.db.session import get_engine
 from app.domain.feasibility import InvalidFeasibilityInput
 from app.providers.fake_llm import FixtureScheduleUnavailable
+from app.providers.groq_llm import LlmProviderError
+from app.providers.reviewed_places import CatalogReview, ReviewedCatalogError
+from app.providers.reviewed_routes import ReviewedRoutes
 from app.schemas.itineraries import GenerateItineraryRequest, ItineraryPreview
+from app.services.destination_resolution import (
+    DestinationResolutionError,
+    DestinationResolver,
+    reviewed_destination_resolver,
+)
 from app.services.generation_admission import (
     GENERATION_LEASE,
     GenerationInProgress,
@@ -26,9 +37,29 @@ from app.services.generation_admission import (
     admit_generation,
     lock_generation_claim,
 )
-from app.services.generation_preview import StoredPreview, build_preview
-from app.services.proposal_context import ProposalContextError
+from app.services.generation_preview import (
+    ReviewedScheduleRejected,
+    StoredPreview,
+    StoredReviewedPreview,
+    build_preview,
+    build_reviewed_preview,
+)
+from app.services.generation_snapshot import SCHEDULING_POLICY_V1
+from app.services.itinerary_proposals import generate_reviewed_proposal
+from app.services.proposal_context import (
+    InsufficientClearedCandidates,
+    ProposalContextError,
+    ReviewedContextTooLarge,
+)
 from app.services.proposal_validation import ProposalRejected
+from app.services.reviewed_discovery import (
+    InsufficientReviewedCandidates,
+    discover_reviewed_candidates,
+)
+from app.services.reviewed_evidence import (
+    ReviewedEvidenceError,
+    resolve_reviewed_evidence,
+)
 from app.services.synthetic_discovery import (
     InsufficientSyntheticCandidates,
     SyntheticDiscoveryError,
@@ -95,11 +126,113 @@ class _Measurements:
 class _Completion:
     status: str
     code: str | None = None
-    preview: StoredPreview | None = None
+    preview: StoredPreview | StoredReviewedPreview | None = None
 
 
-def _plan(claim: GenerationReservation, metrics: _Measurements) -> _Completion:
+@dataclass(frozen=True, slots=True, repr=False)
+class ReviewedProfile:
+    """Server-owned dependencies only. Not a request body or live-access grant."""
+
+    catalog_path: Path
+    review: CatalogReview
+    routes: ReviewedRoutes | None
+    model: Literal["mock", "groq"] = "mock"
+    resolver: DestinationResolver = reviewed_destination_resolver
+
+
+def _reviewed_plan(
+    claim: GenerationReservation,
+    metrics: _Measurements,
+    profile: ReviewedProfile,
+    now: Callable[[], datetime],
+) -> StoredReviewedPreview:
+    def check_deadline() -> None:
+        if metrics.expired() or now() >= claim.expires_at:
+            raise _DeadlineExceeded
+
+    if (
+        not isinstance(profile, ReviewedProfile)
+        or profile.model not in ("mock", "groq")
+        or not isinstance(profile.review, CatalogReview)
+        or not isinstance(profile.catalog_path, Path)
+        or not isinstance(profile.resolver, DestinationResolver)
+        or claim.policy != SCHEDULING_POLICY_V1
+    ):
+        raise LlmConfigurationError("Invalid reviewed planning profile")
+    check_deadline()
+    with metrics.stage("discovery"):
+        discovery = discover_reviewed_candidates(
+            claim.trip,
+            catalog_path=profile.catalog_path,
+            review=profile.review,
+            resolver=profile.resolver,
+            as_of=now(),
+        )
+        if profile.routes is not None and (
+            not isinstance(profile.routes, ReviewedRoutes)
+            or not profile.routes.matches_catalog(discovery.catalog)
+        ):
+            raise ReviewedEvidenceError("Incompatible reviewed routing table")
+    with metrics.stage("proposal"):
+        generated = generate_reviewed_proposal(
+            discovery,
+            review=profile.review,
+            as_of=now(),
+            mode=profile.model,
+            check_deadline=check_deadline,
+        )
+        # M9 may omit unauthorized or over-budget rows. Never widen the
+        # permitted ID set back to the original ranking after inference.
+        included = frozenset(generated.included_ids)
+        discovery = replace(
+            discovery,
+            shortlist=tuple(
+                item
+                for item in discovery.shortlist
+                if item.place.candidate_id in included
+            ),
+        )
+        if (
+            len(discovery.shortlist) != len(included)
+            or generated.result.provider != profile.model
+        ):
+            raise ProposalRejected("INVALID_PROPOSAL")
+    check_deadline()
+    with metrics.stage("evidence"):
+        evidence = resolve_reviewed_evidence(
+            generated.result.proposal,
+            claim.trip,
+            discovery,
+            review=profile.review,
+            routes=profile.routes,
+            as_of=now(),
+        )
+    with metrics.stage("preview"):
+        # M12 owns the single repair pass and revalidation. The lease isn't
+        # the acceptance window; M13B will anchor that window at finalization.
+        preview = build_reviewed_preview(
+            replace(claim, expires_at=now() + PREVIEW_WINDOW),
+            generated.result,
+            evidence,
+        )
+    check_deadline()
+    if now() >= preview.expires_at:
+        raise ReviewedEvidenceError("Reviewed preview expired during planning")
+    return preview
+
+
+def _plan(
+    claim: GenerationReservation,
+    metrics: _Measurements,
+    *,
+    reviewed: ReviewedProfile | None = None,
+    now: Callable[[], datetime] = lambda: datetime.now(UTC),
+) -> _Completion:
     try:
+        if reviewed is not None:
+            return _Completion(
+                "preview_ready", preview=_reviewed_plan(claim, metrics, reviewed, now)
+            )
         with metrics.stage("discovery"):
             discovery = discover_synthetic_candidates(claim.trip)
             metrics.counts["candidates"] = len(discovery.context.candidates)
@@ -134,8 +267,24 @@ def _plan(claim: GenerationReservation, metrics: _Measurements) -> _Completion:
         return _Completion("preview_ready", preview=preview)
     except _DeadlineExceeded:
         return _Completion("failed", "GENERATION_TIMEOUT")
-    except InsufficientSyntheticCandidates:
+    except DestinationResolutionError as error:
+        return _Completion("rejected", error.code)
+    except (
+        InsufficientSyntheticCandidates,
+        InsufficientReviewedCandidates,
+        InsufficientClearedCandidates,
+    ):
         return _Completion("rejected", "INSUFFICIENT_CANDIDATES")
+    except ReviewedContextTooLarge:
+        return _Completion("rejected", "GENERATION_CONTEXT_TOO_LARGE")
+    except ReviewedScheduleRejected as error:
+        return _Completion("rejected", error.code)
+    except (ReviewedCatalogError, ReviewedEvidenceError, PermissionError):
+        return _Completion("rejected", "INVALID_EVIDENCE")
+    except GenerationLimitError as error:
+        return _Completion("failed", error.code)
+    except LlmProviderError as error:
+        return _Completion("failed", "PROVIDER_" + error.code)
     except (SyntheticDiscoveryError, ProposalContextError):
         return _Completion("rejected", "INVALID_CONTEXT")
     except (FixtureScheduleUnavailable, ProposalRejected):
@@ -145,6 +294,10 @@ def _plan(claim: GenerationReservation, metrics: _Measurements) -> _Completion:
     except LlmConfigurationError:
         return _Completion("failed", "PROVIDER_CONFIGURATION")
     except ValidationError:
+        return _Completion("failed", "INVALID_GENERATION_OUTPUT")
+    except (ValueError, OSError):
+        if reviewed is None:
+            raise
         return _Completion("failed", "INVALID_GENERATION_OUTPUT")
 
 
@@ -175,6 +328,8 @@ def _finish(
             run.status = completion.status
             run.error_code = completion.code
             if completion.preview is not None:
+                if not isinstance(completion.preview, StoredPreview):
+                    raise TripStorageUnavailable  # No reviewed writes in M13A.
                 run.expires_at = now + PREVIEW_WINDOW
                 stored = completion.preview.model_copy(
                     update={"expires_at": run.expires_at}

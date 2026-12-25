@@ -36,6 +36,14 @@ class ProposalContextError(ValueError):
     """Safe context/schema capacity error; never include supplied text."""
 
 
+class ReviewedContextTooLarge(ProposalContextError):
+    """Even the minimum useful reviewed shortlist exceeds the input budget."""
+
+
+class InsufficientClearedCandidates(ProposalContextError):
+    """Too few candidates have the required inference grants."""
+
+
 def _compact(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), sort_keys=True)
 
@@ -267,7 +275,7 @@ def prepare_reviewed_proposal(
         if row is not None:
             eligible.append((key, row))
     if len(eligible) < days:
-        raise ProposalContextError(
+        raise InsufficientClearedCandidates(
             "Too few inference-cleared candidates for trip dates."
         )
 
@@ -310,4 +318,6 @@ def prepare_reviewed_proposal(
                 MappingProxyType({key: places[key] for key, _ in eligible}),
             )
         eligible.pop()
-    raise ProposalContextError("Reviewed proposal context exceeds inference capacity.")
+    raise ReviewedContextTooLarge(
+        "Reviewed proposal context exceeds inference capacity."
+    )

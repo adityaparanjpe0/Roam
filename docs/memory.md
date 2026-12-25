@@ -8,6 +8,18 @@
 
 ### Verified facts
 
+- 2026-12-25 · PR #19 M13A · Owner: user with Codex assistance. The existing
+  [planning stage](../backend/app/services/itinerary_generation.py) accepts a
+  server-owned reviewed profile, defaulting to mock; Groq still requires M10
+  approval. V3 IDs bound evidence; M12 handles one review/repair and projection.
+  [Fictional demo](../backend/tests/test_itinerary_generation.py): 18/18 rows,
+  3,232 bytes, 9 stops, 6/6 directed legs, no shift, UNVERIFIED with required
+  acknowledgement. 110 focused offline tests and targeted Ruff/mypy passed.
+  No live calls or Chicago qualification (M4B/M6B blocked). M13B: select the
+  profile after admission, pin versions, verify fences/transactions, preserve
+  evidence-capped expiry on finalization and replay, and test metrics/API on
+  disposable PostgreSQL. Public generation still uses synthetic planning.
+
 - 2026-12-25 · PR #19 M12 · Owner: user with Codex assistance. Added reviewed
   preview/saved wire variants and display-cleared preview projection. Local
   OpenAPI discriminates on data_mode; legacy synthetic JSON and stored previews

@@ -191,6 +191,12 @@ class StoredReviewedPreview(ReviewedItineraryPreview):
         )
 
 
+class ReviewedScheduleRejected(ValueError):
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__("No delivered reviewed schedule")
+
+
 def build_reviewed_preview(
     claim: GenerationReservation,
     inference: ProposalResult,
@@ -215,7 +221,17 @@ def build_reviewed_preview(
         or report.status == "INFEASIBLE"
         or any(issue.severity == "error" for issue in report.issues)
     ):
-        raise ValueError("No delivered reviewed schedule")
+        budget_error = next(
+            (
+                issue.code
+                for issue in repair.original_report.issues
+                if issue.severity == "error" and issue.category == "budget"
+            ),
+            None,
+        )
+        raise ReviewedScheduleRejected(
+            budget_error or repair.failure_code or "REPAIR_FAILED"
+        )
     eligible, acknowledge = save_policy(
         repair, preferences_applicable=claim.trip.free_text_constraints is not None
     )

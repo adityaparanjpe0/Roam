@@ -1,9 +1,10 @@
 """Internal generation service; no endpoint, DB, retries or feasibility claims."""
 
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from time import monotonic
-from typing import Protocol
+from typing import Literal, Protocol
 
 from app.core.llm_config import (
     LlmConfigurationError,
@@ -66,6 +67,7 @@ class GenerationOutcome:
     reasoning_tokens: int | None
     reserved_units: int | None = None
     elapsed_ms: int | None = None
+    included_ids: tuple[str, ...] = ()
 
 
 _guard = GenerationGuard()
@@ -76,10 +78,38 @@ def generate_reviewed_proposal(
     *,
     review: CatalogReview,
     as_of: datetime,
+    mode: Literal["mock", "groq"] = "groq",
+    check_deadline: Callable[[], None] | None = None,
 ) -> GenerationOutcome:
-    """One guarded attempt. No prebuilt envelope or provider from the caller."""
-    settings, access = load_reviewed_groq_settings()
+    """Build one v3 context, then validate either response against exactly those IDs."""
+    if mode == "mock":
+        load_llm_settings()
+    elif mode == "groq":
+        settings, access = load_reviewed_groq_settings()
+    else:
+        raise LlmConfigurationError("Unsupported reviewed inference mode.")
     prepared = prepare_reviewed_proposal(discovery, review=review, as_of=as_of)
+    if check_deadline is not None:
+        check_deadline()
+    included = tuple(prepared.candidate_lookup)
+    if mode == "mock":
+        content = FakeLlmProvider().propose_reviewed(prepared)
+        proposal = accept_reviewed_proposal(content, prepared)
+        return GenerationOutcome(
+            ProposalResult(
+                schema_version="1",
+                mode="mock",
+                provider="mock",
+                model=None,
+                feasibility="not_checked",
+                proposal=proposal,
+            ),
+            prepared.prompt_version,
+            0,
+            None,
+            None,
+            included_ids=included,
+        )
     with _guard.reserve(prepared.conservative_token_reservation):
         start = monotonic()
         output = GroqLlmProvider(access, settings).generate(prepared)
@@ -99,6 +129,7 @@ def generate_reviewed_proposal(
             output.reasoning_tokens,
             reserved_units=prepared.conservative_token_reservation,
             elapsed_ms=int((monotonic() - start) * 1000),
+            included_ids=included,
         )
 
 
