@@ -138,7 +138,9 @@ def validate_budget(snapshot: FeasibilitySnapshot) -> BudgetValidation:
             _issue(
                 "BUDGET_EXCEEDED",
                 "error",
-                "Confirmed synthetic costs alone exceed the supplied budget.",
+                "Confirmed synthetic costs alone exceed the supplied budget."
+                if snapshot.schema_version == "1"
+                else "Confirmed costs alone exceed the supplied budget.",
                 tuple(
                     c
                     for c in confirmed

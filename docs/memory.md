@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-24 · PR #19 M7 · Owner: user with Codex assistance. Added the
+  [reviewed evidence boundary](../backend/app/services/reviewed_evidence.py)
+  over M5 discovery and M6A directed lookup. Recheck trip, catalog, grants,
+  freshness and references before shared validation/repair. Synthetic v1
+  wire inputs remain unchanged. Missing travel stays non-waivable; a fixture
+  with a 300 s leg and 900 s buffer passed at a 1,200 s gap. 332 focused tests
+  and targeted Ruff/mypy passed. No coordinator activation or live calls.
+  M4B/M6B still lack approved Chicago data; real verification is pending.
+  Next after approval: M8 hours and budget edge cases.
+
 - 2026-12-24 · PR #19 M6B · Owner: user with Codex assistance. **Blocked**:
   zero approved Chicago candidates; no geographic download or real routes.
   Added [offline OSRM table preprocessing](../backend/scripts/import_reviewed_routes.py)

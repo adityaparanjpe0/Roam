@@ -138,6 +138,11 @@ class ReviewedRoutes:
             or table.catalog_sha256 != catalog.source_sha256
         ):
             raise ReviewedRouteError("Walking artifact does not match the catalog")
+        self._catalog_key = (
+            table.destination_id,
+            table.catalog_version,
+            table.catalog_sha256,
+        )
         self._coordinates = {
             place.candidate_id: place.source.coordinates for place in catalog.places
         }
@@ -165,6 +170,20 @@ class ReviewedRoutes:
             ):
                 raise ReviewedRouteError("Walking evidence lacks required clearance")
             self._index[leg.key] = (leg, policy)
+
+    def matches_catalog(self, catalog: ReviewedCatalog) -> bool:
+        return self._catalog_key == (
+            catalog.destination_id,
+            catalog.catalog_version,
+            catalog.source_sha256,
+        )
+
+    def policy_for(self, leg: ReviewedWalkingLeg) -> ReviewedUsePolicy:
+        """Only expose clearance for the exact independently pinned record."""
+        entry = self._index.get(leg.key)
+        if entry is None or entry[0] != leg:
+            raise ReviewedRouteError("Route is not in the approved table")
+        return entry[1]
 
     def _valid_key(self, key: RouteKey) -> bool:
         origin, destination, mode = key

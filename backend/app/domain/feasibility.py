@@ -52,7 +52,7 @@ class CostFact:
     currency: Literal["USD"]
     basis: CostBasis
     certainty: CostCertainty
-    source: Literal["synthetic"]
+    source: Literal["synthetic", "reviewed"]
 
 
 @dataclass(frozen=True)
@@ -118,17 +118,46 @@ class CandidateFacts:
     cost: CostFact
 
 
+@dataclass(frozen=True)
+class ReviewedTravel:
+    """Duration projection; the resolver retains the full reviewed leg."""
+
+    origin_id: str
+    destination_id: str
+    duration_seconds: int
+    classification: Literal["observed", "engine_estimate"]
+    travel_mode: Literal["walking"] = "walking"
+    status: Literal["available"] = "available"
+
+
 @dataclass(frozen=True, repr=False)
 class FeasibilitySnapshot:
     proposal: ItineraryProposal
     trip: TripConstraints
     candidates: tuple[CandidateFacts, ...]
     evidence: tuple[CandidateEvidence, ...]
-    routes: tuple[RouteEstimate, ...]
+    routes: tuple[RouteEstimate | ReviewedTravel, ...]
     shared_expenses: tuple[SharedExpense, ...]
     policy: FeasibilityPolicy
-    schema_version: Literal["1"] = "1"
+    schema_version: Literal["1", "reviewed-v1"] = "1"
     feasibility: Literal["not_checked"] = "not_checked"
+
+    def __post_init__(self) -> None:
+        reviewed = self.schema_version == "reviewed-v1"
+        source = "reviewed" if reviewed else "synthetic"
+        if (
+            any(item.cost.source != source for item in self.candidates)
+            or any(
+                item.cost is not None and item.cost.source != source
+                for item in self.evidence
+            )
+            or any(item.cost.source != source for item in self.shared_expenses)
+            or any(
+                not isinstance(route, ReviewedTravel if reviewed else RouteEstimate)
+                for route in self.routes
+            )
+        ):
+            raise ValueError("Mixed feasibility evidence sources")
 
 
 @dataclass(frozen=True)
@@ -200,9 +229,9 @@ class FeasibilityReport:
     coverage: tuple[CheckCoverage, ...]
     budget: BudgetSummary
     repair_eligible: bool
-    scope: Literal["synthetic_supported_constraints_v1"] = (
-        "synthetic_supported_constraints_v1"
-    )
+    scope: Literal[
+        "synthetic_supported_constraints_v1", "reviewed_supported_constraints_v1"
+    ] = "synthetic_supported_constraints_v1"
 
 
 @dataclass(frozen=True)

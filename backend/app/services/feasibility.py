@@ -217,6 +217,11 @@ def validate_feasibility(
     snapshot = prepare_feasibility(proposal, context, evidence, policy)
     if isinstance(snapshot, domain.InvalidFeasibilityInput):
         return snapshot
+    return evaluate_snapshot(snapshot)
+
+
+def evaluate_snapshot(snapshot: domain.FeasibilitySnapshot) -> domain.FeasibilityReport:
+    """Compose checks after the source-specific boundary validates the snapshot."""
     temporal = validate_temporal(snapshot)
     overlap = validate_schedule(temporal.activities)
     travel = validate_travel(snapshot, temporal)
@@ -317,5 +322,14 @@ def validate_feasibility(
         and len(temporal.activities) == activity_count
     )
     return domain.FeasibilityReport(
-        status, issues, coverage, budget.summary, repair_eligible
+        status,
+        issues,
+        coverage,
+        budget.summary,
+        repair_eligible,
+        scope=(
+            "reviewed_supported_constraints_v1"
+            if snapshot.schema_version == "reviewed-v1"
+            else "synthetic_supported_constraints_v1"
+        ),
     )

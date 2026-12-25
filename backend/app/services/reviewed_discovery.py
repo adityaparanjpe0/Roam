@@ -1,6 +1,6 @@
 """Offline reviewed discovery, not wired into the generation coordinator."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
@@ -11,8 +11,10 @@ from app.domain.candidate_ranking import (
 )
 from app.domain.feasibility import AvailabilityDay, OpeningInterval, TripConstraints
 from app.domain.places import Coordinates
+from app.providers.reviewed_destinations import ReviewedDestination
 from app.providers.reviewed_places import (
     CatalogReview,
+    ReviewedCatalog,
     ReviewedPlace,
     load_reviewed_places,
 )
@@ -43,6 +45,10 @@ class ReviewedDiscovery:
     destination_id: str
     catalog_version: str
     shortlist: tuple[ReviewedSelection, ...]
+    # Server-only bindings, never part of a model projection.
+    snapshot: GenerationTripSnapshot = field(repr=False)
+    destination: ReviewedDestination = field(repr=False)
+    catalog: ReviewedCatalog = field(repr=False)
 
 
 def _ranking_input(place: ReviewedPlace) -> RankingCandidate:
@@ -109,4 +115,7 @@ def discover_reviewed_candidates(
         catalog.destination_id,
         catalog.catalog_version,
         tuple(ReviewedSelection(by_id[item.candidate_id], item) for item in ranking),
+        snapshot,
+        destination,
+        catalog,
     )

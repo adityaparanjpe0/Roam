@@ -1,7 +1,7 @@
 """Syntax/schema/reference acceptance only, not scheduling feasibility."""
 
 import json
-from datetime import timedelta
+from datetime import date, timedelta
 
 from pydantic import ValidationError
 
@@ -69,15 +69,22 @@ def accept_proposal(content: str, context: PlanningContext) -> ItineraryProposal
             )[:20]
         ]
         raise ProposalRejected("INVALID_SCHEMA", issues) from None
-    dates = [
-        context.preferences.start_date + timedelta(days=i)
-        for i in range(
-            (context.preferences.end_date - context.preferences.start_date).days + 1
-        )
-    ]
+    check_proposal_references(
+        proposal,
+        context.preferences.start_date,
+        context.preferences.end_date,
+        {candidate.candidate_id for candidate in context.candidates},
+    )
+    return proposal
+
+
+def check_proposal_references(
+    proposal: ItineraryProposalModel, start: date, end: date, allowed: set[str]
+) -> None:
+    """Check the exact supplied dates and shortlist after structural validation."""
+    dates = [start + timedelta(days=i) for i in range((end - start).days + 1)]
     if [day.date for day in proposal.days] != dates:
         raise ProposalRejected("TRIP_DATES")
-    allowed = {candidate.candidate_id for candidate in context.candidates}
     seen: set[str] = set()
     for day in proposal.days:
         for activity in day.activities:
@@ -86,4 +93,3 @@ def accept_proposal(content: str, context: PlanningContext) -> ItineraryProposal
             if activity.candidate_id in seen:
                 raise ProposalRejected("DUPLICATE_CANDIDATE")
             seen.add(activity.candidate_id)
-    return proposal
