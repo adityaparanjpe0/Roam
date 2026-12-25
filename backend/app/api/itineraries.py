@@ -14,7 +14,9 @@ from app.schemas.itineraries import (
     AcceptItineraryRequest,
     GenerateItineraryRequest,
     ItineraryPreview,
+    ItineraryPreviewResponse,
     SavedItinerary,
+    SavedItineraryResponse,
 )
 from app.services import itinerary_acceptance, itinerary_generation
 from app.services.generation_admission import (
@@ -130,7 +132,7 @@ def _generation_error(result: itinerary_generation.GenerationResult) -> APIError
 
 @router.post(
     "/generate",
-    response_model=ItineraryPreview,
+    response_model=ItineraryPreviewResponse,
     responses={
         status: {"model": ErrorResponse} for status in (403, 409, 500, 502, 504)
     },
@@ -155,7 +157,7 @@ def generate(
 
 @router.post(
     "/itinerary/accept",
-    response_model=SavedItinerary,
+    response_model=SavedItineraryResponse,
     responses={status: {"model": ErrorResponse} for status in (403, 409, 500)},
 )
 def accept(
@@ -176,7 +178,7 @@ def accept(
 
 @router.get(
     "/itinerary",
-    response_model=SavedItinerary,
+    response_model=SavedItineraryResponse,
     responses={500: {"model": ErrorResponse}},
 )
 def retrieve(trip_id: UUID, user: UserDependency, response: Response) -> SavedItinerary:

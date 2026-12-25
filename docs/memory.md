@@ -8,6 +8,16 @@
 
 ### Verified facts
 
+- 2026-12-25 · PR #19 M12 · Owner: user with Codex assistance. Added reviewed
+  preview/saved wire variants and display-cleared preview projection. Local
+  OpenAPI discriminates on data_mode; legacy synthetic JSON and stored previews
+  retain their prior shape. Shared the existing save policy: travel gaps stay
+  non-waivable and only permitted uncertainty asks for acknowledgement.
+  Capture evidence freshness and cap preview expiry; keep source refs private.
+  112 focused offline tests plus targeted Ruff/mypy passed. M11 storage is
+  present; Chicago data and coordinator/reviewed persistence are not active.
+  Next after approval: M13 coordinator, preserving replay and freshness gates.
+
 - 2026-12-25 · PR #19 M11 · Owner: user with Codex assistance. [0004](../backend/migrations/versions/0004_reviewed_itinerary_sources.py)
   extends activity, run and accepted-trip checks for reviewed/mock and
   reviewed/live Groq; see [storage and rollback](DESIGN.md). No wire or

@@ -35,6 +35,7 @@ class ReviewedEvidence:
     destination_id: str
     catalog_version: str
     catalog_sha256: str
+    trip: GenerationTripSnapshot
     as_of: datetime
     places: tuple[ReviewedPlace, ...]
     legs: tuple[ReviewedWalkingLeg, ...]
@@ -124,7 +125,11 @@ def resolve_reviewed_evidence(
         )
         facts: list[domain.CandidateFacts] = []
         evidence: list[domain.CandidateEvidence] = []
-        policies: list[ReviewedUsePolicy] = []
+        coverage = validation.destination.coverage
+        assert coverage is not None  # CatalogValidation has already required it.
+        policies = [
+            validation.policies[(coverage.provenance.to_domain(), "coordinates")]
+        ]
         for place in places:
             source = place.source
             resolved = _ranking_input(place)
@@ -213,6 +218,7 @@ def resolve_reviewed_evidence(
         discovery.destination_id,
         discovery.catalog_version,
         discovery.catalog.source_sha256,
+        trip,
         as_of,
         places,
         tuple(legs),

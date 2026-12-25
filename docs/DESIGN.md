@@ -794,6 +794,18 @@ Replay preserves the original response body and preview expiry; acceptance
 replay precedes version checks. GET reads canonical itinerary records without
 changing them; the shared session dependency retains normal idle tracking.
 
+**PR #19 M12 response contract.** Preview and saved responses discriminate on
+`data_mode`; `synthetic` retains its previous JSON shape. The `reviewed` variant
+uses flat M11 provenance fields (`model_mode`, `provider`, required nullable
+`model`, destination, catalog version and attribution). Activity cost remains
+nullable with explicit certainty; reviewed activities add source origin, version,
+observation time and `hours_status`. Reviewed walking legs add evidence
+classification, version and observation time, null when unavailable. Review
+and freshness timestamps describe the evidence, not a live vendor check.
+Eligibility and acknowledgement are server outputs. Keep reviewed preview
+expiry at or before evidence expiry when wiring generation; reviewed acceptance
+and canonical retrieval are not activated by these contracts.
+
 The standard error envelope uses `401 AUTHENTICATION_REQUIRED`,
 `403 CSRF_FAILED`, `404 RESOURCE_NOT_FOUND` for missing/inaccessible resources,
 and `404 ITINERARY_NOT_FOUND` for an owned trip without a saved itinerary.
