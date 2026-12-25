@@ -806,6 +806,33 @@ Eligibility and acknowledgement are server outputs. Keep reviewed preview
 expiry at or before evidence expiry when wiring generation; reviewed acceptance
 and canonical retrieval are not activated by these contracts.
 
+**PR #19 M13B — reviewed generation only.** The server can assign a trusted
+`ReviewedProfile` to `app.state.reviewed_profile` before serving requests.
+Absent/None selects synthetic/mock. A reviewed profile supplies the local
+catalog path, trusted manifest, resolver, optional indexed walking table and
+model choice (mock by default; Groq still requires the M10 gates). No request
+field or header selects a profile. Missing mandatory legs block saving;
+reviewed acceptance itself returns 409 PREVIEW_NOT_ELIGIBLE until M14.
+
+Keep the existing request hash (trip ID and normalized request). Transaction A
+checks owner and replay before stale version and active-lease admission.
+Only a new claim resolves the server profile after commit. Pin the review
+for the planning pass; version changes never redefine a retry. All discovery,
+inference and review run outside SQL. Transaction B locks the owned trip and
+claim, fences status, version, elapsed time and lease, and stores only the
+preview or failure. Cap the 30-minute window at evidence expiry; recheck
+after flush. Replay reads the stored variant and original expiry, not the
+current catalog. A failed commit can leave a reservation until lease expiry;
+this provides no exactly-once guarantee about upstream execution.
+
+Run metrics distinguish mock, mocked transport and real dispatch attempts,
+context size versus reserved units and reported tokens, local leg lookups,
+repair, validation and terminal classification. Stored timing ends at final
+write preparation, not response delivery. Replay/conflicts log only outcome
+labels. Capacity errors return 429, unusable upstream responses 502,
+unavailable configuration/provider 503 and timeouts 504. HTTPX timeouts are
+capped by remaining time; synchronous I/O still requires late-result fencing.
+
 The standard error envelope uses `401 AUTHENTICATION_REQUIRED`,
 `403 CSRF_FAILED`, `404 RESOURCE_NOT_FOUND` for missing/inaccessible resources,
 and `404 ITINERARY_NOT_FOUND` for an owned trip without a saved itinerary.

@@ -80,6 +80,8 @@ def generate_reviewed_proposal(
     as_of: datetime,
     mode: Literal["mock", "groq"] = "groq",
     check_deadline: Callable[[], None] | None = None,
+    remaining: Callable[[], float] | None = None,
+    measurements: dict[str, int | str] | None = None,
 ) -> GenerationOutcome:
     """Build one v3 context, then validate either response against exactly those IDs."""
     if mode == "mock":
@@ -89,10 +91,18 @@ def generate_reviewed_proposal(
     else:
         raise LlmConfigurationError("Unsupported reviewed inference mode.")
     prepared = prepare_reviewed_proposal(discovery, review=review, as_of=as_of)
+    counts = measurements if measurements is not None else {}
+    counts.update(
+        context_candidates=len(prepared.candidate_lookup),
+        prompt_version=prepared.prompt_version,
+        input_bytes=prepared.input_bytes,
+        context_units=prepared.conservative_token_reservation,
+    )
     if check_deadline is not None:
         check_deadline()
     included = tuple(prepared.candidate_lookup)
     if mode == "mock":
+        counts.update(inference_attempts=1, mock_attempts=1)
         content = FakeLlmProvider().propose_reviewed(prepared)
         proposal = accept_reviewed_proposal(content, prepared)
         return GenerationOutcome(
@@ -110,9 +120,27 @@ def generate_reviewed_proposal(
             None,
             included_ids=included,
         )
+
+    def dispatched(mock_transport: bool) -> None:
+        counts.update(
+            inference_attempts=1,
+            external_requests=int(not mock_transport),
+            mode="mock_http" if mock_transport else "live",
+        )
+
     with _guard.reserve(prepared.conservative_token_reservation):
+        counts.update(
+            reserved_units=prepared.conservative_token_reservation, model=settings.model
+        )
         start = monotonic()
-        output = GroqLlmProvider(access, settings).generate(prepared)
+        output = GroqLlmProvider(access, settings).generate(
+            prepared, remaining=remaining, on_dispatch=dispatched
+        )
+        if output.usage is not None:
+            counts.update(
+                prompt_tokens=output.usage.prompt_tokens,
+                completion_tokens=output.usage.completion_tokens,
+            )
         proposal = accept_reviewed_proposal(output.content, prepared)
         return GenerationOutcome(
             ProposalResult(

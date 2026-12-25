@@ -8,6 +8,18 @@
 
 ### Verified facts
 
+- 2026-12-25 · PR #19 M13B · Owner: user with Codex assistance. The
+  [authenticated generation lifecycle](../backend/app/services/itinerary_generation.py)
+  supports server-selected reviewed previews, with synthetic/mock default.
+  Original hashes retained; replay precedes profile selection. Evidence expiry
+  caps the preview and the lease/version fence guards finalization. See
+  [M13B lifecycle](DESIGN.md) for metrics and recovery. 148 focused offline
+  tests and 130 disposable PostgreSQL 17 UTC tests passed, including concurrent
+  requests, rollback, owner isolation and replay after configuration changes.
+  Temporary cluster removed; Ruff and targeted mypy passed. No live calls.
+  M4B/M6B data and live qualification remain pending. M14 must implement
+  reviewed acceptance and canonical reads; reviewed saves currently return 409.
+
 - 2026-12-25 · PR #19 M13A · Owner: user with Codex assistance. The existing
   [planning stage](../backend/app/services/itinerary_generation.py) accepts a
   server-owned reviewed profile, defaulting to mock; Groq still requires M10

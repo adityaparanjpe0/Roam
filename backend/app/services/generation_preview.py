@@ -201,6 +201,8 @@ def build_reviewed_preview(
     claim: GenerationReservation,
     inference: ProposalResult,
     evidence: ReviewedEvidence,
+    *,
+    measurements: dict[str, int | str] | None = None,
 ) -> StoredReviewedPreview:
     """Project reviewed facts only after revalidation, repair and display clearance."""
     inference = ProposalResult.model_validate_json(_input_json(inference))
@@ -213,6 +215,16 @@ def build_reviewed_preview(
     repair = repair_reviewed_schedule(evidence)
     if isinstance(repair, InvalidFeasibilityInput):
         raise ValueError("Invalid reviewed evidence")
+    if measurements is not None:
+        measurements.update(
+            original_status=repair.original_report.status,
+            repair_attempts=int(repair.original_report.repair_eligible),
+            repair_outcome=repair.outcome,
+            shifts=len(repair.changes),
+        )
+        if repair.final_report is not None:
+            measurements["final_status"] = repair.final_report.status
+            measurements["final_issues"] = len(repair.final_report.issues)
     delivered, report = repair.repaired_proposal, repair.final_report
     if (
         delivered is None

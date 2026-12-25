@@ -224,6 +224,12 @@ def accept_itinerary(
             now = database_now(db)
             if now >= run.expires_at:
                 raise AcceptanceRejected("PREVIEW_EXPIRED")
+            if (
+                run.result_snapshot
+                and run.result_snapshot.get("data_mode") == "reviewed"
+            ):
+                # Never materialize reviewed stops through the synthetic writer.
+                raise AcceptanceRejected("PREVIEW_NOT_ELIGIBLE")
             preview = StoredPreview.model_validate(run.result_snapshot)
             if (
                 preview.trip_id != trip.id

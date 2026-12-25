@@ -100,6 +100,7 @@ def resolve_reviewed_evidence(
     review: CatalogReview,
     routes: ReviewedRoutes | None,
     as_of: datetime,
+    measurements: dict[str, int | str] | None = None,
 ) -> ReviewedEvidence:
     """Resolve only selected stops and same-day legs at one explicit instant.
 
@@ -157,9 +158,14 @@ def resolve_reviewed_evidence(
             )
 
         legs: list[ReviewedWalkingLeg] = []
-        for key in _required_keys(proposal):
+        required = _required_keys(proposal)
+        if measurements is not None:
+            measurements["required_legs"] = len(required)
+        for index, key in enumerate(required, start=1):
             if routes is None:
                 continue
+            if measurements is not None:
+                measurements["route_lookups"] = index
             result = routes.lookup(key, as_of=as_of)
             if result.status == "missing" and result.evidence is None:
                 continue
@@ -182,6 +188,8 @@ def resolve_reviewed_evidence(
             )
             policies.append(policy)
             legs.append(leg)
+        if measurements is not None:
+            measurements["available_legs"] = len(legs)
     except ReviewedEvidenceError:
         raise
     except (ValueError, TypeError, PermissionError, ProposalRejected, KeyError):

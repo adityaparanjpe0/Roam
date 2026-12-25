@@ -1,6 +1,7 @@
 """Bounded Groq wire adapter; content is NOT an accepted itinerary proposal."""
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass
 from time import monotonic
 
@@ -126,7 +127,13 @@ class GroqLlmProvider:
             raise LlmConfigurationError("Invalid explicit Groq access.") from None
         self._transport = transport
 
-    def generate(self, prepared: PreparedMessages) -> LlmResponse:
+    def generate(
+        self,
+        prepared: PreparedMessages,
+        *,
+        remaining: Callable[[], float] | None = None,
+        on_dispatch: Callable[[bool], None] | None = None,
+    ) -> LlmResponse:
         reviewed = isinstance(prepared, PreparedReviewedProposal)
         if reviewed != (self._settings.mode == "groq"):
             raise LlmConfigurationError(
@@ -167,24 +174,37 @@ class GroqLlmProvider:
         body = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()
         if len(body) > MAX_REQUEST_BYTES:
             raise LlmProviderError("INPUT_LIMIT")
-        raw = self._request(body)
+        raw = self._request(body, remaining=remaining, on_dispatch=on_dispatch)
         try:
             return _parse(json.loads(raw), self._settings.model)
         except (ValueError, TypeError, UnicodeError, RecursionError):
             raise LlmProviderError("INVALID_RESPONSE") from None
 
-    def _request(self, body: bytes) -> bytes:
-        deadline = monotonic() + 60
+    def _request(
+        self,
+        body: bytes,
+        *,
+        remaining: Callable[[], float] | None,
+        on_dispatch: Callable[[bool], None] | None,
+    ) -> bytes:
+        deadline = monotonic() + min(60.0, remaining() if remaining else 60.0)
         try:
             with httpx.Client(
-                timeout=httpx.Timeout(30, connect=10),
                 trust_env=False,
                 follow_redirects=False,
                 transport=self._transport,
             ) as client:
+                seconds = deadline - monotonic()
+                if seconds <= 0:
+                    raise LlmProviderError("TIMEOUT")
+                if on_dispatch is not None:
+                    on_dispatch(isinstance(self._transport, httpx.MockTransport))
                 with client.stream(
                     "POST",
                     URL,
+                    timeout=httpx.Timeout(
+                        min(30.0, seconds), connect=min(10.0, seconds)
+                    ),
                     content=body,
                     headers={
                         "Authorization": "Bearer "

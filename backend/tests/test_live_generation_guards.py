@@ -275,3 +275,57 @@ def test_attempt_and_day_limits_independent_of_token_capacity() -> None:
     with pytest.raises(GenerationLimitError, match="ALLOWANCE_EXHAUSTED"):
         with limiter.reserve(1):
             pytest.fail("eleventh attempt admitted")
+
+
+@pytest.mark.parametrize("timeout", [False, True])
+def test_remaining_budget_caps_http_and_separates_mock_dispatch(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, opt_in: None, timeout: bool
+) -> None:
+    discovery, review = fixture(tmp_path / "catalog", 1, 3)
+    prepared = prepare_reviewed_proposal(discovery, review=review, as_of=NOW)
+    monkeypatch.setattr(
+        itinerary_proposals, "_guard", GenerationGuard(clock=lambda: 0.0)
+    )
+    monkeypatch.setattr(groq_llm, "monotonic", lambda: 0.0)
+    measurements: dict[str, int | str] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        assert set(request.extensions["timeout"].values()) == {2.5}
+        if timeout:
+            raise httpx.ReadTimeout("fixture", request=request)
+        response = wire()
+        response["choices"][0]["message"]["content"] = answer(
+            list(prepared.candidate_lookup)[:1]
+        )
+        return httpx.Response(200, json=response)
+
+    calls = mock_http(monkeypatch, handler)
+
+    def dispatch() -> None:
+        itinerary_proposals.generate_reviewed_proposal(
+            discovery,
+            review=review,
+            as_of=NOW,
+            remaining=lambda: 2.5,
+            measurements=measurements,
+        )
+
+    if timeout:
+        with pytest.raises(LlmProviderError, match="TIMEOUT"):
+            dispatch()
+        assert "prompt_tokens" not in measurements
+    else:
+        dispatch()
+        assert measurements["prompt_tokens"] == 100
+        assert measurements["completion_tokens"] == 50
+    assert measurements["mode"] == "mock_http"
+    assert measurements["inference_attempts"] == len(calls) == 1
+    assert measurements["reserved_units"] == prepared.conservative_token_reservation
+    assert measurements["external_requests"] == 0
+    rejected: dict[str, int | str] = {}
+    with pytest.raises(GenerationLimitError, match="ALLOWANCE_EXHAUSTED"):
+        itinerary_proposals.generate_reviewed_proposal(
+            discovery, review=review, as_of=NOW, measurements=rejected
+        )
+    assert len(calls) == 1
+    assert "reserved_units" not in rejected and not rejected.get("inference_attempts")
