@@ -1,8 +1,10 @@
 # Roam MVP handoff
 
 2026-12-24 · PR #19: follow the [17-milestone roadmap](pr19-roadmap.md)
-and [ADR 0023](adr/0023-real-world-generation.md). See [memory](memory.md)
-for the latest completed work. Chicago only; no worldwide coverage claim.
+and [ADR 0023](adr/0023-real-world-generation.md). Start with the
+[teammate continuation](memory.md#pr-19-teammate-continuation--2026-12-25):
+M14 backend acceptance is verified on fixtures; begin M15 frontend contracts.
+Chicago data and routing qualification remain blocked.
 
 PR #18 merged at `5bb2663`: [ADR 0022](adr/0022-itinerary-orchestration.md) sets
 the scope. The synthetic planner supports owner-only generation, explicit

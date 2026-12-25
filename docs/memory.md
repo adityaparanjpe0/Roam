@@ -4,6 +4,95 @@
 > Last updated: 2026-12-25
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #19 teammate continuation — 2026-12-25
+
+**Branch:** `feat/real-world-itinerary-generation`. Inspected tip: `88956d5`
+(M14), 11 commits ahead of the locally recorded origin ref; no fetch performed.
+Goal: owner-only reviewed itinerary generation, validation, explicit atomic
+acceptance and historical reload, then frontend integration and qualification
+for the Chicago pilot. Local VS Code settings are unrelated.
+
+| Checkpoint | Status and evidence |
+|---|---|
+| 1–3 | Complete: architecture and rights decisions, reviewed-source contracts, offline destination resolver. Chicago identity resolves; its planning bounds are not approved. |
+| 4A / 4B | 4A complete: deterministic catalog import and revalidation. 4B blocked: Wikidata attempts returned zero rows; no approved bounds, manifest or catalog. |
+| 5 | Complete on fictional fixtures: bounded deterministic ranking and reviewed discovery. Chicago evaluation pending. |
+| 6A / 6B | 6A complete: offline directed walking lookup with freshness and grants. 6B partial: OSRM preprocessing and coverage tests pass on fictional matrices; real acquisition and coverage blocked. |
+| 7–8 | Complete on fictional fixtures: shared reviewed feasibility and bounded repair; temporal, hours, budget and acknowledgement regressions. |
+| 9–10 | Complete offline: rights-aware compact v3 and guarded Groq dispatch via mocked HTTP. Live qualification unverified. |
+| 11–12 | Complete: review provenance storage, reviewed preview/saved OpenAPI variants and shared save policy; legacy synthetic responses unchanged. |
+| 13A / 13B | Both complete on fixtures: reviewed pipeline, then authenticated preview storage/replay, lease and version fencing, and metrics verified against disposable PostgreSQL. |
+| 14 | Complete on fixtures: atomic reviewed acceptance, canonical retrieval, same-key replay and rollback after deletes. No migration added. |
+
+**Architecture.** Follow [ADR 0023](adr/0023-real-world-generation.md),
+[rights policy](provider-rights.md) and [DESIGN](DESIGN.md). Keep one
+synchronous modular monolith. Short admission and finalization transactions
+surround planning outside SQL. Lock the owned trip before accepting; check
+version, expiry, replacement intent, locks and acknowledgement. Same-key
+replay precedes version checks and returns the original result. Missing travel
+and hard violations cannot be waived. Canonical reads use owned relational
+rows and historical metadata, never current catalogs or provider calls.
+New reviewed previews carry a private persistence attestation; older reviewed
+previews can replay but must be regenerated before saving.
+
+**Data and inference.** Zero approved Chicago candidates; neither production
+catalog nor route table exists. Real route coverage is not measurable.
+See [catalog acquisition](data/chicago-provenance.md) and [routing](data/chicago-routing.md).
+Approve bounds and reviewed, permitted source records first; then clear
+OSM attribution/ODbL obligations, pin the extract and local OSRM foot build,
+review entrances/snaps and directed paths, and measure actual three-day
+coverage. The fictional routing fixture proved 5/30 possible and 3/3 required
+legs, not Chicago coverage. Any substantial tooling/download needs separate
+approval. Synthetic/mock is default; reviewed/mock uses trusted server-side
+profile configuration. Reviewed/Groq requires explicit development opt-in,
+approved credentials, pinned gpt-oss-20b, cleared fields and available quota;
+CI denies live use. See [proposal runbook](runbooks/itinerary-proposals.md).
+M9 fictional v2 → v3 sizes for 1/3/5/14 days: 3,790→2,521 / 6,422→3,251 /
+9,087→3,352 / 14,898→3,392 UTF-8 bytes, retaining 6/18/19/17 candidates.
+Three days retained all 18, a 49.4% reduction, reserving 7,859/8,000 units.
+These are not measured model tokens. Drop only a ranked suffix; reject
+omitted IDs and fail closed if mandatory constraints cannot fit.
+
+**M15 contract.** Under `/api/v1/trips/{trip_id}`: POST `/generate` takes
+`base_version` and optional `replace_existing`; POST `/itinerary/accept`
+takes `base_version`, `generation_id` and optional `acknowledge_warnings`;
+GET `/itinerary` returns the canonical save. All require an authenticated
+session and owner scope; both POSTs require matching CSRF cookie/header
+(`X-CSRF-Token`), trusted origin and one UUID `Idempotency-Key`. Retry an
+unchanged operation with the same key; use a new key when intent changes.
+OpenAPI discriminates by `data_mode`: synthetic/mock (legacy shape), or
+reviewed/mock and reviewed/live Groq. Preview has `expires_at`; saved has
+`saved_at`. Preserve nullable costs (zero is known), travel classification,
+hours uncertainty, attribution, evidence timestamps and server eligibility.
+Historical evidence dates are not a current availability guarantee.
+Map typed conflicts and capacity/upstream failures without treating a blocked
+preview as acceptable.
+
+**Verification and commands.** Alembic head `0004` (parent `0003`).
+M14: 100 focused offline and 111 isolated PostgreSQL 17 UTC tests passed,
+including concurrent acceptance and rollback after deleting old days;
+targeted Ruff, mypy and diff checks passed. M13B: 148 offline and 130 isolated
+PostgreSQL tests passed. Temporary clusters were removed. Full suites,
+PostgreSQL 18.7 Compose qualification, browser review and live provider tests
+were not run at the latest checkpoints. Start from the root with
+`docker compose up --build` after documented setup, or `docker compose up -d`
+with existing images. See [Docker runbook](runbooks/docker-development.md).
+From frontend run `npm run test -- --run src/api/itineraries.test.ts` and
+`npm run typecheck`; for isolated DB checks use the root
+`./scripts/verify-compose.sh database` in the documented shell. Never point
+migration or destructive tests at the development database.
+
+**Start next: M15 only.** Inspect local OpenAPI and update
+[frontend API models](../frontend/src/api/itineraryModels.ts),
+[client](../frontend/src/api/itineraries.ts) and
+[tests](../frontend/src/api/itineraries.test.ts) for both variants and typed
+errors, keeping legacy fixtures. M16 handles accessible itinerary UI,
+provenance, warnings and reload/recovery. M17 runs isolated Compose/browser
+qualification and documents evidence; qualify a bounded live smoke only
+after data, rights, free-only account and separate authorization are confirmed.
+Follow the [roadmap](pr19-roadmap.md). One milestone at a time; $0 additional
+spend, offline defaults, no unapproved live calls or new infrastructure.
+
 ## 1. Current snapshot
 
 ### Verified facts
