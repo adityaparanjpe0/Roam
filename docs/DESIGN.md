@@ -1193,13 +1193,27 @@ Roam is **route-aware**, not an exact route optimizer. It retrieves travel estim
 
 [ADR 0024](adr/0024-manual-itinerary-mutations.md) defines the approved
 single-operation PATCH contract, canonical mixed saved representation, owner-row
-locking, version and receipt behavior. M1 implements only request and
-acknowledgement-detail schemas, not an HTTP route or database changes.
+locking, version and receipt behavior. M1 defines the request and
+acknowledgement-detail schemas. M2 adds revision
+[0005](../backend/migrations/versions/0005_manual_itinerary_storage.py) without
+new tables, columns or data rewrites. Neither milestone exposes an HTTP route.
 Known infeasibility blocks edits. Only relevant unknown/stale travel or hours
 findings can be acknowledged on manual writes, bound to the command and trip
 version. Generated acceptance stays strict. A cost-only override is user-provided
-without replacing the place or invalidating unrelated evidence; storage and
-read compatibility are gated by the later milestones.
+without replacing the place or invalidating unrelated evidence. Storage uses
+the existing `user` cost confidence independently of activity origin.
+The generated reader still expects generated-only cost values, so overrides
+must not be written by application code before the mixed reader and mutation
+writer are implemented. Retain null basis on legacy user-entered rows;
+new known-cost commands require a basis.
+
+Canonical edited metadata retains the generator provenance envelope and adds
+`manually_edited: true`; the accepted generation reference remains intact, even
+with zero activities. Manual receipts use `operation_kind=manual_edit`,
+`status=committed`, and exactly one `metrics.command` discriminator, without
+a result snapshot or expiry. The existing owner-wide operation/key uniqueness
+and owner/trip foreign key still apply. Downgrade refuses edited metadata,
+manual receipts and activity rows that cannot satisfy the 0004 checks.
 
 ## 9. Partial replanning design
 

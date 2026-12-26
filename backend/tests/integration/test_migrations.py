@@ -277,7 +277,7 @@ def test_reviewed_revision_round_trip_and_refusal(
                 connection.rollback()
                 assert (
                     connection.scalar(text("SELECT version_num FROM alembic_version"))
-                    == "0004"
+                    == "0005"
                 )
                 assert connection.execute(legacy).all() == before
                 if blocker == "activity":
@@ -289,5 +289,131 @@ def test_reviewed_revision_round_trip_and_refusal(
                         )
                         == SOURCE
                     )
+        finally:
+            engine.dispose()
+
+
+@pytest.mark.parametrize(
+    "blocker", ["cost_override", "manual_location", "receipt", "marker"]
+)
+def test_manual_revision_preserves_legacy_rows_and_guards_downgrade(
+    scratch_database: Callable[[], AbstractContextManager[URL]], blocker: str
+) -> None:
+    from datetime import timedelta
+
+    from sqlalchemy.orm import Session
+
+    from tests.integration.test_planner_storage import (
+        LEG,
+        NOW,
+        REVIEWED,
+        SOURCE,
+        manual_receipt,
+        new_trip,
+        run_for,
+        stop_for,
+    )
+
+    with scratch_database() as url:
+        engine = create_database_engine(
+            DatabaseSettings(
+                database_url=SecretStr(url.render_as_string(hide_password=False))
+            )
+        )
+        try:
+            with engine.connect() as connection:
+                config = migration_config(connection)
+                command.upgrade(config, "0004")
+                with Session(connection, expire_on_commit=False) as db:
+                    trip = new_trip(db)
+                    synthetic = stop_for(trip)
+                    reviewed = stop_for(trip, day=synthetic.day)
+                    manual = stop_for(trip, day=synthetic.day)
+                    reviewed.origin, reviewed.reviewed_source = "reviewed", SOURCE | LEG
+                    reviewed.candidate_id = "c_00000002"
+                    reviewed.travel_mode, reviewed.travel_seconds = "walking", 300
+                    reviewed.travel_buffer_seconds = 900
+                    reviewed.starts_at, reviewed.ends_at = (
+                        synthetic.ends_at + timedelta(hours=1),
+                        synthetic.ends_at + timedelta(hours=2),
+                    )
+                    manual.starts_at, manual.ends_at = (
+                        reviewed.ends_at + timedelta(hours=1),
+                        reviewed.ends_at + timedelta(hours=2),
+                    )
+                    manual.origin, manual.candidate_id, manual.cost_basis = (
+                        "user_entered",
+                        None,
+                        None,
+                    )
+                    manual.estimated_cost_minor, manual.cost_confidence = 0, "user"
+                    synthetic.locked = reviewed.locked = True
+                    run = run_for(trip)
+                    run.status, run.completed_at, run.committed_version = (
+                        "committed",
+                        NOW,
+                        2,
+                    )
+                    run.result_snapshot = REVIEWED | {
+                        "evidence_as_of": "2026-12-23T12:00:00Z"
+                    }
+                    db.add_all([synthetic, reviewed, manual, run])
+                    db.flush()
+                    trip.version, trip.accepted_generation_id = 2, run.id
+                    trip.itinerary_metadata = REVIEWED | {
+                        "activity_history": {
+                            str(reviewed.id): {"hours_status": "verified"}
+                        }
+                    }
+                    db.commit()
+                snapshot = text("""
+                    SELECT
+                        (SELECT jsonb_agg(to_jsonb(a) ORDER BY a.id)
+                         FROM activities a),
+                        (SELECT jsonb_agg(to_jsonb(d) ORDER BY d.id)
+                         FROM trip_days d),
+                        (SELECT jsonb_agg(to_jsonb(t) ORDER BY t.id)
+                         FROM trips t),
+                        (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.id)
+                         FROM planner_runs r)
+                """)
+                before = connection.execute(snapshot).one()
+                connection.commit()
+                for target in ("0005", "0004", "0005"):
+                    if target == "0004":
+                        command.downgrade(config, target)
+                    else:
+                        command.upgrade(config, target)
+                    assert connection.execute(snapshot).one() == before
+                    connection.commit()
+                with Session(connection) as db:
+                    if blocker == "cost_override":
+                        db.add(reviewed)
+                        reviewed.estimated_cost_minor, reviewed.cost_confidence = (
+                            0,
+                            "user",
+                        )
+                    elif blocker == "manual_location":
+                        db.add(manual)
+                        manual.location_label = "Meet at the entrance"
+                        manual.cost_basis = "group"
+                    elif blocker == "receipt":
+                        db.add(manual_receipt(trip))
+                    else:
+                        db.add(trip)
+                        trip.itinerary_metadata = (trip.itinerary_metadata or {}) | {
+                            "manually_edited": True
+                        }
+                    db.commit()
+                edited = connection.execute(snapshot).one()
+                connection.commit()
+                with pytest.raises(RuntimeError, match="Refusing downgrade to 0004"):
+                    command.downgrade(config, "0004")
+                connection.rollback()
+                assert (
+                    connection.scalar(text("SELECT version_num FROM alembic_version"))
+                    == "0005"
+                )
+                assert connection.execute(snapshot).one() == edited
         finally:
             engine.dispose()

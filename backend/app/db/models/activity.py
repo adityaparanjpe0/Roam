@@ -27,14 +27,17 @@ class Activity(IdentityMixin, AuditMixin, Base):
         ),
         CheckConstraint(
             "(estimated_cost_minor IS NULL AND cost_confidence = 'unknown') OR "
-            "(estimated_cost_minor IS NOT NULL AND ((origin = 'user_entered' AND "
-            "cost_confidence = 'user') OR (origin IN ('synthetic','reviewed') AND "
+            "(estimated_cost_minor IS NOT NULL AND (cost_confidence = 'user' "
+            "OR (origin IN ('synthetic','reviewed') AND "
             "cost_confidence IN ('confirmed', 'estimated'))))",
             name="cost_confidence",
         ),
         CheckConstraint(
-            "(origin = 'user_entered' AND candidate_id IS NULL AND cost_basis IS "
-            "NULL AND location_label IS NULL AND travel_seconds IS NULL) OR "
+            "(origin = 'user_entered' AND candidate_id IS NULL "
+            "AND (cost_basis IS NULL OR (estimated_cost_minor IS NOT NULL "
+            "AND cost_basis IN ('per_person','group'))) "
+            "AND (location_label IS NULL OR location_label ~ '\\S') "
+            "AND travel_seconds IS NULL) OR "
             "(origin IN ('synthetic','reviewed') AND candidate_id IS NOT NULL "
             "AND candidate_id ~ '^c_[a-z0-9]{8,24}$' AND cost_basis IS NOT NULL "
             "AND cost_basis IN "

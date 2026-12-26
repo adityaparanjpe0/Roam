@@ -77,7 +77,7 @@ class PlannerRun(IdentityMixin, Base):
             name="request_hash_length",
         ),
         CheckConstraint(
-            "operation_kind IN ('generate', 'accept')",
+            "operation_kind IN ('generate', 'accept', 'manual_edit')",
             name="operation",
         ),
         CheckConstraint(
@@ -115,6 +115,20 @@ class PlannerRun(IdentityMixin, Base):
         CheckConstraint(
             "jsonb_typeof(metrics) = 'object' AND octet_length(metrics::text) <= 8192",
             name="metrics",
+        ),
+        CheckConstraint(
+            """
+            operation_kind <> 'manual_edit' OR (
+                status = 'committed' AND NOT replace_existing
+                AND expires_at IS NULL AND result_snapshot IS NULL
+                AND metrics->>'command' IN (
+                    'add_activity', 'edit_activity', 'move_activity',
+                    'remove_activity', 'set_activity_lock'
+                )
+                AND metrics - 'command' = '{}'::jsonb
+            ) IS TRUE
+            """,
+            name="manual_receipt",
         ),
     )
 

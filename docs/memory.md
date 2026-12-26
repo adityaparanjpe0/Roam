@@ -4,6 +4,36 @@
 > Last updated: 2026-12-26
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M2 — 2026-12-26 · Developer with Codex
+
+Based on approved M1 commit `2136fd4`.
+[0005](../backend/migrations/versions/0005_manual_itinerary_storage.py) adds
+manual storage checks without adding tables/columns or rewriting rows.
+The canonical marker is `manually_edited: true` within the existing trip
+metadata, retaining accepted generation provenance even for an empty save.
+Manual ledger rows store only committed receipts with one command
+discriminator, no expiry or itinerary snapshot. Existing owner/key,
+version and active-generation constraints remain intact.
+
+Provider cost-only override storage is supported using the existing `user`
+confidence independently of stop origin. Preserve stable ID, candidate,
+source and applicable route/hours evidence; null still means unknown and
+zero remains known. Legacy user-entered costs without a basis remain legal;
+new known-cost requests have a basis. Do not enable writes before the mixed
+reader and mutation service exist. Downgrade to 0004 is safe for compatible
+rows and refuses incompatible activity data, edited metadata or receipts.
+
+92 migration/storage tests passed on disposable PostgreSQL 18.7, covering
+fresh and legacy upgrade, compatible downgrade/re-upgrade, refusal with
+preservation, SQLAlchemy parity and constraints. Temporary DB container
+removed; targeted Ruff format/lint, mypy and diff check passed. No full suite,
+development DB, endpoint, service or frontend changes.
+
+After approval, **M3 only**: extend canonical reads and saved schemas to
+discriminate edited metadata, mixed stop origins, user-provided cost,
+unknown incoming travel, and empty versus never-saved itineraries.
+Keep synthetic/reviewed legacy payloads and strict generated acceptance.
+
 ## PR #20 M1 — 2026-12-26 · Developer with Codex
 
 On `feat/itinerary-editing-and-locking`, based on the PR #19 merge

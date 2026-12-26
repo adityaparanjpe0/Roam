@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 from sqlalchemy import delete, func, select
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DataError, IntegrityError
 from sqlalchemy.orm import Session
 
 from app.db.models import Activity, PlannerRun, Trip, TripDay, User
@@ -50,9 +50,9 @@ def run_for(trip: Trip) -> PlannerRun:
     )
 
 
-def stop_for(trip: Trip) -> Activity:
+def stop_for(trip: Trip, *, day: TripDay | None = None) -> Activity:
     return Activity(
-        day=TripDay(trip=trip, local_date=trip.start_date),
+        day=day if day is not None else TripDay(trip=trip, local_date=trip.start_date),
         title="Fictional museum",
         category="culture",
         origin="synthetic",
@@ -226,7 +226,6 @@ def test_run_checks(
         ({"candidate_id": "google:123"}, "source"),
         ({"cost_basis": None}, "source"),
         ({"cost_confidence": "confirmed"}, "cost_confidence"),
-        ({"cost_confidence": "user", "estimated_cost_minor": 0}, "cost_confidence"),
         ({"travel_mode": "walking"}, "travel"),
         (
             {
@@ -377,7 +376,6 @@ def test_invalid_provenance_in_both_envelopes(
         {"candidate_id": None},
         {"cost_basis": None},
         {"cost_confidence": "confirmed"},
-        {"estimated_cost_minor": 0, "cost_confidence": "user"},
         {"travel_mode": "walking", "travel_seconds": 60, "travel_buffer_seconds": 900},
         {
             "travel_mode": "walking",
@@ -443,8 +441,8 @@ def test_migrated_provenance_checks_match_model_sql(model_session: Session) -> N
     db = model_session
     for table_name, suffixes in (
         ("activities", ("origin", "cost_confidence", "source", "reviewed_source")),
-        ("trips", ("itinerary",)),
-        ("planner_runs", ("snapshot",)),
+        ("trips", ("itinerary", "manual_itinerary_marker")),
+        ("planner_runs", ("operation", "snapshot", "manual_receipt")),
     ):
         table = Base.metadata.tables[table_name]
         # Fixed identifiers and ORM expressions only. Ask PostgreSQL to normalize
@@ -471,3 +469,167 @@ def test_migrated_provenance_checks_match_model_sql(model_session: Session) -> N
             actual = db.scalar(query, {"relation": table_name, "name": name})
             expected = db.scalar(query, {"relation": temp, "name": name})
             assert actual is not None and actual == expected
+
+
+def manual_receipt(trip: Trip) -> PlannerRun:
+    run = run_for(trip)
+    run.operation_kind = "manual_edit"
+    run.status = "committed"
+    run.base_version = trip.version
+    run.committed_version = trip.version + 1
+    run.completed_at = NOW
+    run.expires_at = None
+    run.metrics = {"command": "edit_activity"}
+    return run
+
+
+@pytest.mark.parametrize("origin", ["synthetic", "reviewed"])
+def test_manual_cost_override_keeps_source(model_session: Session, origin: str) -> None:
+    db = model_session
+    trip = new_trip(db)
+    stop = stop_for(trip)
+    stop.origin = origin
+    if origin == "reviewed":
+        stop.reviewed_source = SOURCE | LEG
+    stop.travel_mode = "walking"
+    stop.travel_seconds = 300
+    stop.travel_buffer_seconds = 900
+    # Place, route and lock values are independent of the effective cost.
+    stop.locked = True
+    db.add(stop)
+    db.flush()
+    stop_id = stop.id
+    stop.estimated_cost_minor = 0
+    stop.cost_confidence = "user"
+    stop.cost_basis = "group"
+    db.flush()
+    db.refresh(stop)
+    assert stop.id == stop_id and stop.locked
+    assert stop.origin == origin and stop.candidate_id == "c_00000001"
+    assert stop.travel_seconds == 300 and stop.cost_confidence == "user"
+    assert stop.estimated_cost_minor == 0 and stop.cost_basis == "group"
+    assert stop.reviewed_source == (SOURCE | LEG if origin == "reviewed" else None)
+    stop.estimated_cost_minor = None
+    stop.cost_confidence = "unknown"
+    db.flush()
+    db.refresh(stop)
+    assert stop.estimated_cost_minor is None
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"location_label": "\t "},
+        {"estimated_cost_minor": None, "cost_confidence": "unknown"},
+        {"cost_basis": "invalid"},
+        {"cost_confidence": "confirmed"},
+        {"candidate_id": "c_00000001"},
+        {"reviewed_source": SOURCE},
+        {"travel_mode": "walking", "travel_seconds": 300, "travel_buffer_seconds": 900},
+    ],
+)
+def test_manual_activity_constraints(
+    model_session: Session, changes: dict[str, object]
+) -> None:
+    stop = stop_for(new_trip(model_session))
+    stop.origin = "user_entered"
+    stop.candidate_id = None
+    stop.location_label = "Meet at the north entrance"
+    stop.estimated_cost_minor = 0
+    stop.cost_confidence = "user"
+    stop.cost_basis = "per_person"
+    model_session.add(stop)
+    model_session.flush()
+    with pytest.raises(IntegrityError), model_session.begin_nested():
+        for key, value in changes.items():
+            setattr(stop, key, value)
+        model_session.flush()
+
+
+def test_manual_location_uses_existing_length_bound(model_session: Session) -> None:
+    stop = stop_for(new_trip(model_session))
+    stop.origin, stop.candidate_id, stop.cost_basis = "user_entered", None, None
+    stop.location_label = "x" * 200
+    model_session.add(stop)
+    model_session.flush()
+    with pytest.raises(DataError, match=r"character varying\(200\)"):
+        stop.location_label += "x"
+        model_session.flush()
+
+
+def test_manual_empty_save_and_receipt_do_not_replace_generation(
+    model_session: Session,
+) -> None:
+    db = model_session
+    trip = new_trip(db)
+    generation = run_for(trip)
+    generation.status = "committed"
+    generation.completed_at = NOW
+    generation.committed_version = 2
+    generation.result_snapshot = REVIEWED
+    db.add(generation)
+    db.flush()
+    trip.version = 2
+    trip.accepted_generation_id = generation.id
+    trip.itinerary_metadata = REVIEWED | {"manually_edited": True}
+    receipt = manual_receipt(trip)
+    # Idempotency keys remain independent between operations.
+    receipt.idempotency_key = generation.idempotency_key
+    db.add(receipt)
+    trip.version = 3
+    db.flush()
+    db.expire_all()
+    assert trip.days == [] and trip.accepted_generation_id == generation.id
+    assert trip.itinerary_metadata == REVIEWED | {"manually_edited": True}
+    assert generation.result_snapshot == REVIEWED and receipt.result_snapshot is None
+    assert (receipt.base_version, receipt.committed_version) == (2, 3)
+    with (
+        pytest.raises(IntegrityError, match="uq_planner_runs_owner_operation_key"),
+        db.begin_nested(),
+    ):
+        duplicate = manual_receipt(trip)
+        duplicate.idempotency_key = receipt.idempotency_key
+        db.add(duplicate)
+        db.flush()
+
+
+def test_reject_false_manual_marker(model_session: Session) -> None:
+    trip = new_trip(model_session)
+    generation = run_for(trip)
+    model_session.add(generation)
+    model_session.flush()
+    trip.accepted_generation_id = generation.id
+    trip.itinerary_metadata = PROVENANCE | {"manually_edited": False}
+    with pytest.raises(IntegrityError, match="ck_trips_manual_itinerary_marker"):
+        model_session.flush()
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"metrics": {}},
+        {"metrics": {"command": "accept"}},
+        {"metrics": {"command": "edit_activity", "payload": {}}},
+        {"result_snapshot": PROVENANCE},
+        {"expires_at": NOW + timedelta(minutes=1)},
+        {"replace_existing": True},
+        {"committed_version": 9},
+        {
+            "status": "in_progress",
+            "completed_at": None,
+            "committed_version": None,
+            "expires_at": NOW + timedelta(minutes=1),
+        },
+    ],
+)
+def test_manual_receipt_rejects_invalid_state(
+    model_session: Session, changes: dict[str, object]
+) -> None:
+    receipt = manual_receipt(new_trip(model_session))
+    for key, value in changes.items():
+        setattr(receipt, key, value)
+    model_session.add(receipt)
+    with pytest.raises(
+        IntegrityError, match="ck_planner_runs_(manual_receipt|versions)"
+    ):
+        model_session.flush()

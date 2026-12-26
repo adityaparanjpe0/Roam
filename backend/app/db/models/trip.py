@@ -43,6 +43,11 @@ class Trip(IdentityMixin, AuditMixin, Base):
             "octet_length(itinerary_metadata::text) <= 524288))",
             name="itinerary",
         ),
+        CheckConstraint(
+            "NOT (itinerary_metadata ? 'manually_edited') OR "
+            "itinerary_metadata @> '{\"manually_edited\": true}'::jsonb",
+            name="manual_itinerary_marker",
+        ),
         CheckConstraint("length(btrim(title)) > 0", name="title_nonempty"),
         CheckConstraint(
             "length(btrim(destination_label)) > 0", name="destination_nonempty"
