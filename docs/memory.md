@@ -4,6 +4,24 @@
 > Last updated: 2026-12-26
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M1 — 2026-12-26 · Developer with Codex
+
+On `feat/itinerary-editing-and-locking`, based on the PR #19 merge
+`cef9013`. M1 implemented five discriminated manual request operations and
+typed acknowledgement details only. [ADR 0024](adr/0024-manual-itinerary-mutations.md)
+records the approved manual-only acknowledgement, empty itinerary, lock
+and cost-override policies. No runtime route, migration, persistence,
+frontend or provider change. Focused contract and legacy itinerary tests:
+103 passed; targeted Ruff and mypy passed.
+
+Resume at **M2 only after approval**. Follow the [15 checkpoints](pr20-roadmap.md).
+Check existing 0004 constraints, extend the edited metadata and receipt
+envelopes, and rehearse fresh/prior upgrade and guarded downgrade on
+disposable PostgreSQL. Prefer allowing the existing user cost marker on
+edited provider-origin stops without dropping place/hours/route evidence.
+If that cannot be represented cleanly, record provider cost overrides as
+deferred. Keep generated save rules and all provider defaults unchanged.
+
 ## PR #19 M17 — 2026-12-26 · Second developer with Codex
 
 [Review packet](pr19-final-review.md) supersedes earlier “start next” notes.

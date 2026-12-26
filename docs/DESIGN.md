@@ -1189,6 +1189,18 @@ Warnings are visible in API, UI, and PDF when relevant. The product must not sum
 
 Roam is **route-aware**, not an exact route optimizer. It retrieves travel estimates for consecutive activities and lets the LLM/heuristic prefer geographic grouping. It does not claim to solve the traveling-salesperson problem or compute a globally optimal schedule. A later optimization algorithm requires a measurable objective, baseline comparison, and tests.
 
+### Manual itinerary mutations (PR #20)
+
+[ADR 0024](adr/0024-manual-itinerary-mutations.md) defines the approved
+single-operation PATCH contract, canonical mixed saved representation, owner-row
+locking, version and receipt behavior. M1 implements only request and
+acknowledgement-detail schemas, not an HTTP route or database changes.
+Known infeasibility blocks edits. Only relevant unknown/stale travel or hours
+findings can be acknowledged on manual writes, bound to the command and trip
+version. Generated acceptance stays strict. A cost-only override is user-provided
+without replacing the place or invalidating unrelated evidence; storage and
+read compatibility are gated by the later milestones.
+
 ## 9. Partial replanning design
 
 ### Typed intent
