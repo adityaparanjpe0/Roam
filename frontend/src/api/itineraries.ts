@@ -10,7 +10,7 @@ export type {
 
 const GENERATION_TIMEOUT_MS = 85_000
 const REJECTED_PROPOSALS = [
-  'GENERATION_REJECTED', 'INSUFFICIENT_CANDIDATES', 'INVALID_CONTEXT', 'INVALID_PROPOSAL',
+  'GENERATION_REJECTED', 'INVALID_CONTEXT', 'INVALID_PROPOSAL',
   'INVALID_EVIDENCE', 'INVALID_POLICY', 'INVALID_REPAIR_CONSTRAINTS', 'REPAIR_FAILED',
   'NO_SUPPORTED_REPAIR', 'MISSING_EVIDENCE', 'NO_FITTING_WINDOW', 'REVALIDATION_FAILED',
   'FIXED_ACTIVITY_CONFLICT', 'UNSUPPORTED_LOCAL_TIME',
@@ -21,6 +21,25 @@ const CONFLICTS = [
   'LOCKED_ACTIVITY',
 ] as const
 const MESSAGES = {
+  BUDGET_EXCEEDED: 'Confirmed costs exceed the trip budget. Review your budget or trip details before generating again.',
+  ESTIMATED_BUDGET_EXCEEDED: 'Estimated costs exceed the trip budget. Review your budget or trip details before generating again.',
+  DESTINATION_INVALID: 'Enter a valid destination.',
+  DESTINATION_UNSUPPORTED: 'Choose a supported destination.',
+  DESTINATION_AMBIGUOUS: 'Specify the destination’s region or country.',
+  DESTINATION_TIMEZONE_MISMATCH: 'Use the destination’s local timezone.',
+  DESTINATION_COVERAGE_UNAVAILABLE: 'Reviewed coverage is unavailable for this destination.',
+  INSUFFICIENT_CANDIDATES: 'There are not enough reviewed places for this trip.',
+  GENERATION_CONTEXT_TOO_LARGE: 'Shorten the trip or simplify its planning constraints.',
+  ALLOWANCE_EXHAUSTED: 'The planning allowance is exhausted. Try again after it resets.',
+  BUSY: 'Planning is busy. Try again later.',
+  PROVIDER_RATE_LIMITED: 'The planning provider is rate limited. Try again later.',
+  PROVIDER_INVALID_RESPONSE: 'The planning provider returned an unusable result.',
+  PROVIDER_TRUNCATED: 'The planning provider returned an incomplete result.',
+  PROVIDER_RESPONSE_LIMIT: 'The planning result exceeded the provider response limit.',
+  PROVIDER_REFUSED: 'The planning provider could not fulfill the request.',
+  PROVIDER_UNAVAILABLE: 'The planning provider is unavailable. Try again later.',
+  CATALOG_UNAVAILABLE: 'The reviewed place catalog is unavailable.',
+  PROVIDER_TIMEOUT: 'The planning provider timed out. Generate a new preview.',
   AUTHENTICATION_REQUIRED: 'Sign in to continue planning this trip.',
   CSRF_FAILED: 'Request verification failed. Refresh your session before trying again.',
   FORBIDDEN: 'This itinerary request is not permitted.',
@@ -72,6 +91,14 @@ export class ItineraryApiError extends Error {
   }
 }
 
+const REVIEWED_ERRORS: Partial<Record<number, readonly ItineraryErrorCode[]>> = {
+  422: ['DESTINATION_INVALID', 'DESTINATION_UNSUPPORTED', 'DESTINATION_AMBIGUOUS', 'DESTINATION_TIMEZONE_MISMATCH', 'DESTINATION_COVERAGE_UNAVAILABLE', 'INSUFFICIENT_CANDIDATES', 'GENERATION_CONTEXT_TOO_LARGE', 'BUDGET_EXCEEDED', 'ESTIMATED_BUDGET_EXCEEDED'],
+  429: ['ALLOWANCE_EXHAUSTED', 'BUSY', 'PROVIDER_RATE_LIMITED'],
+  502: ['PROVIDER_INVALID_RESPONSE', 'PROVIDER_TRUNCATED', 'PROVIDER_RESPONSE_LIMIT', 'PROVIDER_REFUSED'],
+  503: ['PROVIDER_UNAVAILABLE', 'CATALOG_UNAVAILABLE'],
+  504: ['PROVIDER_TIMEOUT'],
+}
+
 async function failure(response: Response, write: boolean): Promise<ItineraryApiError> {
   let body: unknown
   try { body = await readJson(response) } catch { body = null }
@@ -94,6 +121,7 @@ async function failure(response: Response, write: boolean): Promise<ItineraryApi
     case 504: code = reported === 'GENERATION_TIMEOUT' || reported === 'GENERATION_EXPIRED' ? reported : 'UNAVAILABLE'; break
     default: code = status >= 500 ? 'UNAVAILABLE' : 'HTTP_ERROR'
   }
+  code = REVIEWED_ERRORS[status]?.find((known) => known === reported) ?? code
   const requestId = code === reported && isUuid(error?.request_id) ? error.request_id : undefined
   const version = code === 'VERSION_CONFLICT' && record(error?.details) ? error.details.current_version : undefined
   return new ItineraryApiError(code, status, requestId,

@@ -1,6 +1,8 @@
 """Synthetic proposal fixture, not an optimizer or an evaluated language model."""
 
+import json
 from datetime import timedelta
+from typing import TYPE_CHECKING
 
 from app.schemas.feasibility import FeasibilityPolicyInput
 from app.schemas.itinerary_proposals import (
@@ -9,6 +11,9 @@ from app.schemas.itinerary_proposals import (
     PlanningContext,
     ProposalResult,
 )
+
+if TYPE_CHECKING:
+    from app.services.proposal_context import PreparedReviewedProposal
 
 
 class FixtureScheduleUnavailable(ValueError):
@@ -71,6 +76,42 @@ def _multi_stop_days(
 
 
 class FakeLlmProvider:
+    def propose_reviewed(self, prepared: "PreparedReviewedProposal") -> str:
+        """Mock v3 output from cleared rows only. Slots are not travel evidence."""
+        payload = json.loads(prepared.user_message)
+        rows = {row[0]: row for row in payload["c"]}
+        ranked = list(prepared.candidate_lookup)
+        days = (prepared.end_date - prepared.start_date).days + 1
+        count = min(3, MAX_ACTIVITIES_PER_DAY, len(ranked) // days)
+        if not count:
+            raise FixtureScheduleUnavailable("Not enough reviewed fixture candidates")
+        start, end = payload["trip"]["window"]
+        slot = (end - start) // count
+        minimum, maximum = payload["trip"]["visit_s"]
+        schedule = []
+        for offset in range(days):
+            activities = []
+            for index in range(count):
+                key = ranked[offset * count + index]
+                row = rows[key]
+                hint = row[3] if len(row) > 3 else None
+                minutes = max((minimum + 59) // 60, min(hint or 60, maximum // 60))
+                minute = start + index * slot
+                activities.append(
+                    {
+                        "candidate_id": key,
+                        "start_time": _local_time(minute),
+                        "end_time": _local_time(minute + minutes),
+                    }
+                )
+            schedule.append(
+                {
+                    "date": (prepared.start_date + timedelta(days=offset)).isoformat(),
+                    "activities": activities,
+                }
+            )
+        return json.dumps({"days": schedule})
+
     def propose(
         self,
         context: PlanningContext,

@@ -27,8 +27,14 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
+**2026-12-26 · PR #19 [offline qualification](pr19-final-review.md):** [ADR 0023](adr/0023-real-world-generation.md)
+extends the same coordinator with reviewed, destination-independent snapshots
+and separately gated inference. The code runs with fixtures; Chicago is the
+only required pilot and remains unqualified. See the
+[rights boundary](provider-rights.md) and [milestones](pr19-roadmap.md).
+
 **2026-12-22 decision — [ADR 0022](adr/0022-itinerary-orchestration.md):**
-PR #18 implements the synthetic, offline generate → review → accept → retrieve
+PR #18 (merged at `5bb2663`) implements the synthetic, offline generate → review → accept → retrieve
 workflow. PR #19 owns required real-world destination grounding, field-level
 rights clearance and separately authorized live AI integration. This decision
 supersedes earlier sequencing and immediate-save descriptions. Milestone 2
@@ -479,9 +485,32 @@ Indexes: `(owner_id, updated_at desc, id)` for the trip list; optional status pa
 Revision 0003 adds nullable `accepted_generation_id` and `itinerary_metadata`
 together. The composite FK binds the reference to a run of this exact trip;
 the later acceptance service must also check operation, status and version.
-Metadata is a bounded synthetic/mock object (512 KiB) for the saved policy,
+In 0003 metadata is a bounded synthetic/mock object (512 KiB) for the saved policy,
 validation, budget and acceptance time. Days and activities remain relational;
 retrieval must not depend on an unexpired preview.
+
+**PR #19 M11 — [0004](../backend/migrations/versions/0004_reviewed_itinerary_sources.py)**
+extends storage only, not acceptance or HTTP contracts. The trip metadata
+and planner result (1 MiB) retain synthetic/mock v1 (provider/model may be
+absent). Reviewed envelopes require `data_mode=reviewed`, `destination_id`,
+`catalog_version`, nonblank `attribution`, and the tuple
+`(model_mode, provider, model)` = (mock, mock, JSON null) or
+(live, groq, openai/gpt-oss-20b). This records provenance, not permission.
+
+Reviewed activities keep existing candidate, integer cost, basis and confidence
+columns. Only these rows carry a bounded (4 KiB) `reviewed_source` object:
+`origin` (wikidata or original_observation), `source_id`, `entity_id` and
+`version`. Positive incoming walking seconds require `travel_classification`
+(observed or engine_estimate) and `travel_version`; omit both without a leg.
+The buffer remains separate. Preserve approved historical notices in the
+envelope; never store raw provider data. Services must still check field
+rights, freshness, candidate membership, and agreement across records.
+
+Both directions take transaction-scoped exclusive locks on trips, planner_runs
+and activities. Revalidating checks scans existing rows; schedule a quiet
+window. No table rebuild or backfill. Downgrade locks before checking all
+three tables and refuses reviewed data before DDL. Keep 0004 or restore a
+verified pre-upgrade backup separately; never relabel or discard records.
 
 ### `trip_days`
 
@@ -766,6 +795,62 @@ Replay preserves the original response body and preview expiry; acceptance
 replay precedes version checks. GET reads canonical itinerary records without
 changing them; the shared session dependency retains normal idle tracking.
 
+**PR #19 M12 response contract.** Preview and saved responses discriminate on
+`data_mode`; `synthetic` retains its previous JSON shape. The `reviewed` variant
+uses flat M11 provenance fields (`model_mode`, `provider`, required nullable
+`model`, destination, catalog version and attribution). Activity cost remains
+nullable with explicit certainty; reviewed activities add source origin, version,
+observation time and `hours_status`. Reviewed walking legs add evidence
+classification, version and observation time, null when unavailable. Review
+and freshness timestamps describe the evidence, not a live vendor check.
+Eligibility and acknowledgement are server outputs. Keep reviewed preview
+expiry at or before evidence expiry when wiring generation; reviewed acceptance
+and canonical retrieval are not activated by these contracts.
+
+**PR #19 M13B — reviewed generation only.** The server can assign a trusted
+`ReviewedProfile` to `app.state.reviewed_profile` before serving requests.
+Absent/None selects synthetic/mock. A reviewed profile supplies the local
+catalog path, trusted manifest, resolver, optional indexed walking table and
+model choice (mock by default; Groq still requires the M10 gates). No request
+field or header selects a profile. Missing mandatory legs block saving.
+
+Keep the existing request hash (trip ID and normalized request). Transaction A
+checks owner and replay before stale version and active-lease admission.
+Only a new claim resolves the server profile after commit. Pin the review
+for the planning pass; version changes never redefine a retry. All discovery,
+inference and review run outside SQL. Transaction B locks the owned trip and
+claim, fences status, version, elapsed time and lease, and stores only the
+preview or failure. Cap the 30-minute window at evidence expiry; recheck
+after flush. Replay reads the stored variant and original expiry, not the
+current catalog. A failed commit can leave a reservation until lease expiry;
+this provides no exactly-once guarantee about upstream execution.
+
+Run metrics distinguish mock, mocked transport and real dispatch attempts,
+context size versus reserved units and reported tokens, local leg lookups,
+repair, validation and terminal classification. Stored timing ends at final
+write preparation, not response delivery. Replay/conflicts log only outcome
+labels. Capacity errors return 429, unusable upstream responses 502,
+unavailable configuration/provider 503 and timeouts 504. HTTPX timeouts are
+capped by remaining time; synchronous I/O still requires late-result fencing.
+
+**PR #19 M14 — reviewed acceptance and canonical retrieval.** The existing
+accept request is unchanged: base version, generation ID, acknowledgement
+and idempotency key. New reviewed previews carry a private server attestation
+that their retained fields have persistence clearance. Older reviewed
+previews without it can replay but require regeneration before saving.
+The owner-locked transaction validates identity, version, eligibility and
+expiry, then replaces days and stops and commits the acceptance ledger,
+generation state and version together. A same-key retry returns the original
+saved response, even if a later acceptance has superseded it.
+
+For M15: accept and GET return the M12 union discriminated by `data_mode`.
+A reviewed saved response uses `state: "saved"` and `saved_at`, not
+`expires_at`. Show `evidence_as_of` and `evidence_fresh_until` as historical
+evidence dates, not a current venue check. Canonical reads use the relational
+schedule and stored observation times and hours status, not current catalogs,
+provider calls or the preview ledger's schedule. Source references, internal
+history and the attestation are not public fields.
+
 The standard error envelope uses `401 AUTHENTICATION_REQUIRED`,
 `403 CSRF_FAILED`, `404 RESOURCE_NOT_FOUND` for missing/inaccessible resources,
 and `404 ITINERARY_NOT_FOUND` for an owned trip without a saved itinerary.
@@ -1030,8 +1115,8 @@ All 28 deterministic correctness rows and corpus hash match the M9 run. No
 production algorithm/interface changes were required. Local final backend result:
 1,482 passed, 136 PostgreSQL opt-in skips, zero failures; local Docker/Compose
 verification is unavailable because Docker CLI is absent. M10 is ready for human
-final review, not committed. PR #18 orchestration/persistence remain planned;
-PR #17's future unified image is not certified by static no-conflict review.
+final review at that historical PR #16 checkpoint. That static review did not
+certify PR #17's image. PR #18 orchestration and persistence have since merged.
 
 The revised sequence assigns Docker to PR #17, synthetic orchestration and
 persistence to PR #18, and real-world rights clearance and integration to

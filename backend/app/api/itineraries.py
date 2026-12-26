@@ -13,8 +13,8 @@ from app.schemas.errors import ErrorResponse
 from app.schemas.itineraries import (
     AcceptItineraryRequest,
     GenerateItineraryRequest,
-    ItineraryPreview,
-    SavedItinerary,
+    ItineraryPreviewResponse,
+    SavedItineraryResponse,
 )
 from app.services import itinerary_acceptance, itinerary_generation
 from app.services.generation_admission import (
@@ -113,8 +113,19 @@ def _generation_error(result: itinerary_generation.GenerationResult) -> APIError
     code = result.error_code
     if code == "VERSION_CONFLICT":
         return _conflict(code)
-    if code in ("GENERATION_TIMEOUT", "GENERATION_EXPIRED"):
+    if code in ("GENERATION_TIMEOUT", "GENERATION_EXPIRED", "PROVIDER_TIMEOUT"):
         return APIError(504, code, "Generation did not finish in time.")
+    if code in ("ALLOWANCE_EXHAUSTED", "BUSY", "PROVIDER_RATE_LIMITED"):
+        return APIError(429, code, "Planning capacity is temporarily exhausted.")
+    if code in ("PROVIDER_UNAVAILABLE", "CATALOG_UNAVAILABLE"):
+        return APIError(503, code, "The planning source is unavailable.")
+    if code in (
+        "PROVIDER_INVALID_RESPONSE",
+        "PROVIDER_TRUNCATED",
+        "PROVIDER_RESPONSE_LIMIT",
+        "PROVIDER_REFUSED",
+    ):
+        return APIError(502, code, "The planning provider returned no usable proposal.")
     if result.status == "rejected":
         return APIError(
             422,
@@ -130,22 +141,27 @@ def _generation_error(result: itinerary_generation.GenerationResult) -> APIError
 
 @router.post(
     "/generate",
-    response_model=ItineraryPreview,
+    response_model=ItineraryPreviewResponse,
     responses={
-        status: {"model": ErrorResponse} for status in (403, 409, 500, 502, 504)
+        status: {"model": ErrorResponse} for status in (403, 409, 429, 500, 502, 504)
     },
 )
 def generate(
+    request: Request,
     trip_id: UUID,
     data: GenerateItineraryRequest,
     user: UserDependency,
     key: IdempotencyKey,
     response: Response,
-) -> ItineraryPreview:
+) -> ItineraryPreviewResponse:
     """Generate or replay a preview; an expired replay retains its original expiry."""
     with _service_errors():
         result = itinerary_generation.generate_itinerary(
-            owner_id=user.id, trip_id=trip_id, key=key, request=data
+            owner_id=user.id,
+            trip_id=trip_id,
+            key=key,
+            request=data,
+            select_profile=lambda: getattr(request.app.state, "reviewed_profile", None),
         )
     if result.preview is None:
         raise _generation_error(result)
@@ -155,7 +171,7 @@ def generate(
 
 @router.post(
     "/itinerary/accept",
-    response_model=SavedItinerary,
+    response_model=SavedItineraryResponse,
     responses={status: {"model": ErrorResponse} for status in (403, 409, 500)},
 )
 def accept(
@@ -164,7 +180,7 @@ def accept(
     user: UserDependency,
     key: IdempotencyKey,
     response: Response,
-) -> SavedItinerary:
+) -> SavedItineraryResponse:
     """Accept the server-stored preview or replay the original saved response."""
     with _service_errors():
         result = itinerary_acceptance.accept_itinerary(
@@ -176,10 +192,12 @@ def accept(
 
 @router.get(
     "/itinerary",
-    response_model=SavedItinerary,
+    response_model=SavedItineraryResponse,
     responses={500: {"model": ErrorResponse}},
 )
-def retrieve(trip_id: UUID, user: UserDependency, response: Response) -> SavedItinerary:
+def retrieve(
+    trip_id: UUID, user: UserDependency, response: Response
+) -> SavedItineraryResponse:
     """Read the current saved itinerary, not the historical acceptance response."""
     with _service_errors():
         result = itinerary_acceptance.retrieve_saved_itinerary(user.id, trip_id)

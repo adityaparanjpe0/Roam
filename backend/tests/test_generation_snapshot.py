@@ -9,12 +9,14 @@ from app.db.models import Trip
 from app.domain.feasibility import FeasibilitySnapshot
 from app.schemas.feasibility import FeasibilityPolicyInput
 from app.schemas.itinerary_proposals import PlanningContext
+from app.services.destination_resolution import DestinationResolutionError
 from app.services.feasibility import prepare_feasibility
 from app.services.generation_snapshot import (
     SCHEDULING_POLICY_V1,
     GenerationTripSnapshot,
     InvalidGenerationTrip,
 )
+from app.services.synthetic_discovery import discover_synthetic_candidates
 from tests.feasibility_fixtures import feasibility_inputs
 
 
@@ -77,6 +79,37 @@ def test_optional_inputs_remain_unknown(constraints: str | None) -> None:
     )
     assert snapshot.to_proposal_preferences().budget_per_person_minor is None
     assert snapshot.to_proposal_preferences().free_text_constraints is None
+
+
+@pytest.mark.parametrize(
+    ("label", "zone", "code"),
+    [
+        ("Fictional Borough", "America/New_York", "DESTINATION_UNSUPPORTED"),
+        ("Chicago", "America/New_York", "DESTINATION_TIMEZONE_MISMATCH"),
+    ],
+)
+def test_reviewed_failures_do_not_change_synthetic_discovery(
+    label: str, zone: str, code: str
+) -> None:
+    snapshot = GenerationTripSnapshot.from_trip(
+        trip_for_planning(destination_label=label, timezone=zone)
+    )
+    with pytest.raises(DestinationResolutionError) as caught:
+        snapshot.resolve_reviewed_destination()
+    assert caught.value.code == code
+    discovery = discover_synthetic_candidates(snapshot)
+    assert discovery.context.preferences.destination_label == label
+    assert discovery.context.preferences.timezone == zone
+    assert discovery.context.candidates[0].data_source == "synthetic"
+
+
+def test_snapshot_resolves_identity_without_rewriting_trip_inputs() -> None:
+    snapshot = GenerationTripSnapshot.from_trip(
+        trip_for_planning(destination_label="chicago,IL", timezone="America/Chicago")
+    )
+    assert snapshot.resolve_reviewed_destination().destination_id == "chicago-us-il"
+    assert snapshot.destination_label == "chicago,IL"
+    assert snapshot.timezone == "America/Chicago"
 
 
 @pytest.mark.parametrize(

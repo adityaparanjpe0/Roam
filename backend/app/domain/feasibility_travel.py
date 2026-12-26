@@ -5,7 +5,12 @@ from datetime import date, timedelta
 from itertools import pairwise
 from typing import Literal
 
-from app.domain.feasibility import FeasibilityIssue, FeasibilitySnapshot, IssueDetails
+from app.domain.feasibility import (
+    FeasibilityIssue,
+    FeasibilitySnapshot,
+    IssueDetails,
+    ReviewedTravel,
+)
 from app.domain.feasibility_schedule import chronological_activities, validate_schedule
 from app.domain.feasibility_temporal import TemporalValidation
 from app.domain.routing import RouteEstimate, TravelMode
@@ -39,7 +44,10 @@ class TravelValidation:
 
 def index_travel_evidence(
     snapshot: FeasibilitySnapshot,
-) -> tuple[dict[str, str | None], dict[tuple[str, str, TravelMode], RouteEstimate]]:
+) -> tuple[
+    dict[str, str | None],
+    dict[tuple[str, str, TravelMode], RouteEstimate | ReviewedTravel],
+]:
     """Shared directed/mode index for validation and deterministic repair."""
     return (
         {item.candidate_id: item.location_id for item in snapshot.evidence},

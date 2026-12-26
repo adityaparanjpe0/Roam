@@ -20,6 +20,34 @@ from sqlalchemy.orm import Mapped, mapped_column
 from app.db.base import Base, IdentityMixin
 
 
+def itinerary_provenance(column: str) -> str:
+    """Shared storage envelope; synthetic v1 omitted provider and model."""
+    return f"""
+        (jsonb_typeof({column}) = 'object' AND (
+            ({column} @> '{{"data_mode":"synthetic","model_mode":"mock"}}'::jsonb
+             AND (NOT ({column} ? 'provider')
+                  OR {column} @> '{{"provider":"mock"}}'::jsonb)
+             AND (NOT ({column} ? 'model') OR {column} @> '{{"model": null}}'::jsonb))
+            OR
+            ({column}->>'data_mode' = 'reviewed'
+             AND jsonb_typeof({column}->'destination_id') = 'string'
+             AND length({column}->>'destination_id') BETWEEN 1 AND 64
+             AND {column}->>'destination_id' ~ '^[a-z0-9]+([-_][a-z0-9]+)*$'
+             AND jsonb_typeof({column}->'catalog_version') = 'string'
+             AND length({column}->>'catalog_version') BETWEEN 1 AND 64
+             AND {column}->>'catalog_version' ~ '^[A-Za-z0-9]+([._-][A-Za-z0-9]+)*$'
+             AND jsonb_typeof({column}->'attribution') = 'string'
+             AND {column}->>'attribution' ~ '\\S'
+             AND (
+                {column} @>
+                    '{{"model_mode":"mock","provider":"mock","model": null}}'::jsonb
+                OR {column} @> '{{"model_mode":"live","provider":"groq",
+                                 "model":"openai/gpt-oss-20b"}}'::jsonb
+             ))
+        )) IS TRUE
+    """
+
+
 class PlannerRun(IdentityMixin, Base):
     __tablename__ = "planner_runs"
     __table_args__ = (
@@ -79,8 +107,8 @@ class PlannerRun(IdentityMixin, Base):
         CheckConstraint(
             "(status <> 'preview_ready' OR result_snapshot IS NOT NULL) AND "
             "(result_snapshot IS NULL OR (status IN "
-            "('preview_ready','committed','expired') AND result_snapshot @> "
-            '\'{"data_mode":"synthetic","model_mode":"mock"}\'::jsonb AND '
+            "('preview_ready','committed','expired') AND "
+            f"({itinerary_provenance('result_snapshot')}) AND "
             "octet_length(result_snapshot::text) <= 1048576))",
             name="snapshot",
         ),

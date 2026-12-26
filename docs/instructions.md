@@ -5,13 +5,15 @@
 
 ## 1. Working agreement
 
-PR #18 follows [ADR 0022](adr/0022-itinerary-orchestration.md). Implement one
-of the approved 15 milestones per approval. Use focused tests between integration
+PR #19 follows [ADR 0023](adr/0023-real-world-generation.md) and the
+[roadmap](pr19-roadmap.md). Implement one of 17 milestones per approval.
+Use local inputs and mock inference by default. Keep catalog/route preparation
+out of application startup and CI. Use focused tests between integration
 checkpoints; consolidate documentation and record evidence. Stop for review
 with changes, checks, rationale, blockers, suggested commit and a short restart
-prompt. The human commits. Keep fixtures offline and preserve the synthetic-only
-contracts. PR #19 owns real-world grounding; neither roadmap nor API keys
-authorize provider requests or billing changes.
+prompt. The human commits. Preserve [PR #18](adr/0022-itinerary-orchestration.md)
+synthetic v1 restrictions alongside new reviewed variants. Neither roadmap nor
+API keys authorize live calls, billing changes or publication of data.
 
 PR #16 Milestone 1 callers use prepare_feasibility with the existing PR #15
 proposal/context plus FeasibilityEvidence and FeasibilityPolicyInput. A returned

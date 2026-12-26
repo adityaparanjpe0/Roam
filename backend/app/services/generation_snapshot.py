@@ -8,9 +8,11 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from app.db.models.trip import Trip
+from app.providers.reviewed_destinations import ReviewedDestination
 from app.schemas.feasibility import FeasibilityPolicyInput
 from app.schemas.itinerary_proposals import ProposalPreferences
 from app.schemas.trips import Interest
+from app.services.destination_resolution import reviewed_destination_resolver
 
 # ADR 0022: application defaults, not traveler preferences or venue hours.
 SCHEDULING_POLICY_V1 = FeasibilityPolicyInput(
@@ -86,3 +88,9 @@ class GenerationTripSnapshot:
         data["start_date"] = self.start_date.isoformat()
         data["end_date"] = self.end_date.isoformat()
         return ProposalPreferences.model_validate(data)
+
+    def resolve_reviewed_destination(self) -> ReviewedDestination:
+        """Opt in to identity resolution only; synthetic planning does not call this."""
+        return reviewed_destination_resolver.resolve(
+            self.destination_label, self.timezone
+        )

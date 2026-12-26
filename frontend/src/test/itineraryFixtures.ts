@@ -7,7 +7,9 @@ export const REQUEST_KEY = 'b539122e-b09e-4897-a680-ac92f9a70c75'
 export const TRIP_PATH = `/api/v1/trips/${TRIP_ID}`
 export const CSRF = 'x'.repeat(43)
 
-export function previewFixture(expires_at = new Date(Date.now() + 30 * 60_000).toISOString()): ItineraryPreview {
+type SyntheticPreview = Extract<ItineraryPreview, { data_mode: 'synthetic' }>
+
+export function previewFixture(expires_at = new Date(Date.now() + 30 * 60_000).toISOString()): SyntheticPreview {
   return {
     trip_id: TRIP_ID, trip_version: 1, generation_id: GENERATION_ID, state: 'preview', expires_at,
     data_mode: 'synthetic', model_mode: 'mock', timezone: 'America/New_York',
@@ -51,7 +53,7 @@ export function savedFixture(trip_version = 2): SavedItinerary {
 }
 
 /** Two-day demo for timeline and visual checks; no real places or route data. */
-export function multiDayPreview(): ItineraryPreview {
+export function multiDayPreview(): SyntheticPreview {
   const plan = previewFixture()
   const base = plan.days[0].activities[0]
   const travel = { mode: 'walking', status: 'available', duration_seconds: 840, buffer_seconds: 900 } as const
@@ -91,4 +93,30 @@ export function multiDayPreview(): ItineraryPreview {
 
 export function errorResponse(code: string, status: number, details: Record<string, unknown> = {}): Response {
   return Response.json({ error: { code, request_id: REQUEST_KEY, message: 'private upstream text', details } }, { status })
+}
+
+export function reviewedFixture() {
+  const plan = multiDayPreview()
+  const observed_at = '2029-12-31T12:00:00Z'
+  return {
+    ...plan,
+    data_mode: 'reviewed', provider: 'mock', model: null,
+    destination_id: 'fixture_city', catalog_version: 'fixture-v1',
+    attribution: 'Fictional review fixture',
+    evidence_as_of: '2030-01-01T12:00:00Z',
+    evidence_fresh_until: '2030-01-02T12:00:00Z',
+    expires_at: '2030-01-01T12:30:00Z',
+    days: plan.days.map((day) => ({
+      ...day,
+      activities: day.activities.map((activity) => ({
+        ...activity,
+        hours_status: activity.id === REQUEST_KEY && day === plan.days[0] ? 'unknown' : 'verified',
+        source: { origin: 'original_observation', version: 'fixture-v1', observed_at },
+        travel_from_previous: activity.travel_from_previous && {
+          ...activity.travel_from_previous,
+          classification: 'engine_estimate', source_version: 'walk-v1', observed_at,
+        },
+      })),
+    })),
+  }
 }

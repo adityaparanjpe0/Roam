@@ -2,6 +2,7 @@
   margin-block: var(--space-5) var(--space-2);
   border-block-start: 1px solid var(--color-border);
   padding-block-start: var(--space-4);
+  overflow-wrap: anywhere;
 }
 
 .itinerary-heading,
@@ -81,6 +82,18 @@
 .itinerary-plan-header h3 { font-size: clamp(1.55rem, 3vw, 2rem); }
 .itinerary-verdict { color: var(--color-accent); font-size: .9375rem; font-weight: 650; }
 .itinerary-plan-grid { display: grid; gap: var(--space-3); grid-template-columns: minmax(0, 1fr); }
+.itinerary-sources {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-large);
+  padding: var(--space-2);
+  margin-block-end: var(--space-3);
+}
+.itinerary-sources p + p { margin-block-start: .25rem; }
+.itinerary-sources summary { cursor: pointer; font-weight: 650; padding-block: .65rem; }
+.itinerary-sources dl { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin-block: 0 var(--space-1); }
+.itinerary-sources dt { font-weight: 650; }
+.itinerary-sources dd { margin: 0; }
 
 .itinerary-days {
   display: grid;

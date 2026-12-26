@@ -1,0 +1,40 @@
+# Acquisition shortlist only. A six-kilometer search radius is not approved coverage.
+PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX p: <http://www.wikidata.org/prop/>
+PREFIX ps: <http://www.wikidata.org/prop/statement/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX wikibase: <http://wikiba.se/ontology#>
+PREFIX bd: <http://www.bigdata.com/rdf#>
+
+SELECT DISTINCT ?place ?name ?coordinate ?coordinateStatement ?type ?typeLabel ?class
+                ?classLabel ?locality ?localityLabel ?distanceKm WHERE {
+  {
+    SELECT ?place ?coordinate ?distanceKm WHERE {
+      wd:Q1297 wdt:P625 ?center.
+      SERVICE wikibase:around {
+        ?place wdt:P625 ?coordinate.
+        bd:serviceParam wikibase:center ?center;
+                        wikibase:radius "6";
+                        wikibase:distance ?distanceKm.
+      }
+      # Notability filter only: do not retrieve any article text or media.
+      ?article <http://schema.org/about> ?place;
+               <http://schema.org/isPartOf> <https://en.wikipedia.org/>.
+    }
+    ORDER BY ?distanceKm ?place ?coordinate
+    LIMIT 600
+  }
+  ?place wdt:P131 ?locality;
+         wdt:P31 ?type;
+         p:P625 ?coordinateStatement;
+         rdfs:label ?name.
+  FILTER(LANG(?name) = "en")
+  ?locality wdt:P131* wd:Q1297.
+  ?coordinateStatement a wikibase:BestRank; ps:P625 ?coordinate.
+  VALUES ?class { wd:Q33506 wd:Q22698 wd:Q41176 wd:Q24354 wd:Q11707 }
+  ?type wdt:P279* ?class.
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+ORDER BY ?distanceKm ?place ?coordinateStatement ?type ?class ?locality
+LIMIT 150

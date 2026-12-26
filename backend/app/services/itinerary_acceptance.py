@@ -1,12 +1,12 @@
 """Explicit acceptance and canonical reads; no planning or provider calls."""
 
 from dataclasses import asdict
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
 from psycopg.errors import UniqueViolation
-from pydantic import ValidationError
+from pydantic import Field, RootModel, TypeAdapter, ValidationError
 from sqlalchemy import and_, delete, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
@@ -26,9 +26,17 @@ from app.db.trip_repository import (
 )
 from app.domain.feasibility import BudgetSummary
 from app.domain.feasibility_temporal import resolve_local_time
-from app.schemas.itineraries import AcceptItineraryRequest, SavedItinerary
+from app.schemas.itineraries import (
+    AcceptItineraryRequest,
+    Instant,
+    ItineraryActivity,
+    ItineraryModel,
+    ReviewedItineraryActivity,
+    ReviewedSavedItinerary,
+    SavedItineraryResponse,
+)
 from app.services.generation_admission import database_now, planner_request_hash
-from app.services.generation_preview import StoredPreview
+from app.services.generation_preview import StoredPreview, StoredReviewedPreview
 from app.services.generation_snapshot import SCHEDULING_POLICY_V1
 from app.services.trips import (
     TripLockedActivity,
@@ -40,6 +48,31 @@ from app.services.trips import (
 
 class SavedItineraryNotFound(ValueError):
     """The owned trip has no accepted itinerary."""
+
+
+_Preview = StoredPreview | StoredReviewedPreview
+_StoredPreviewResponse = Annotated[
+    StoredPreview | StoredReviewedPreview, Field(discriminator="data_mode")
+]
+
+
+def _stored_preview(value: object) -> _Preview:
+    return RootModel[_StoredPreviewResponse].model_validate(value).root
+
+
+def _saved_itinerary(value: object) -> SavedItineraryResponse:
+    return RootModel[SavedItineraryResponse].model_validate(value).root
+
+
+class _ActivityHistory(ItineraryModel):
+    """Only public evidence fields not represented in the relational stops."""
+
+    observed_at: Instant
+    hours_status: Literal["verified", "unknown"]
+    travel_observed_at: Instant | None
+
+
+_activity_history = TypeAdapter(dict[UUID, _ActivityHistory])
 
 
 class AcceptanceRejected(ValueError):
@@ -60,7 +93,7 @@ class AcceptanceRejected(ValueError):
         super().__init__(code)
 
 
-def _check_stored_schedule(trip: Trip, preview: StoredPreview) -> None:
+def _check_stored_schedule(trip: Trip, preview: _Preview) -> None:
     """Check hard invariants representable without retaining raw stage evidence."""
     if (
         preview.timezone != trip.timezone
@@ -138,7 +171,29 @@ def _check_stored_schedule(trip: Trip, preview: StoredPreview) -> None:
         raise TripStorageUnavailable
 
 
-def _replace_days(db: Session, trip: Trip, preview: StoredPreview) -> None:
+def _reviewed_source(
+    preview: _Preview, stop: ItineraryActivity
+) -> dict[str, object] | None:
+    if not isinstance(preview, StoredReviewedPreview):
+        return None
+    if not isinstance(stop, ReviewedItineraryActivity):
+        raise TripStorageUnavailable
+    ref = preview.source_refs[stop.id]
+    source: dict[str, object] = {
+        "origin": stop.source.origin,
+        "source_id": ref.source_id,
+        "entity_id": ref.entity_id,
+        "version": stop.source.version,
+    }
+    leg = stop.travel_from_previous
+    if leg is not None:
+        source.update(
+            travel_classification=leg.classification, travel_version=leg.source_version
+        )
+    return source
+
+
+def _replace_days(db: Session, trip: Trip, preview: _Preview) -> None:
     # Delete first to release local-date uniqueness. The FK cascades to activities;
     # both the delete and all inserts are still in the same transaction.
     db.execute(delete(TripDay).where(TripDay.trip_id == trip.id))
@@ -153,7 +208,8 @@ def _replace_days(db: Session, trip: Trip, preview: StoredPreview) -> None:
                         id=stop.id,
                         title=stop.title,
                         category=stop.category,
-                        origin="synthetic",
+                        origin=preview.data_mode,
+                        reviewed_source=_reviewed_source(preview, stop),
                         candidate_id=preview.candidate_ids[stop.id],
                         location_label=stop.location_label,
                         starts_at=stop.starts_at,
@@ -180,7 +236,7 @@ def _replace_days(db: Session, trip: Trip, preview: StoredPreview) -> None:
 
 def accept_itinerary(
     *, owner_id: UUID, trip_id: UUID, key: UUID, request: AcceptItineraryRequest
-) -> SavedItinerary:
+) -> SavedItineraryResponse:
     digest = planner_request_hash(trip_id, request)
     try:
         with Session(get_engine()) as db, db.begin():
@@ -195,7 +251,7 @@ def accept_itinerary(
             if previous is not None:
                 if previous.request_hash != digest:
                     raise AcceptanceRejected("IDEMPOTENCY_CONFLICT")
-                saved = SavedItinerary.model_validate(previous.result_snapshot)
+                saved = _saved_itinerary(previous.result_snapshot)
                 if (
                     previous.status != "committed"
                     or saved.trip_id != trip.id
@@ -224,7 +280,7 @@ def accept_itinerary(
             now = database_now(db)
             if now >= run.expires_at:
                 raise AcceptanceRejected("PREVIEW_EXPIRED")
-            preview = StoredPreview.model_validate(run.result_snapshot)
+            preview = _stored_preview(run.result_snapshot)
             if (
                 preview.trip_id != trip.id
                 or preview.generation_id != run.id
@@ -232,7 +288,10 @@ def accept_itinerary(
                 or preview.expires_at != run.expires_at
             ):
                 raise TripStorageUnavailable
-            if not preview.validation.save_eligible:
+            if not preview.validation.save_eligible or (
+                isinstance(preview, StoredReviewedPreview)
+                and not preview.persistence_approved
+            ):
                 raise AcceptanceRejected("PREVIEW_NOT_ELIGIBLE")
             _check_stored_schedule(trip, preview)
             if (
@@ -252,8 +311,8 @@ def accept_itinerary(
             if now >= run.expires_at:
                 raise AcceptanceRejected("PREVIEW_EXPIRED")
             version = trip.version + 1
-            saved = SavedItinerary.model_validate(
-                preview.model_dump(exclude={"state", "expires_at", "candidate_ids"})
+            saved = _saved_itinerary(
+                preview.public_preview().model_dump(exclude={"state", "expires_at"})
                 | {"state": "saved", "saved_at": now, "trip_version": version}
             )
             db.add(
@@ -277,7 +336,7 @@ def accept_itinerary(
             _replace_days(db, trip, preview)
             trip.version = version
             trip.accepted_generation_id = run.id
-            trip.itinerary_metadata = saved.model_dump(
+            metadata = saved.model_dump(
                 mode="json",
                 exclude={
                     "state",
@@ -288,6 +347,21 @@ def accept_itinerary(
                     "generation_id",
                 },
             )
+            if isinstance(saved, ReviewedSavedItinerary):
+                # Row-backed values are not duplicated. Retain dated evidence
+                # needed for canonical reads after the source catalog changes.
+                metadata["activity_history"] = {
+                    str(stop.id): _ActivityHistory(
+                        observed_at=stop.source.observed_at,
+                        hours_status=stop.hours_status,
+                        travel_observed_at=stop.travel_from_previous.observed_at
+                        if stop.travel_from_previous
+                        else None,
+                    ).model_dump(mode="json")
+                    for day in saved.days
+                    for stop in day.activities
+                }
+            trip.itinerary_metadata = metadata
             # Keep the generation's original preview and expiry for generation replay.
             run.status = "committed"
             run.committed_version = version
@@ -302,7 +376,7 @@ def accept_itinerary(
         raise TripStorageUnavailable from None
 
 
-def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItinerary:
+def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItineraryResponse:
     try:
         with Session(get_engine()) as db, db.begin():
             # One statement sees a consistent trip/day/activity snapshot even
@@ -337,6 +411,15 @@ def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItinerary:
                 or committed_version > trip.version
             ):
                 raise TripStorageUnavailable
+            metadata = dict(trip.itinerary_metadata)
+            reviewed = metadata.get("data_mode") == "reviewed"
+            history = (
+                _activity_history.validate_python(
+                    metadata.pop("activity_history", None)
+                )
+                if reviewed
+                else {}
+            )
             days = []
             for day in sorted(trip.days, key=lambda row: row.local_date):
                 activities = []
@@ -344,34 +427,57 @@ def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItinerary:
                     day.activities,
                     key=lambda row: (row.starts_at, row.sort_order, row.id),
                 ):
-                    if stop.origin != "synthetic":
+                    if stop.origin != ("reviewed" if reviewed else "synthetic"):
                         raise TripStorageUnavailable
-                    activities.append(
-                        {
-                            "id": stop.id,
-                            "title": stop.title,
-                            "category": stop.category,
-                            "location_label": stop.location_label,
-                            "starts_at": stop.starts_at,
-                            "ends_at": stop.ends_at,
-                            "estimated_cost_minor": stop.estimated_cost_minor,
-                            "cost_certainty": stop.cost_confidence,
-                            "cost_basis": stop.cost_basis,
-                            "travel_from_previous": {
-                                "status": "available",
-                                "mode": stop.travel_mode,
-                                "duration_seconds": stop.travel_seconds,
-                                "buffer_seconds": stop.travel_buffer_seconds,
-                            }
-                            if stop.travel_seconds is not None
-                            else None,
+                    activity: dict[str, object] = {
+                        "id": stop.id,
+                        "title": stop.title,
+                        "category": stop.category,
+                        "location_label": stop.location_label,
+                        "starts_at": stop.starts_at,
+                        "ends_at": stop.ends_at,
+                        "estimated_cost_minor": stop.estimated_cost_minor,
+                        "cost_certainty": stop.cost_confidence,
+                        "cost_basis": stop.cost_basis,
+                        "travel_from_previous": {
+                            "status": "available",
+                            "mode": stop.travel_mode,
+                            "duration_seconds": stop.travel_seconds,
+                            "buffer_seconds": stop.travel_buffer_seconds,
                         }
-                    )
+                        if stop.travel_seconds is not None
+                        else None,
+                    }
+                    if reviewed:
+                        source = stop.reviewed_source
+                        dated = history.pop(stop.id, None)
+                        if source is None or dated is None:
+                            raise TripStorageUnavailable
+                        activity.update(
+                            source={
+                                "origin": source.get("origin"),
+                                "version": source.get("version"),
+                                "observed_at": dated.observed_at,
+                            },
+                            hours_status=dated.hours_status,
+                        )
+                        incoming = activity["travel_from_previous"]
+                        if isinstance(incoming, dict):
+                            incoming.update(
+                                classification=source.get("travel_classification"),
+                                source_version=source.get("travel_version"),
+                                observed_at=dated.travel_observed_at,
+                            )
+                        elif dated.travel_observed_at is not None:
+                            raise TripStorageUnavailable
+                    activities.append(activity)
                 days.append(
                     {"id": day.id, "date": day.local_date, "activities": activities}
                 )
-            return SavedItinerary.model_validate(
-                trip.itinerary_metadata
+            if history:
+                raise TripStorageUnavailable
+            return _saved_itinerary(
+                metadata
                 | {
                     "state": "saved",
                     "trip_id": trip.id,

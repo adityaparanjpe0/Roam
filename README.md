@@ -34,8 +34,11 @@ details. PR #18 adds **synthetic itinerary planning**: create a trip, open it
 from My Trips, choose **Generate itinerary**, review the schedule and warnings,
 and choose **Save itinerary**. Reopen the trip or refresh to retrieve the saved
 plan. A replacement preview leaves the saved plan unchanged until acceptance.
-Demo stops, routes and prices are fictional. Real-world grounding, maps,
-itinerary editing, PDF export and production deployment remain future work.
+Demo stops, routes and prices are fictional. PR #19 also supports server-selected
+reviewed evidence and separately gated inference. The reviewed flow has been
+tested with fictional inputs only; Chicago data and walking routes are not
+available. See the [qualification report](docs/pr19-final-review.md).
+Maps, itinerary editing, PDF export and production deployment remain future work.
 
 See [Saved trips](docs/SAVED_TRIPS.md) for metadata contracts,
 the [itinerary API](docs/DESIGN.md#ai-operations) for planning contracts and

@@ -1,12 +1,358 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-24
+> Last updated: 2026-12-26
 > Rule: this file records decisions and evidence; it must not turn plans into facts
+
+## PR #19 M17 — 2026-12-26 · Second developer with Codex
+
+[Review packet](pr19-final-review.md) supersedes earlier “start next” notes.
+Based on M16 `27b4198`. Fixed strict typing of stored discriminated unions;
+added replacement/failure regressions and a fictional reviewed evaluator.
+1,903 offline backend, 287 isolated PostgreSQL 18.7 and 525 frontend tests
+passed. Pinned Node 24.22.3 resolved local verification; stale image config
+explained the initial proxy failures. Compose restart and authenticated
+Chrome → FastAPI → PostgreSQL synthetic and fictional reviewed save/reload
+passed, including blocked-save UI and 200% zoom checks. No live calls.
+Offline engineering review only: M4B/M6B, approved server profile, live
+qualification, manual assistive technology review and hosted CI remain open.
+No approval to acquire data, spend money, merge or proceed to PR #20.
+
+## PR #19 teammate continuation — 2026-12-25
+
+**Branch:** `feat/real-world-itinerary-generation`. At M15 takeover, the
+clean checkout was at handoff commit `173cdea`, matching the locally recorded
+origin ref. M14 backend baseline: `88956d5`. No fetch performed.
+Goal: owner-only reviewed itinerary generation, validation, explicit atomic
+acceptance and historical reload, then frontend integration and qualification
+for the Chicago pilot. Local VS Code settings are unrelated.
+
+| Checkpoint | Status and evidence |
+|---|---|
+| 1–3 | Complete: architecture and rights decisions, reviewed-source contracts, offline destination resolver. Chicago identity resolves; its planning bounds are not approved. |
+| 4A / 4B | 4A complete: deterministic catalog import and revalidation. 4B blocked: Wikidata attempts returned zero rows; no approved bounds, manifest or catalog. |
+| 5 | Complete on fictional fixtures: bounded deterministic ranking and reviewed discovery. Chicago evaluation pending. |
+| 6A / 6B | 6A complete: offline directed walking lookup with freshness and grants. 6B partial: OSRM preprocessing and coverage tests pass on fictional matrices; real acquisition and coverage blocked. |
+| 7–8 | Complete on fictional fixtures: shared reviewed feasibility and bounded repair; temporal, hours, budget and acknowledgement regressions. |
+| 9–10 | Complete offline: rights-aware compact v3 and guarded Groq dispatch via mocked HTTP. Live qualification unverified. |
+| 11–12 | Complete: review provenance storage, reviewed preview/saved OpenAPI variants and shared save policy; legacy synthetic responses unchanged. |
+| 13A / 13B | Both complete on fixtures: reviewed pipeline, then authenticated preview storage/replay, lease and version fencing, and metrics verified against disposable PostgreSQL. |
+| 14 | Complete on fixtures: atomic reviewed acceptance, canonical retrieval, same-key replay and rollback after deletes. No migration added. |
+
+**Architecture.** Follow [ADR 0023](adr/0023-real-world-generation.md),
+[rights policy](provider-rights.md) and [DESIGN](DESIGN.md). Keep one
+synchronous modular monolith. Short admission and finalization transactions
+surround planning outside SQL. Lock the owned trip before accepting; check
+version, expiry, replacement intent, locks and acknowledgement. Same-key
+replay precedes version checks and returns the original result. Missing travel
+and hard violations cannot be waived. Canonical reads use owned relational
+rows and historical metadata, never current catalogs or provider calls.
+New reviewed previews carry a private persistence attestation; older reviewed
+previews can replay but must be regenerated before saving.
+
+**Data and inference.** Zero approved Chicago candidates; neither production
+catalog nor route table exists. Real route coverage is not measurable.
+See [catalog acquisition](data/chicago-provenance.md) and [routing](data/chicago-routing.md).
+Approve bounds and reviewed, permitted source records first; then clear
+OSM attribution/ODbL obligations, pin the extract and local OSRM foot build,
+review entrances/snaps and directed paths, and measure actual three-day
+coverage. The fictional routing fixture proved 5/30 possible and 3/3 required
+legs, not Chicago coverage. Any substantial tooling/download needs separate
+approval. Synthetic/mock is default; reviewed/mock uses trusted server-side
+profile configuration. Reviewed/Groq requires explicit development opt-in,
+approved credentials, pinned gpt-oss-20b, cleared fields and available quota;
+CI denies live use. See [proposal runbook](runbooks/itinerary-proposals.md).
+M9 fictional v2 → v3 sizes for 1/3/5/14 days: 3,790→2,521 / 6,422→3,251 /
+9,087→3,352 / 14,898→3,392 UTF-8 bytes, retaining 6/18/19/17 candidates.
+Three days retained all 18, a 49.4% reduction, reserving 7,859/8,000 units.
+These are not measured model tokens. Drop only a ranked suffix; reject
+omitted IDs and fail closed if mandatory constraints cannot fit.
+
+**M15 contract.** Under `/api/v1/trips/{trip_id}`: POST `/generate` takes
+`base_version` and optional `replace_existing`; POST `/itinerary/accept`
+takes `base_version`, `generation_id` and optional `acknowledge_warnings`;
+GET `/itinerary` returns the canonical save. All require an authenticated
+session and owner scope; both POSTs require matching CSRF cookie/header
+(`X-CSRF-Token`), trusted origin and one UUID `Idempotency-Key`. Retry an
+unchanged operation with the same key; use a new key when intent changes.
+OpenAPI discriminates by `data_mode`: synthetic/mock (legacy shape), or
+reviewed/mock and reviewed/live Groq. Preview has `expires_at`; saved has
+`saved_at`. Preserve nullable costs (zero is known), travel classification,
+hours uncertainty, attribution, evidence timestamps and server eligibility.
+Historical evidence dates are not a current availability guarantee.
+Map typed conflicts and capacity/upstream failures without treating a blocked
+preview as acceptable.
+
+**Verification and commands.** Alembic head `0004` (parent `0003`).
+M14: 100 focused offline and 111 isolated PostgreSQL 17 UTC tests passed,
+including concurrent acceptance and rollback after deleting old days;
+targeted Ruff, mypy and diff checks passed. M13B: 148 offline and 130 isolated
+PostgreSQL tests passed. Temporary clusters were removed. Full suites,
+PostgreSQL 18.7 Compose qualification, browser review and live provider tests
+were not run at the latest checkpoints. Start from the root with
+`docker compose up --build` after documented setup, or `docker compose up -d`
+with existing images. See [Docker runbook](runbooks/docker-development.md).
+From frontend run `npm run test -- --run src/api/itineraries.test.ts` and
+`npm run typecheck`; for isolated DB checks use the root
+`./scripts/verify-compose.sh database` in the documented shell. Never point
+migration or destructive tests at the development database.
+
+**M15 takeover — 2026-12-25 · Owner: second developer with Codex assistance.**
+Implemented in the working tree, pending review:
+[frontend API models](../frontend/src/api/itineraryModels.ts),
+[client](../frontend/src/api/itineraries.ts) and
+[tests](../frontend/src/api/itineraries.test.ts) now cover the synthetic and
+reviewed wire variants. Reviewed mock and Groq metadata are validated as
+distinct combinations; Groq is fixture-only here. Parsing preserves attribution,
+evidence dates, walking classifications, nullable costs and server save policy.
+The client maps documented planning errors without changing auth, CSRF,
+idempotency, cancellation, timeouts or retry behavior.
+
+TypeScript build-mode typecheck, targeted ESLint and direct offline
+parser/transport smoke passed. Follow-up validation rejects reviewed responses
+whose warning coverage, hours evidence or acknowledgement flags disagree.
+The initial Electron-based Vitest attempt could not load Rolldown; standalone
+Homebrew Node 24.6.0 ran the API, hook and itinerary section suites successfully
+(38 tests across 3 files). That runtime is below the declared Node minimum;
+the Vitest run does not qualify the declared runtime. No backend suites,
+Docker rebuild, database operations or live provider calls in M15.
+
+**Start next after review:** rerun the focused M15 Vitest suite on the declared
+Node version as part of normal verification. Begin M16 in
+[ItinerarySection](../frontend/src/features/trip/ItinerarySection.tsx) and
+[ItineraryPlan](../frontend/src/features/trip/ItineraryPlan.tsx): expose
+reviewed provenance, freshness, warnings and accessible acceptance/recovery
+without changing eligibility. M17 runs isolated Compose/browser
+qualification and documents evidence; qualify a bounded live smoke only
+after data, rights, free-only account and separate authorization are confirmed.
+Follow the [roadmap](pr19-roadmap.md). One milestone at a time; $0 additional
+spend, offline defaults, no unapproved live calls or new infrastructure.
+
+### M16 UI continuation — 2026-12-25
+
+Owner: second developer with Codex assistance. M16 is implemented in the
+working tree on `feat/real-world-itinerary-generation`, based on M15 commit
+`07d4fe8`. The existing preview and saved timeline now distinguishes reviewed
+places from synthetic data and demo inference from live Groq metadata.
+Attribution, source observations, walking classifications, historical
+freshness, availability uncertainty and group/per-person costs are displayed
+without new requests. Reviewed totals preserve unknown versus confirmed zero
+and do not imply budget headroom. Actual backend budget rejections have
+separate confirmed and estimated messages.
+
+The existing hook still owns async state, cancellation and same-key recovery;
+day selection and acknowledgement stay local to the plan and review form.
+Only a confirmed response announces a save. Ineligible, expired and locally
+stale previews remain readable without a save action. Server authorization
+and acceptance contracts are unchanged. Attribution is plain React text, not
+HTML or links; no browser provider configuration was added.
+
+Evidence: 63 focused API, hook, itinerary-section and trip-detail tests passed;
+typecheck, frontend ESLint, production build and diff check passed. Local
+standalone Node 24.6.0/npm 11.5.1 is below the declared Node minimum
+(`>=24.22.3 <25`); qualification on supported standalone Node is outstanding.
+An offline Chromium fixture passed preview/save focus, day switching,
+acknowledgement and overflow checks at 320, 375, 768 and 1280 CSS pixels;
+320 and 1280 screenshots were inspected. Actual 200% browser zoom and
+screen-reader behavior were not manually verified.
+
+**M17 after M16 review:** use the [roadmap](pr19-roadmap.md) and isolated
+[Docker runbook](runbooks/docker-development.md) to qualify the complete offline
+authenticated flow, including reload and recovery, on supported runtimes.
+No backend, DB, Docker or live provider work was done in M16. Chicago catalog
+and walking coverage remain blocked; live Groq remains unverified. Keep
+offline defaults and `$0` additional spend. Only run a bounded live smoke
+after the data, rights and free-only account gates and separate authorization.
 
 ## 1. Current snapshot
 
 ### Verified facts
+
+- 2026-12-25 · PR #19 M14 · Owner: user with Codex assistance. Reviewed
+  [acceptance and canonical reads](../backend/app/services/itinerary_acceptance.py)
+  now use the M11 schema and existing owner lock, replay and rollback path.
+  Only newly attested reviewed previews can be saved; historical evidence
+  dates live in bounded metadata. Same-key replay returns the original save.
+  100 offline and 111 disposable PostgreSQL 17 UTC tests passed, including
+  competing accepts and a failure after the old days were deleted. Cluster
+  removed; Ruff/mypy passed; no provider calls. M4B/M6B and live qualification
+  remain pending. M15 can consume the [saved union](DESIGN.md); not started.
+
+- 2026-12-25 · PR #19 M13B · Owner: user with Codex assistance. The
+  [authenticated generation lifecycle](../backend/app/services/itinerary_generation.py)
+  supports server-selected reviewed previews, with synthetic/mock default.
+  Original hashes retained; replay precedes profile selection. Evidence expiry
+  caps the preview and the lease/version fence guards finalization. See
+  [M13B lifecycle](DESIGN.md) for metrics and recovery. 148 focused offline
+  tests and 130 disposable PostgreSQL 17 UTC tests passed, including concurrent
+  requests, rollback, owner isolation and replay after configuration changes.
+  Temporary cluster removed; Ruff and targeted mypy passed. No live calls.
+  M4B/M6B data and live qualification remain pending. M14 must implement
+  reviewed acceptance and canonical reads; reviewed saves currently return 409.
+
+- 2026-12-25 · PR #19 M13A · Owner: user with Codex assistance. The existing
+  [planning stage](../backend/app/services/itinerary_generation.py) accepts a
+  server-owned reviewed profile, defaulting to mock; Groq still requires M10
+  approval. V3 IDs bound evidence; M12 handles one review/repair and projection.
+  [Fictional demo](../backend/tests/test_itinerary_generation.py): 18/18 rows,
+  3,232 bytes, 9 stops, 6/6 directed legs, no shift, UNVERIFIED with required
+  acknowledgement. 110 focused offline tests and targeted Ruff/mypy passed.
+  No live calls or Chicago qualification (M4B/M6B blocked). M13B: select the
+  profile after admission, pin versions, verify fences/transactions, preserve
+  evidence-capped expiry on finalization and replay, and test metrics/API on
+  disposable PostgreSQL. Public generation still uses synthetic planning.
+
+- 2026-12-25 · PR #19 M12 · Owner: user with Codex assistance. Added reviewed
+  preview/saved wire variants and display-cleared preview projection. Local
+  OpenAPI discriminates on data_mode; legacy synthetic JSON and stored previews
+  retain their prior shape. Shared the existing save policy: travel gaps stay
+  non-waivable and only permitted uncertainty asks for acknowledgement.
+  Capture evidence freshness and cap preview expiry; keep source refs private.
+  112 focused offline tests plus targeted Ruff/mypy passed. M11 storage is
+  present; Chicago data and coordinator/reviewed persistence are not active.
+  Next after approval: M13 coordinator, preserving replay and freshness gates.
+
+- 2026-12-25 · PR #19 M11 · Owner: user with Codex assistance. [0004](../backend/migrations/versions/0004_reviewed_itinerary_sources.py)
+  extends activity, run and accepted-trip checks for reviewed/mock and
+  reviewed/live Groq; see [storage and rollback](DESIGN.md). No wire or
+  acceptance changes. Downgrade refuses reviewed rows before DDL.
+  114 targeted tests passed on a disposable loopback-only PostgreSQL 17.0
+  UTC cluster (removed; Docker unavailable), including 0003 preservation,
+  rollback refusal and model CHECK parity. Ruff and targeted mypy passed;
+  0004 is the sole head. Next after approval: M12 preview contracts.
+  Chicago data, routing and live qualification remain pending.
+
+- 2026-12-24 · PR #19 M10 · Owner: user with Codex assistance. Added
+  [controlled reviewed Groq dispatch](../backend/app/services/itinerary_proposals.py)
+  behind development-only server opt-in and CI denial. Rebuilds rights-checked
+  v3, reserves once using the shared guard, and validates returned IDs against
+  the actual transmitted subset. No retry or fallback. M9 fixture remeasured:
+  all 18 three-day candidates at 3,251 bytes / 7,859 reserved units; largest
+  tested useful shortlist 19. 76 focused mocked/offline tests passed; zero
+  live requests. See [activation and limits](runbooks/itinerary-proposals.md)
+  for process-local caveats. No approved Chicago data or live qualification;
+  no coordinator integration or M11 changes.
+
+- 2026-12-24 · PR #19 M9 · Owner: user with Codex assistance. Added
+  [offline reviewed projection](../backend/app/services/proposal_context.py)
+  and [v3 prompt](../backend/app/prompts/itinerary_proposal_v3.txt); synthetic
+  v2 and provider dispatch are unchanged. Recheck pinned provenance and
+  inference grants; omit labels/coordinates and uncleared optional facts.
+  Fail on unstructured constraints rather than silently dropping them. Only
+  the longest fitting ranked prefix is referenceable by the response.
+  Fictional 1/3/5/14-day input bytes: 3,790/6,422/9,087/14,898 v2 versus
+  2,521/3,251/3,352/3,392 v3, retaining 6/18/19/17 candidates. Three days
+  reserve 7,859 of 8,000 units with all 18 candidates. 50 focused offline
+  tests passed; no actual model tokens measured. Chicago data and live
+  qualification remain pending. M10 not started.
+
+- 2026-12-24 · PR #19 M8 · Owner: user with Codex assistance. Added
+  [reviewed-constraint regressions](../backend/tests/test_reviewed_constraints.py)
+  for dated and overnight hours, DST, exact minor-unit budgets and the
+  existing save-policy gate. No validator gap found; no production code
+  changed. 251 focused offline tests and targeted Ruff/mypy passed.
+  The mixed-cost fixture proves a $345 known subtotal, not full affordability.
+  Hard closure and budget violations and missing travel remain non-waivable;
+  permitted uncertainty still requires acknowledgement. Chicago data and
+  routing remain unapproved. M9 not started.
+
+- 2026-12-24 · PR #19 M7 · Owner: user with Codex assistance. Added the
+  [reviewed evidence boundary](../backend/app/services/reviewed_evidence.py)
+  over M5 discovery and M6A directed lookup. Recheck trip, catalog, grants,
+  freshness and references before shared validation/repair. Synthetic v1
+  wire inputs remain unchanged. Missing travel stays non-waivable; a fixture
+  with a 300 s leg and 900 s buffer passed at a 1,200 s gap. 332 focused tests
+  and targeted Ruff/mypy passed. No coordinator activation or live calls.
+  M4B/M6B still lack approved Chicago data; real verification is pending.
+  Next after approval: M8 hours and budget edge cases.
+
+- 2026-12-24 · PR #19 M6B · Owner: user with Codex assistance. **Blocked**:
+  zero approved Chicago candidates; no geographic download or real routes.
+  Added [offline OSRM table preprocessing](../backend/scripts/import_reviewed_routes.py)
+  and [reproduction/approval steps](data/chicago-routing.md). Fictional
+  fixture: 5/30 directed legs, 3/3 required daily legs; not a real-world
+  measurement. 50 focused tests and targeted Ruff/mypy passed. Resume M6B
+  after M4B, rights/QA review and separate approval of substantial tooling
+  and extract acquisition. No production artifact or M7 integration.
+
+- 2026-12-24 · PR #19 M6A · Owner: user with Codex assistance. Added
+  [offline directed walking lookup](../backend/app/providers/reviewed_routes.py)
+  and [fictional fixtures](../backend/tests/test_reviewed_routes.py). Pin the
+  artifact digest separately from catalog identity/version/fingerprint and
+  walking-leg grants. Coverage reports available, missing, stale and invalid
+  keys; no inference, reverse synthesis, segment composition or buffer added.
+  36 focused tests passed; targeted Ruff and mypy passed. Chicago still has
+  zero approved candidates. M6B needs M4B coverage and catalog, cleared OSM
+  rights, pinned extract/OSRM foot build, independent path checks, freshness
+  decisions and directed coverage measurements. No real routes acquired.
+
+- 2026-12-24 · PR #19 M5 · Owner: user with Codex assistance. Added
+  [weighted greedy ranking](../backend/app/domain/candidate_ranking.py) and
+  [offline reviewed discovery](../backend/app/services/reviewed_discovery.py).
+  The loader gates provenance, coverage, permissions and freshness; ranking
+  rejects single-visit budget overruns and fully evidenced non-fitting hours.
+  Weights (interest/proximity/diversity/budget/availability/completeness) are
+  35/20/15/15/10/5. Stable source identities break ties. Nearest selected
+  straight-line proximity is a soft preference, not route evidence. Keep
+  min(6 × days, 56), with at least one eligible candidate per trip day by count.
+  38 focused tests and targeted Ruff/mypy passed. Fictional preference profiles
+  led with the Free Museum (62.50) vs Cafe (45.00). Chicago M4B remains blocked;
+  real-data evaluation is pending. No coordinator changes or live calls.
+  M6 is not started; see its coverage and licensing gates in the ADR.
+
+- 2026-12-24 · PR #19 M4B · Owner: user with Codex assistance. **Blocked**:
+  the [bounded Wikidata query and fallback](data/chicago-provenance.md) are
+  recorded. Sandbox connection failed; one out-of-sandbox attempt timed out
+  without a response. No rows acquired, accepted or rejected; no catalog.
+  Chicago coverage and fresh field clearances are still unapproved. The
+  importer rejects both Chicago dry run and publication with fixture-only
+  coverage; 96 focused tests and targeted Ruff/mypy passed. Resume M4B with
+  a usable export, reviewed rectangle and trusted grants. M5 not started.
+
+- 2026-12-24 · PR #19 M4A · Owner: user with Codex assistance. Implemented
+  [offline catalog import and reload](runbooks/reviewed-place-import.md).
+  Separate trusted manifests pin normalized input values and field grants.
+  The CLI reports errors and duplicate counts, produces deterministic bytes,
+  and publishes new files without overwriting existing snapshots.
+  95 focused tests passed; targeted Ruff and mypy passed. No live calls,
+  Chicago rows, coverage clearance or runtime generation changes. Next after
+  approval: M4B from the runbook; obtain the reviewed Chicago boundary and
+  permitted source export before publishing a pilot catalog.
+
+- 2026-12-24 · PR #19 M3 · Owner: user with Codex assistance. Added an offline
+  [reviewed registry](../backend/app/providers/reviewed_destinations.py) and
+  [resolver](../backend/app/services/destination_resolution.py). Chicago
+  (`chicago-us-il`) resolves by explicit alias and exact `America/Chicago`
+  timezone. Cross-record alias conflicts stay ambiguous; duplicate IDs are
+  invalid. Snapshot opt-in does not change trip creation or synthetic discovery.
+  Chicago has no approved coverage bounds or coverage provenance; a geography
+  operation requires both coverage and a fresh, server-owned planning grant.
+  Focused resolver/snapshot tests: 45 passed; targeted Ruff checks passed.
+  Next after approval: [M4 offline import](pr19-roadmap.md); obtain and review
+  Chicago boundary evidence rather than inferring it from the identity record.
+
+- 2026-12-24 · PR #19 M2 · Owner: user with Codex assistance. Added
+  [reviewed-source domain](../backend/app/domain/reviewed_sources.py) and
+  [strict inputs](../backend/app/schemas/reviewed_sources.py) without changing
+  synthetic v1 or wiring runtime generation. Server-owned grants are scoped
+  to an exact provenance record, field and use; parsing does not grant access.
+  Explicit UTC freshness is checked for new use; permitted historical reads
+  retain stale evidence without qualifying it for planning. Zero, estimated
+  and unknown costs remain distinct. Focused reviewed, proposal and feasibility
+  contract checks: 122 passed; targeted Ruff and mypy passed.
+  No evidence TTL or actual field clearance has been assigned. Apply the
+  [rights gates](provider-rights.md) when reviewing real sources. Next after
+  approval: [M3 destination resolution](pr19-roadmap.md).
+
+- 2026-12-24 · PR #19 M1 · Owner: user with Codex assistance. Approved
+  [ADR 0023 direction](adr/0023-real-world-generation.md) refines ADR 0022's
+  pilot: Chicago first, offline imports, proposed local pedestrian precompute
+  subject to [rights and quality review](provider-rights.md). Docs only.
+  Offline v2 synthetic 3-day/18-candidate probe: 6,412 prepared bytes vs
+  3,392 available; compact projection 3,086 before new instructions.
+  No live calls or runtime changes. Next after approval: [M2](pr19-roadmap.md),
+  reviewed-source contracts only. Route clearance, real coverage, final prompt
+  fit and free-account qualification remain open.
 
 - 2026-12-23 PR #18 Milestone 15, owner: user with Codex assistance. M14 is
   committed as `fb36c2f`. The [extended Compose smoke](../backend/scripts/smoke_compose.py)
@@ -19,8 +365,8 @@
   tests on Node 24.22.3, plus 93 affected tests and a fresh build after the copy
   fix. Ruff, strict mypy, TypeScript, ESLint and Compose config passed.
   [Review packet](pr18-final-review.md) records the 57 ms single synthetic run,
-  verification boundaries and PR #19 rights gates. Ready for human review,
-  not merged; no live providers or real OAuth used.
+  verification boundaries and PR #19 rights gates. M15 committed as `bad395d`;
+  PR #18 merged at `5bb2663`. No live providers or real OAuth used in M15.
 
 - 2026-12-23 PR #18 Milestone 14, owner: user with Codex assistance. M13 is
   committed as `48e8721`. The authenticated trip details page now mounts the

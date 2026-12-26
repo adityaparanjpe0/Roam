@@ -307,3 +307,24 @@ def test_inconsistent_responses_rejected(
     target[field] = value
     with pytest.raises(ValidationError):
         ItineraryPreview.model_validate(preview)
+
+
+def test_legacy_stored_preview_round_trip(preview: dict[str, Any]) -> None:
+    from uuid import uuid5
+
+    from app.services.generation_preview import StoredPreview
+
+    candidate_ids: dict[str, str] = {}
+    activity_ids: dict[str, str] = {}
+    for day in preview["days"]:
+        for stop in day["activities"]:
+            candidate = f"c_{len(candidate_ids):08d}"
+            identifier = str(uuid5(UUID(preview["generation_id"]), candidate))
+            activity_ids[stop["id"]] = identifier
+            stop["id"] = identifier
+            candidate_ids[identifier] = candidate
+    for warning in preview["validation"]["issues"]:
+        warning["activity_ids"] = [activity_ids[key] for key in warning["activity_ids"]]
+    stored = StoredPreview.model_validate(preview | {"candidate_ids": candidate_ids})
+    assert StoredPreview.model_validate_json(stored.model_dump_json()) == stored
+    assert stored.public_preview() == ItineraryPreview.model_validate(preview)

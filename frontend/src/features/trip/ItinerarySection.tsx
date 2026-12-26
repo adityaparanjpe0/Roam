@@ -13,10 +13,11 @@ interface Props {
   onCheckAccount: () => void
 }
 
-function ReviewActions({ plan, saved, expired, disabled, saving, onAccept }: {
+function ReviewActions({ plan, saved, expired, stale, disabled, saving, onAccept }: {
   plan: ItineraryPreview
   saved: boolean
   expired: boolean
+  stale: boolean
   disabled: boolean
   saving: boolean
   onAccept: (acknowledge: boolean) => void
@@ -25,12 +26,13 @@ function ReviewActions({ plan, saved, expired, disabled, saving, onAccept }: {
   const requiresAck = plan.validation.acknowledgement_required
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!disabled && !expired && plan.validation.save_eligible && (!requiresAck || acknowledged)) onAccept(acknowledged)
+    if (!disabled && !expired && !stale && plan.validation.save_eligible && (!requiresAck || acknowledged)) onAccept(acknowledged)
   }
 
-  if (expired || !plan.validation.save_eligible) return <p className="itinerary-review-note">
+  if (expired || stale || !plan.validation.save_eligible) return <p className="itinerary-review-note">
     {expired ? 'This preview has expired. Generate a new preview to save a plan.'
-      : 'This preview cannot be saved because required planning evidence is missing.'}
+      : stale ? 'This trip changed after the preview was generated. Generate a new preview to save a plan.'
+      : 'This preview cannot be saved because required planning evidence is missing. You can still review the proposed schedule and planning notes.'}
   </p>
 
   return <form className="itinerary-review" onSubmit={submit}>
@@ -47,16 +49,21 @@ function ReviewActions({ plan, saved, expired, disabled, saving, onAccept }: {
   </form>
 }
 
-function PlanHeader({ headingRef, title, validation, expired }: {
+function PlanHeader({ headingRef, title, plan, expired, stale }: {
   headingRef: Ref<HTMLHeadingElement>
   title: string
-  validation: SavedItinerary['validation']
+  plan: ItineraryPreview | SavedItinerary
   expired: boolean
+  stale: boolean
 }) {
   return <header className="itinerary-plan-header">
     <h3 ref={headingRef} tabIndex={-1}>{title}</h3>
     <p className="itinerary-verdict">
-      {expired ? 'Preview expired · ' : ''}{validation.status === 'FEASIBLE' ? 'All applicable demo checks passed' : 'Partially verified'}
+      {expired ? 'Preview expired · ' : stale ? 'Trip changed · ' : ''}
+      {!plan.validation.save_eligible ? 'Cannot be saved'
+        : plan.validation.status === 'FEASIBLE'
+          ? (plan.data_mode === 'synthetic' ? 'All applicable demo checks passed' : 'Planning checks passed')
+          : 'Partially verified'}
     </p>
   </header>
 }
@@ -70,6 +77,7 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
   const showPreview = preview !== null && preview.itinerary.generation_id !== showSavedFor
   const shown = showPreview ? preview.itinerary : saved
   const expired = showPreview && preview.status === 'expired'
+  const stale = showPreview && preview.itinerary.trip_version < trip.version
   const busy = activity !== 'idle'
   const sessionError = error?.code === 'AUTHENTICATION_REQUIRED' || error?.code === 'CSRF_FAILED'
   const versionConflict = error?.code === 'VERSION_CONFLICT'
@@ -116,17 +124,17 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
   }
 
   const status = activity === 'loading' ? 'Loading itinerary…'
-    : activity === 'generating' ? 'Generating a demo preview. This may take up to about a minute.'
+    : activity === 'generating' ? 'Generating an itinerary preview. This may take up to about a minute.'
     : activity === 'accepting' ? 'Saving itinerary…'
     : justSaved ? 'Itinerary saved.'
     : expired ? 'The itinerary preview has expired.'
+    : stale ? 'The trip changed. Generate a new itinerary preview.'
     : showPreview ? 'Itinerary preview is ready for review.' : ''
 
   return <section className="itinerary-section" aria-labelledby="trip-itinerary-heading">
     <header className="itinerary-heading">
       <div>
         <h2 id="trip-itinerary-heading" ref={mainHeading} tabIndex={-1}>Itinerary</h2>
-        <p><strong>Synthetic demonstration.</strong> Stops, routes, and costs are fictional, not destination recommendations.</p>
       </div>
       {canGenerate && shown && <button className="itinerary-button itinerary-secondary" type="button"
         disabled={busy} onClick={generate}>
@@ -156,10 +164,10 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
     </div>}
     {shown ? <>
       <PlanHeader headingRef={planHeading} title={showPreview ? 'Unsaved preview' : 'Saved itinerary'}
-        validation={shown.validation} expired={expired} />
+        plan={shown} expired={expired} stale={stale} />
       <ItineraryPlan key={`plan-${shown.generation_id}`} plan={shown} />
       {showPreview && <ReviewActions key={`review-${preview.itinerary.generation_id}`} plan={preview.itinerary}
-        saved={saved !== null} expired={expired}
+        saved={saved !== null} expired={expired} stale={stale}
         disabled={busy || canRetry || sessionError || versionConflict}
         saving={activity === 'accepting'} onAccept={accept} />}
     </> : lifecycle.saved.status === 'empty' && <div className="itinerary-empty">

@@ -26,6 +26,7 @@ from app.schemas.itinerary_proposals import (
     MAX_ACTIVITIES_PER_DAY,
     MinorUnits,
 )
+from app.schemas.reviewed_sources import SourceID, SourceVersion
 from app.schemas.routing import DurationSeconds
 from app.schemas.trips import Destination, TimezoneName, Title, TripMetadata
 
@@ -202,12 +203,10 @@ class ItineraryValidation(ItineraryModel):
         return self
 
 
-class ItineraryResponse(ItineraryModel):
+class _ItinerarySchedule(ItineraryModel):
     trip_id: UUID
     trip_version: TripVersion
     generation_id: UUID
-    data_mode: Literal["synthetic"]
-    model_mode: Literal["mock"]
     timezone: TimezoneName
     policy: FeasibilityPolicyInput
     validation: ItineraryValidation
@@ -220,7 +219,7 @@ class ItineraryResponse(ItineraryModel):
         return TripMetadata.iana_timezone(value)
 
     @model_validator(mode="after")
-    def consistent_schedule(self) -> "ItineraryResponse":
+    def consistent_schedule(self) -> "_ItinerarySchedule":
         zone = ZoneInfo(self.timezone)
         if len({day.id for day in self.days}) != len(self.days):
             raise ValueError("Duplicate day ID")
@@ -275,6 +274,11 @@ class ItineraryResponse(ItineraryModel):
         return self
 
 
+class ItineraryResponse(_ItinerarySchedule):
+    data_mode: Literal["synthetic"]
+    model_mode: Literal["mock"]
+
+
 class ItineraryPreview(ItineraryResponse):
     state: Literal["preview"]
     expires_at: Instant
@@ -289,3 +293,154 @@ class SavedItinerary(ItineraryResponse):
         if not self.validation.save_eligible:
             raise ValueError("Blocked previews cannot be saved")
         return self
+
+
+class ReviewedActivitySource(ItineraryModel):
+    origin: Literal["wikidata", "original_observation"]
+    version: SourceVersion
+    observed_at: Instant
+
+
+class ReviewedTravelLeg(TravelLeg):
+    mode: Literal["walking"]
+    classification: Literal["observed", "engine_estimate"] | None
+    source_version: SourceVersion | None
+    observed_at: Instant | None
+
+    @model_validator(mode="after")
+    def evidence_matches_status(self) -> "ReviewedTravelLeg":
+        metadata = (self.classification, self.source_version, self.observed_at)
+        if self.status == "available":
+            if self.duration_seconds == 0 or any(value is None for value in metadata):
+                raise ValueError(
+                    "Available reviewed walking requires positive sourced evidence"
+                )
+        elif any(value is not None for value in metadata):
+            raise ValueError("Unavailable walking cannot carry evidence")
+        return self
+
+
+class ReviewedItineraryActivity(ItineraryActivity):
+    source: ReviewedActivitySource
+    hours_status: Literal["verified", "unknown"]
+    travel_from_previous: ReviewedTravelLeg | None
+
+
+class ReviewedItineraryDay(ItineraryDay):
+    activities: Annotated[
+        tuple[ReviewedItineraryActivity, ...],
+        Field(min_length=1, max_length=MAX_ACTIVITIES_PER_DAY),
+    ]
+
+
+class ReviewedItineraryResponse(_ItinerarySchedule):
+    model_config = ConfigDict(
+        json_schema_extra={
+            "oneOf": [
+                {
+                    "properties": {
+                        "model_mode": {"const": "mock"},
+                        "provider": {"const": "mock"},
+                        "model": {"type": "null"},
+                    }
+                },
+                {
+                    "properties": {
+                        "model_mode": {"const": "live"},
+                        "provider": {"const": "groq"},
+                        "model": {"const": "openai/gpt-oss-20b"},
+                    }
+                },
+            ]
+        }
+    )
+    data_mode: Literal["reviewed"]
+    model_mode: Literal["mock", "live"]
+    provider: Literal["mock", "groq"]
+    model: Literal["openai/gpt-oss-20b"] | None
+    destination_id: SourceID
+    catalog_version: SourceVersion
+    attribution: Annotated[str, Field(min_length=1, max_length=4096, pattern=r"\S")]
+    evidence_as_of: Instant
+    evidence_fresh_until: Instant
+    days: Annotated[
+        tuple[ReviewedItineraryDay, ...], Field(min_length=1, max_length=14)
+    ]
+
+    @model_validator(mode="after")
+    def consistent_reviewed_provenance(self) -> "ReviewedItineraryResponse":
+        if (self.model_mode, self.provider, self.model) not in {
+            ("mock", "mock", None),
+            ("live", "groq", "openai/gpt-oss-20b"),
+        }:
+            raise ValueError("Unsupported reviewed inference provenance")
+        if (
+            self.policy.travel_mode != "walking"
+            or self.evidence_as_of >= self.evidence_fresh_until
+        ):
+            raise ValueError("Invalid reviewed travel policy or freshness interval")
+        unknown_hours = set()
+        for day in self.days:
+            previous = None
+            for activity in day.activities:
+                incoming = activity.travel_from_previous
+                if activity.source.observed_at > self.evidence_as_of or (
+                    incoming
+                    and incoming.observed_at is not None
+                    and incoming.observed_at > self.evidence_as_of
+                ):
+                    raise ValueError("Evidence cannot postdate the review")
+                if activity.hours_status == "unknown":
+                    unknown_hours.add(activity.id)
+                if (
+                    previous is not None
+                    and incoming is not None
+                    and incoming.duration_seconds is not None
+                    and (activity.starts_at - previous.ends_at).total_seconds()
+                    < incoming.duration_seconds + incoming.buffer_seconds
+                ):
+                    raise ValueError(
+                        "Reviewed walking and buffer exceed the activity gap"
+                    )
+                previous = activity
+        reported = {
+            key
+            for warning in self.validation.issues
+            if warning.code == "HOURS_UNKNOWN"
+            for key in warning.activity_ids
+        }
+        if unknown_hours != reported:
+            raise ValueError("Opening-hour uncertainty must match validation")
+        return self
+
+
+class ReviewedItineraryPreview(ReviewedItineraryResponse):
+    state: Literal["preview"]
+    expires_at: Instant
+
+    @model_validator(mode="after")
+    def bound_expiry(self) -> "ReviewedItineraryPreview":
+        if not self.evidence_as_of < self.expires_at <= self.evidence_fresh_until:
+            raise ValueError("Preview must expire within its reviewed evidence window")
+        return self
+
+
+class ReviewedSavedItinerary(ReviewedItineraryResponse):
+    state: Literal["saved"]
+    saved_at: Instant
+
+    @model_validator(mode="after")
+    def eligible(self) -> "ReviewedSavedItinerary":
+        if not self.validation.save_eligible:
+            raise ValueError("Blocked previews cannot be saved")
+        if not self.evidence_as_of <= self.saved_at < self.evidence_fresh_until:
+            raise ValueError("Reviewed evidence must be current at acceptance")
+        return self
+
+
+ItineraryPreviewResponse = Annotated[
+    ItineraryPreview | ReviewedItineraryPreview, Field(discriminator="data_mode")
+]
+SavedItineraryResponse = Annotated[
+    SavedItinerary | ReviewedSavedItinerary, Field(discriminator="data_mode")
+]

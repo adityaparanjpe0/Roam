@@ -1,11 +1,18 @@
 import { useState } from 'react'
-import type { ItineraryBudget, ItineraryPreview, ItineraryWarning, SavedItinerary } from '../../api/itineraries'
+import type { ItineraryActivity, ItineraryBudget, ItineraryPreview, ItineraryWarning, SavedItinerary } from '../../api/itineraries'
 import { formatTripBudget, formatTripDate } from './tripFormatting'
 
 type Plan = ItineraryPreview | SavedItinerary
 const dayLabel = new Intl.DateTimeFormat('en-US', {
   weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC',
 })
+const evidenceDate = new Intl.DateTimeFormat('en-US', {
+  dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC',
+})
+
+function EvidenceTime({ value }: { value: string }) {
+  return <time dateTime={value}>{evidenceDate.format(new Date(value))} UTC</time>
+}
 const WARNINGS: Record<ItineraryWarning['code'], string> = {
   HOURS_UNKNOWN: 'Opening hours could not be verified.',
   BUDGET_UNKNOWN: 'The trip budget was not specified.',
@@ -33,9 +40,9 @@ function tripClock(timeZone: string): Intl.DateTimeFormat {
   }
 }
 
-function Budget({ budget }: { budget: ItineraryBudget }) {
+function Budget({ budget, synthetic }: { budget: ItineraryBudget; synthetic: boolean }) {
   const money = (minor: number | null) => formatTripBudget(minor, budget.currency)
-  const remaining = budget.group_budget_minor === null ? null : budget.group_budget_minor - budget.known_group_minor
+  const remaining = synthetic && budget.group_budget_minor !== null ? budget.group_budget_minor - budget.known_group_minor : null
   return <aside className="itinerary-budget" aria-label="Trip budget">
     <h4>Trip budget</h4>
     <p className="itinerary-muted">Whole group · {budget.currency}</p>
@@ -52,13 +59,22 @@ function Budget({ budget }: { budget: ItineraryBudget }) {
   </aside>
 }
 
+function reviewedCost(activity: ItineraryActivity, currency: string) {
+  const amount = activity.estimated_cost_minor
+  if (amount === null) return 'Cost unknown'
+  const basis = activity.cost_basis === 'group' ? 'whole group' : 'per person'
+  if (amount === 0 && activity.cost_certainty === 'confirmed') return `Free · ${basis}`
+  const price = formatTripBudget(amount, currency)
+  return `${activity.cost_certainty === 'estimated' ? 'Estimated ' : ''}${price} · ${basis}`
+}
+
 function Warnings({ plan }: { plan: Plan }) {
   const { validation } = plan
   const codes = [...new Set(validation.issues.map((issue) => issue.code))]
   if (!codes.length && validation.repair_outcome !== 'REPAIRED') return null
   return <div className="itinerary-evidence">
     <h4>Planning notes</h4>
-    {validation.repair_outcome === 'REPAIRED' && <p>Roam adjusted the schedule and checked it again against the available demo evidence.</p>}
+    {validation.repair_outcome === 'REPAIRED' && <p>Roam adjusted the schedule and checked it again against the available {plan.data_mode === 'synthetic' ? 'demo evidence' : 'reviewed evidence'}.</p>}
     {codes.length > 0 && <ul>{codes.map((code) => <li key={code}>{WARNINGS[code]}</li>)}</ul>}
   </div>
 }
@@ -72,6 +88,20 @@ export default function ItineraryPlan({ plan }: { plan: Plan }) {
   const hoursChecked = plan.validation.coverage.some((check) => check.category === 'hours' && check.status === 'passed')
 
   return <>
+    {plan.data_mode === 'reviewed' ? <div className="itinerary-sources">
+      <p><strong>Reviewed places.</strong> {plan.model_mode === 'mock'
+        ? 'This itinerary was proposed in demo mode, without live AI.'
+        : 'This itinerary was proposed using live AI (Groq).'}</p>
+      <p className="itinerary-muted">Attribution: {plan.attribution}</p>
+      <details>
+        <summary>Evidence dates and limitations</summary>
+        <dl>
+          <div><dt>Evidence reviewed</dt><dd><EvidenceTime value={plan.evidence_as_of} /></dd></div>
+          <div><dt>Evidence valid until</dt><dd><EvidenceTime value={plan.evidence_fresh_until} /></dd></div>
+        </dl>
+        <p className="itinerary-muted">These are historical evidence dates, not a live check of hours, prices, or availability.</p>
+      </details>
+    </div> : <p className="itinerary-sources"><strong>Synthetic demonstration.</strong> Stops, routes, and costs are fictional, not destination recommendations.</p>}
     <div className="itinerary-plan-grid">
       <div className="itinerary-schedule">
         {plan.days.length > 1 && <nav className="itinerary-days" aria-label="Itinerary days">
@@ -106,10 +136,17 @@ export default function ItineraryPlan({ plan }: { plan: Plan }) {
                   {activity.location_label && <p className="itinerary-muted">{activity.location_label}</p>}
                   <p className="itinerary-stop-facts">
                     <span>{duration((Date.parse(activity.ends_at) - Date.parse(activity.starts_at)) / 1000)}</span>
-                    <span>{activity.estimated_cost_minor === null ? 'Cost unknown'
+                    <span>{plan.data_mode === 'reviewed' ? reviewedCost(activity, plan.budget.currency)
+                      : activity.estimated_cost_minor === null ? 'Cost unknown'
                       : `${formatTripBudget(activity.estimated_cost_minor, plan.budget.currency)} · ${activity.cost_certainty} ${activity.cost_basis === 'group' ? 'group cost' : 'per person'}`}</span>
-                    {hoursChecked && <span>Demo hours checked</span>}
+                    {'hours_status' in activity
+                      ? <span>{activity.hours_status === 'verified' ? 'Scheduled against reviewed hours' : 'Opening hours unknown'}</span>
+                      : hoursChecked && <span>Demo hours checked</span>}
                   </p>
+                  {'source' in activity && <p className="itinerary-muted">
+                    {activity.source.origin === 'wikidata' ? 'Wikidata' : 'Original observation'}
+                    {' · Recorded '}<EvidenceTime value={activity.source.observed_at} />
+                  </p>}
                   {warnings.length > 0 && <ul className="itinerary-stop-warnings">
                     {warnings.map((code) => <li key={code}>{WARNINGS[code]}</li>)}
                   </ul>}
@@ -117,15 +154,18 @@ export default function ItineraryPlan({ plan }: { plan: Plan }) {
               </article>
               {travel && <p className="itinerary-travel">
                 <strong>To {next.title}:</strong>{' '}
-                {travel.duration_seconds === null ? 'Travel time unverified'
-                  : `${duration(travel.duration_seconds)} ${travel.mode}`}
-                {' · '}{duration(travel.buffer_seconds)} scheduling buffer
+                {travel.duration_seconds === null
+                  ? ('classification' in travel ? 'Walking evidence unavailable' : 'Travel time unverified')
+                  : <>{duration(travel.duration_seconds)} {travel.mode}
+                    {'classification' in travel && <>{travel.classification === 'observed' ? ' · Observed walk' : ' · Estimated walk'}
+                      {travel.observed_at && <> · Recorded <EvidenceTime value={travel.observed_at} /></>}</>}
+                    {' · '}{duration(travel.buffer_seconds)} scheduling buffer</>}
               </p>}
             </li>
           })}
         </ol>
       </div>
-      <Budget budget={plan.budget} />
+      <Budget budget={plan.budget} synthetic={plan.data_mode === 'synthetic'} />
     </div>
     <Warnings plan={plan} />
   </>
