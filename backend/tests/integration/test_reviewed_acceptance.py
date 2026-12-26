@@ -285,6 +285,23 @@ def test_reviewed_acceptance_serializes_competing_requests(
         ) == len(first.days[0].activities)
 
 
+def test_missing_walk_cannot_replace_a_saved_itinerary(
+    browsers: tuple[TestClient, TestClient], reviewed: ReviewedProfile
+) -> None:
+    alice, _ = browsers
+    url = create(alice)
+    saved = accept(alice, url, key_header(), generate(alice, url))
+    assert saved.status_code == 200
+
+    app.state.reviewed_profile = replace(reviewed, routes=None)
+    blocked = generate(alice, url, version=2)
+    assert not blocked.validation.save_eligible
+    assert any(issue.code == "ROUTE_UNVERIFIED" for issue in blocked.validation.issues)
+    expect_error(accept(alice, url, key_header(), blocked), 409, "PREVIEW_NOT_ELIGIBLE")
+    assert alice.get(url + "/itinerary").json() == saved.json()
+    assert alice.get(url).json()["version"] == 2
+
+
 def test_reviewed_replacement_rolls_back_after_delete(
     browsers: tuple[TestClient, TestClient],
     auth_database: Engine,

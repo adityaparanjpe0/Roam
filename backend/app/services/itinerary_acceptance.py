@@ -6,7 +6,7 @@ from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
 from psycopg.errors import UniqueViolation
-from pydantic import Field, TypeAdapter, ValidationError
+from pydantic import Field, RootModel, TypeAdapter, ValidationError
 from sqlalchemy import and_, delete, select
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, joinedload
@@ -54,8 +54,14 @@ _Preview = StoredPreview | StoredReviewedPreview
 _StoredPreviewResponse = Annotated[
     StoredPreview | StoredReviewedPreview, Field(discriminator="data_mode")
 ]
-_stored_preview = TypeAdapter(_StoredPreviewResponse)
-_saved_itinerary = TypeAdapter(SavedItineraryResponse)
+
+
+def _stored_preview(value: object) -> _Preview:
+    return RootModel[_StoredPreviewResponse].model_validate(value).root
+
+
+def _saved_itinerary(value: object) -> SavedItineraryResponse:
+    return RootModel[SavedItineraryResponse].model_validate(value).root
 
 
 class _ActivityHistory(ItineraryModel):
@@ -245,7 +251,7 @@ def accept_itinerary(
             if previous is not None:
                 if previous.request_hash != digest:
                     raise AcceptanceRejected("IDEMPOTENCY_CONFLICT")
-                saved = _saved_itinerary.validate_python(previous.result_snapshot)
+                saved = _saved_itinerary(previous.result_snapshot)
                 if (
                     previous.status != "committed"
                     or saved.trip_id != trip.id
@@ -274,7 +280,7 @@ def accept_itinerary(
             now = database_now(db)
             if now >= run.expires_at:
                 raise AcceptanceRejected("PREVIEW_EXPIRED")
-            preview = _stored_preview.validate_python(run.result_snapshot)
+            preview = _stored_preview(run.result_snapshot)
             if (
                 preview.trip_id != trip.id
                 or preview.generation_id != run.id
@@ -305,7 +311,7 @@ def accept_itinerary(
             if now >= run.expires_at:
                 raise AcceptanceRejected("PREVIEW_EXPIRED")
             version = trip.version + 1
-            saved = _saved_itinerary.validate_python(
+            saved = _saved_itinerary(
                 preview.public_preview().model_dump(exclude={"state", "expires_at"})
                 | {"state": "saved", "saved_at": now, "trip_version": version}
             )
@@ -470,7 +476,7 @@ def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItineraryRes
                 )
             if history:
                 raise TripStorageUnavailable
-            return _saved_itinerary.validate_python(
+            return _saved_itinerary(
                 metadata
                 | {
                     "state": "saved",

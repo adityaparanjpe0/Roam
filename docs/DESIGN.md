@@ -27,9 +27,10 @@ not database readiness, production serving, or a new business API. See the
 
 ## 1. Context and design goals
 
-**2026-12-24 · PR #19 design, not runtime:** [ADR 0023](adr/0023-real-world-generation.md)
+**2026-12-26 · PR #19 [offline qualification](pr19-final-review.md):** [ADR 0023](adr/0023-real-world-generation.md)
 extends the same coordinator with reviewed, destination-independent snapshots
-and separately gated inference. Chicago is the only required pilot. See the
+and separately gated inference. The code runs with fixtures; Chicago is the
+only required pilot and remains unqualified. See the
 [rights boundary](provider-rights.md) and [milestones](pr19-roadmap.md).
 
 **2026-12-22 decision — [ADR 0022](adr/0022-itinerary-orchestration.md):**

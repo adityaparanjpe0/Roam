@@ -2,7 +2,8 @@
 
 Approved 2026-12-24. Read the latest [memory entry](memory.md), the relevant
 part of [ADR 0023](adr/0023-real-world-generation.md) and [rights gates](provider-rights.md).
-Only M1 is documentation and offline sizing; all later work is planned.
+This is the original scope, not a completion ledger. See the
+[M17 qualification report](pr19-final-review.md) for current evidence and blockers.
 One approval per milestone. No editing, replanning, PDF or deployment.
 
 **Checks:** B = from backend, `uv run --frozen pytest -q tests/test_NAME.py`

@@ -38,8 +38,10 @@ printing its values. Do not overwrite it or commit downloaded credentials.
 
 ### Reviewed application inference (PR #19 M10)
 
-The separate reviewed proposal service is implemented but not wired to the
-generation coordinator. After the separately authorized M17 qualification,
+The generation coordinator uses the reviewed proposal service only when the
+server supplies a trusted reviewed profile. Normal startup has no such profile.
+The synthetic evaluator below cannot qualify Chicago. See the
+[M17 gates](../pr19-final-review.md) before any separately authorized experiment;
 use server-side `APP_ENV=development`, `LLM_MODE=groq`,
 `LLM_LIVE_ACCESS_APPROVED=true`, the pinned `LLM_MODEL=openai/gpt-oss-20b`
 (the default if unset), and an approved `GROQ_API_KEY`. CI rejects this path.

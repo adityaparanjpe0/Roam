@@ -1,8 +1,22 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-25
+> Last updated: 2026-12-26
 > Rule: this file records decisions and evidence; it must not turn plans into facts
+
+## PR #19 M17 — 2026-12-26 · Second developer with Codex
+
+[Review packet](pr19-final-review.md) supersedes earlier “start next” notes.
+Based on M16 `27b4198`. Fixed strict typing of stored discriminated unions;
+added replacement/failure regressions and a fictional reviewed evaluator.
+1,903 offline backend, 287 isolated PostgreSQL 18.7 and 525 frontend tests
+passed. Pinned Node 24.22.3 resolved local verification; stale image config
+explained the initial proxy failures. Compose restart and authenticated
+Chrome → FastAPI → PostgreSQL synthetic and fictional reviewed save/reload
+passed, including blocked-save UI and 200% zoom checks. No live calls.
+Offline engineering review only: M4B/M6B, approved server profile, live
+qualification, manual assistive technology review and hosted CI remain open.
+No approval to acquire data, spend money, merge or proceed to PR #20.
 
 ## PR #19 teammate continuation — 2026-12-25
 

@@ -1,12 +1,10 @@
 # Roam MVP handoff
 
-2026-12-24 · PR #19: follow the [17-milestone roadmap](pr19-roadmap.md)
-and [ADR 0023](adr/0023-real-world-generation.md). Start with the
-[teammate continuation](memory.md#pr-19-teammate-continuation--2026-12-25):
-M14 backend acceptance is verified on fixtures. The
-[M16 UI continuation](memory.md#m16-ui-continuation--2026-12-25) records the
-focused frontend and browser evidence. Begin M17 only after M16 review.
-Chicago data and routing qualification remain blocked.
+2026-12-26 · PR #19: [M17 review and reproduction](pr19-final-review.md).
+Offline integration passed, including authenticated browser saves and reloads.
+Do not merge as real-world complete: approve the Chicago boundary and acquisition
+first, then qualify walking evidence, wire the approved server profile and
+separately authorize live inference. See [ADR 0023](adr/0023-real-world-generation.md).
 
 PR #18 merged at `5bb2663`: [ADR 0022](adr/0022-itinerary-orchestration.md) sets
 the scope. The synthetic planner supports owner-only generation, explicit

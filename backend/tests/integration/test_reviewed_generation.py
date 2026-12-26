@@ -273,6 +273,8 @@ def test_simultaneous_requests_and_late_completion(
     ("failure", "status", "code"),
     [
         (LlmProviderError("TIMEOUT"), 504, "PROVIDER_TIMEOUT"),
+        (LlmProviderError("UNAVAILABLE"), 503, "PROVIDER_UNAVAILABLE"),
+        (LlmProviderError("RATE_LIMITED"), 429, "PROVIDER_RATE_LIMITED"),
         (GenerationLimitError("ALLOWANCE_EXHAUSTED"), 429, "ALLOWANCE_EXHAUSTED"),
         (LlmProviderError("INVALID_RESPONSE"), 502, "PROVIDER_INVALID_RESPONSE"),
     ],
