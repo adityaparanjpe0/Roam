@@ -1,8 +1,34 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-26
+> Last updated: 2026-12-28
 > Rule: this file records decisions and evidence; it must not turn plans into facts
+
+## PR #20 M3 — 2026-12-28 · Developer with Codex
+
+Based on approved M2 commit `80b04f5`. Canonical GET uses the stored
+`manually_edited: true` marker to select `data_mode: manual`; generated
+preview, acceptance and replay schemas retain their original variants.
+Edited saves expose historical generator details separately from current
+findings, preserve locks/IDs and allow empty days or zero day rows. Unknown
+incoming travel remains null with an unavailable status; first stops have
+no leg. Budget uses current relational rows, separates user-provided cost
+from activity origin, and excludes amounts with unknown basis from the known
+group subtotal. Candidate/underlying source IDs remain private and untouched.
+No application writer, migration, frontend or provider change.
+
+58 focused schema tests passed. Disposable PostgreSQL 18.7: 8 edited GET
+cases passed and 22 existing API/acceptance integration cases passed, covering
+synthetic/reviewed compatibility and replay. The initial new-case run caught
+a fixture updating the generation reference before its paired metadata;
+the corrected fixture respects the existing DB constraint. Existing
+Starlette TestClient deprecation warning only. Targeted Ruff format/lint,
+mypy and diff check passed.
+
+After approval, **M4 only**: implement pure in-memory manual command
+application, stable IDs, chronological ordering and final-removal
+confirmation. Keep database writes, routes, lock enforcement and evidence
+invalidation in their scheduled milestones.
 
 ## PR #20 M2 — 2026-12-26 · Developer with Codex
 

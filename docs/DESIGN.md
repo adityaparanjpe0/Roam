@@ -1196,7 +1196,8 @@ single-operation PATCH contract, canonical mixed saved representation, owner-row
 locking, version and receipt behavior. M1 defines the request and
 acknowledgement-detail schemas. M2 adds revision
 [0005](../backend/migrations/versions/0005_manual_itinerary_storage.py) without
-new tables, columns or data rewrites. Neither milestone exposes an HTTP route.
+new tables, columns or data rewrites. M3 extends canonical GET only; the
+mutation route is not exposed.
 Known infeasibility blocks edits. Only relevant unknown/stale travel or hours
 findings can be acknowledged on manual writes, bound to the command and trip
 version. Generated acceptance stays strict. A cost-only override is user-provided
@@ -1214,6 +1215,18 @@ with zero activities. Manual receipts use `operation_kind=manual_edit`,
 a result snapshot or expiry. The existing owner-wide operation/key uniqueness
 and owner/trip foreign key still apply. Downgrade refuses edited metadata,
 manual receipts and activity rows that cannot satisfy the 0004 checks.
+
+Canonical GET selects the `data_mode: manual` response only for the explicit
+edited marker. It separates historical generation details from current
+findings and computes the budget from current relational stops. User-known
+costs with a known basis contribute to the confirmed subtotal, with a separate
+user subtotal; a missing basis leaves the group charge unknown. Historical
+source identities stay in storage; authorized public provenance and route
+observations do not depend on a current catalog. First-stop travel is null.
+Missing later legs are unavailable with null duration, and the current report
+must account for uncertainty. Empty edited saves return 200; never-saved
+trips still return 404. Generated acceptance and replay keep their original
+response union.
 
 ## 9. Partial replanning design
 

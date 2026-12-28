@@ -26,6 +26,11 @@ from app.db.trip_repository import (
 )
 from app.domain.feasibility import BudgetSummary
 from app.domain.feasibility_temporal import resolve_local_time
+from app.schemas.edited_itineraries import (
+    CanonicalSavedItineraryResponse,
+    EditedSavedItinerary,
+)
+from app.schemas.feasibility import FeasibilityPolicyInput
 from app.schemas.itineraries import (
     AcceptItineraryRequest,
     Instant,
@@ -376,7 +381,43 @@ def accept_itinerary(
         raise TripStorageUnavailable from None
 
 
-def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItineraryResponse:
+def _edited_budget(trip: Trip) -> dict[str, object]:
+    confirmed = estimated = unknown = user = 0
+    for day in trip.days:
+        for stop in day.activities:
+            amount = stop.estimated_cost_minor
+            if amount is None or stop.cost_basis is None:
+                unknown += 1
+                continue
+            group_amount = (
+                amount * trip.traveler_count
+                if stop.cost_basis == "per_person"
+                else amount
+            )
+            if stop.cost_confidence == "estimated":
+                estimated += group_amount
+            else:
+                confirmed += group_amount
+                if stop.cost_confidence == "user":
+                    user += group_amount
+    budget = trip.budget_per_person_minor
+    summary = BudgetSummary(
+        "USD",
+        budget * trip.traveler_count if budget is not None else None,
+        confirmed,
+        estimated,
+        unknown,
+    )
+    return {
+        **asdict(summary),
+        "known_group_minor": summary.known_group_minor,
+        "user_group_minor": user,
+    }
+
+
+def retrieve_saved_itinerary(
+    owner_id: UUID, trip_id: UUID
+) -> CanonicalSavedItineraryResponse:
     try:
         with Session(get_engine()) as db, db.begin():
             # One statement sees a consistent trip/day/activity snapshot even
@@ -412,22 +453,33 @@ def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItineraryRes
             ):
                 raise TripStorageUnavailable
             metadata = dict(trip.itinerary_metadata)
+            edited = metadata.pop("manually_edited", False) is True
             reviewed = metadata.get("data_mode") == "reviewed"
+            policy = (
+                FeasibilityPolicyInput.model_validate(metadata.get("policy"))
+                if edited
+                else None
+            )
             history = (
                 _activity_history.validate_python(
-                    metadata.pop("activity_history", None)
+                    metadata.pop("activity_history", {} if edited else None)
                 )
                 if reviewed
                 else {}
             )
             days = []
             for day in sorted(trip.days, key=lambda row: row.local_date):
+                if edited and not trip.start_date <= day.local_date <= trip.end_date:
+                    raise TripStorageUnavailable
                 activities = []
-                for stop in sorted(
+                stops = sorted(
                     day.activities,
                     key=lambda row: (row.starts_at, row.sort_order, row.id),
-                ):
-                    if stop.origin != ("reviewed" if reviewed else "synthetic"):
+                )
+                for index, stop in enumerate(stops):
+                    if stop.origin != (
+                        "reviewed" if reviewed else "synthetic"
+                    ) and not (edited and stop.origin == "user_entered"):
                         raise TripStorageUnavailable
                     activity: dict[str, object] = {
                         "id": stop.id,
@@ -448,7 +500,14 @@ def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItineraryRes
                         if stop.travel_seconds is not None
                         else None,
                     }
-                    if reviewed:
+                    if edited:
+                        activity.update(
+                            origin=stop.origin,
+                            locked=stop.locked,
+                            hours_status="unknown",
+                            source=None,
+                        )
+                    if stop.origin == "reviewed":
                         source = stop.reviewed_source
                         dated = history.pop(stop.id, None)
                         if source is None or dated is None:
@@ -470,22 +529,42 @@ def retrieve_saved_itinerary(owner_id: UUID, trip_id: UUID) -> SavedItineraryRes
                             )
                         elif dated.travel_observed_at is not None:
                             raise TripStorageUnavailable
+                    if edited and index and activity["travel_from_previous"] is None:
+                        assert policy is not None
+                        activity["travel_from_previous"] = {
+                            "status": "unavailable",
+                            "mode": policy.travel_mode,
+                            "duration_seconds": None,
+                            "buffer_seconds": policy.travel_buffer_seconds,
+                        }
                     activities.append(activity)
                 days.append(
                     {"id": day.id, "date": day.local_date, "activities": activities}
                 )
             if history:
                 raise TripStorageUnavailable
-            return _saved_itinerary(
-                metadata
-                | {
-                    "state": "saved",
-                    "trip_id": trip.id,
-                    "trip_version": trip.version,
-                    "generation_id": trip.accepted_generation_id,
-                    "timezone": trip.timezone,
-                    "days": days,
-                }
-            )
+            canonical = {
+                "state": "saved",
+                "trip_id": trip.id,
+                "trip_version": trip.version,
+                "generation_id": trip.accepted_generation_id,
+                "timezone": trip.timezone,
+                "days": days,
+            }
+            if edited:
+                validation = metadata.pop("validation", None)
+                metadata.pop("budget", None)
+                metadata.pop("policy", None)
+                return EditedSavedItinerary.model_validate(
+                    canonical
+                    | {
+                        "data_mode": "manual",
+                        "historical_generation": metadata,
+                        "policy": policy,
+                        "validation": validation,
+                        "budget": _edited_budget(trip),
+                    }
+                )
+            return _saved_itinerary(metadata | canonical)
     except (DatabaseConfigurationError, SQLAlchemyError, ValidationError):
         raise TripStorageUnavailable from None

@@ -75,7 +75,7 @@ class TravelLeg(ItineraryModel):
         return self
 
 
-class ItineraryActivity(ItineraryModel):
+class ActivityFields(ItineraryModel):
     id: UUID
     title: Title
     category: Literal["sightseeing", "food", "culture", "outdoors", "shopping", "other"]
@@ -83,14 +83,21 @@ class ItineraryActivity(ItineraryModel):
     ends_at: Instant
     location_label: Destination | None
     estimated_cost_minor: MinorUnits | None
+
+    @model_validator(mode="after")
+    def positive_duration(self) -> "ActivityFields":
+        if self.starts_at >= self.ends_at:
+            raise ValueError("Activity must have positive duration")
+        return self
+
+
+class ItineraryActivity(ActivityFields):
     cost_certainty: CostCertainty
     cost_basis: CostBasis
     travel_from_previous: TravelLeg | None
 
     @model_validator(mode="after")
     def consistent_activity(self) -> "ItineraryActivity":
-        if self.starts_at >= self.ends_at:
-            raise ValueError("Activity must have positive duration")
         if (self.cost_certainty == "unknown") != (self.estimated_cost_minor is None):
             raise ValueError("Only unknown costs have null amounts")
         return self
@@ -174,29 +181,37 @@ class Coverage(ItineraryModel):
     status: Literal["passed", "unverified", "not_applicable"]
 
 
-class ItineraryValidation(ItineraryModel):
+class ItineraryFindings(ItineraryModel):
     status: Literal["FEASIBLE", "UNVERIFIED"]
-    repair_outcome: Literal["ALREADY_FEASIBLE", "REPAIRED", "UNVERIFIED"]
-    save_eligible: StrictBool
-    acknowledgement_required: StrictBool
     coverage: Annotated[tuple[Coverage, ...], Field(min_length=6, max_length=6)]
     issues: Annotated[
         tuple[ItineraryWarning, ...], Field(max_length=2 * MAX_ACTIVITIES + 4)
     ]
 
     @model_validator(mode="after")
-    def consistent_report(self) -> "ItineraryValidation":
+    def consistent_findings(self) -> "ItineraryFindings":
         if {c.category for c in self.coverage} != set(get_args(CheckCategory)):
             raise ValueError("Expected one coverage entry per check")
         gaps = {c.category for c in self.coverage if c.status == "unverified"}
         if gaps != {WARNING_CHECK[issue.code] for issue in self.issues}:
             raise ValueError("Coverage gaps must match the reported warnings")
+        if (self.status == "UNVERIFIED") != bool(gaps):
+            raise ValueError("Coverage gaps must match the report status")
+        return self
+
+
+class ItineraryValidation(ItineraryFindings):
+    repair_outcome: Literal["ALREADY_FEASIBLE", "REPAIRED", "UNVERIFIED"]
+    save_eligible: StrictBool
+    acknowledgement_required: StrictBool
+
+    @model_validator(mode="after")
+    def consistent_report(self) -> "ItineraryValidation":
+        gaps = {c.category for c in self.coverage if c.status == "unverified"}
         if "travel" in gaps and self.save_eligible:
             raise ValueError("Unverified travel blocks saving")
         partial = self.status == "UNVERIFIED"
-        if partial != bool(self.issues or gaps) or partial != (
-            self.repair_outcome == "UNVERIFIED"
-        ):
+        if partial != (self.repair_outcome == "UNVERIFIED"):
             raise ValueError("Inconsistent final report and repair outcome")
         if self.acknowledgement_required != (partial and self.save_eligible):
             raise ValueError("Only eligible partial plans require acknowledgement")

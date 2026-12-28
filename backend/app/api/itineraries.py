@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 
 from app.api.errors import APIError
 from app.api.trips import UserDependency
+from app.schemas.edited_itineraries import CanonicalSavedItineraryResponse
 from app.schemas.errors import ErrorResponse
 from app.schemas.itineraries import (
     AcceptItineraryRequest,
@@ -192,12 +193,12 @@ def accept(
 
 @router.get(
     "/itinerary",
-    response_model=SavedItineraryResponse,
+    response_model=CanonicalSavedItineraryResponse,
     responses={500: {"model": ErrorResponse}},
 )
 def retrieve(
     trip_id: UUID, user: UserDependency, response: Response
-) -> SavedItineraryResponse:
+) -> CanonicalSavedItineraryResponse:
     """Read the current saved itinerary, not the historical acceptance response."""
     with _service_errors():
         result = itinerary_acceptance.retrieve_saved_itinerary(user.id, trip_id)
