@@ -1,4 +1,4 @@
-"""Generation ledger queries; callers lock the owned trip and own transactions."""
+"""Planner ledger queries; callers lock the owned trip and own transactions."""
 
 from typing import Literal
 from uuid import UUID
@@ -39,7 +39,7 @@ def planner_key_used_on_another_trip(
     owner_id: UUID,
     trip_id: UUID,
     key: UUID,
-    operation: Literal["accept", "generate"],
+    operation: Literal["accept", "generate", "manual_edit"],
 ) -> bool:
     # Owner-wide uniqueness spans trips. Check existence without loading another run.
     conflict = select(PlannerRun.id).where(
@@ -59,6 +59,19 @@ def get_acceptance_by_key(
             PlannerRun.owner_id == owner_id,
             PlannerRun.trip_id == trip_id,
             PlannerRun.operation_kind == "accept",
+            PlannerRun.idempotency_key == key,
+        )
+    )
+
+
+def get_manual_edit_by_key(
+    db: Session, *, owner_id: UUID, trip_id: UUID, key: UUID
+) -> PlannerRun | None:
+    return db.scalar(
+        select(PlannerRun).where(
+            PlannerRun.owner_id == owner_id,
+            PlannerRun.trip_id == trip_id,
+            PlannerRun.operation_kind == "manual_edit",
             PlannerRun.idempotency_key == key,
         )
     )

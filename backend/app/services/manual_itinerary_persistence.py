@@ -1,17 +1,23 @@
 """Owner-scoped transaction for a single manual itinerary edit."""
 
 from collections.abc import Mapping, Sequence
+from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID, uuid4
 
+from psycopg.errors import UniqueViolation
 from pydantic import ValidationError
 from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.config import DatabaseConfigurationError
-from app.db.models import Activity, Trip, TripDay
-from app.db.planner_run_repository import get_generation
+from app.db.models import Activity, PlannerRun, Trip, TripDay
+from app.db.planner_run_repository import (
+    get_generation,
+    get_manual_edit_by_key,
+    planner_key_used_on_another_trip,
+)
 from app.db.session import get_engine
 from app.db.trip_repository import get_owned_trip
 from app.domain.feasibility import TripConstraints
@@ -39,7 +45,7 @@ from app.schemas.itinerary_mutations import (
     ManualItineraryMutationRequest,
 )
 from app.services.feasibility import CHECK_ORDER
-from app.services.generation_admission import database_now
+from app.services.generation_admission import database_now, planner_request_hash
 from app.services.itinerary_acceptance import (
     SavedItineraryNotFound,
     canonical_saved_itinerary,
@@ -61,6 +67,17 @@ class ManualItineraryInfeasible(ValueError):
     def __init__(self, conflicts: tuple[ManualIssue, ...]) -> None:
         self.conflicts = conflicts
         super().__init__("ITINERARY_INFEASIBLE")
+
+
+class ManualIdempotencyConflict(ValueError):
+    """An owner already used this manual edit key for a different request."""
+
+
+@dataclass(frozen=True, slots=True)
+class ManualMutationResult:
+    applied_version: int
+    replayed: bool
+    itinerary: CanonicalSavedItineraryResponse
 
 
 def _load_days(db: Session, trip: Trip) -> Sequence[TripDay]:
@@ -303,15 +320,17 @@ def persist_manual_itinerary(
     *,
     owner_id: UUID,
     trip_id: UUID,
+    key: UUID,
     request: ManualItineraryMutationRequest,
     hours: tuple[HoursEvidence, ...] = (),
     routes: tuple[TravelEvidence, ...] = (),
-) -> EditedSavedItinerary:
-    """Apply one edit; evidence is server-only, preloaded, and retention-cleared.
+) -> ManualMutationResult:
+    """Apply or replay an edit using server-only, preloaded, retention-cleared facts.
 
     Facts use the accepted generation's candidate IDs for location keys. Legacy
     rows lack reproducible windows/route scope and are not an evidence source.
     """
+    digest = planner_request_hash(trip_id, request)
     try:
         with Session(get_engine()) as db, db.begin():
             trip = get_owned_trip(
@@ -319,9 +338,33 @@ def persist_manual_itinerary(
             )
             if trip is None:
                 raise TripNotFound
+            receipt = get_manual_edit_by_key(
+                db, owner_id=owner_id, trip_id=trip_id, key=key
+            )
+            if receipt is not None:
+                if receipt.request_hash != digest:
+                    raise ManualIdempotencyConflict
+                applied = receipt.committed_version
+                if (
+                    receipt.status != "committed"
+                    or receipt.base_version != request.base_version
+                    or applied is None
+                    or applied > trip.version
+                ):
+                    raise TripStorageUnavailable
+            else:
+                if planner_key_used_on_another_trip(
+                    db,
+                    owner_id=owner_id,
+                    trip_id=trip_id,
+                    key=key,
+                    operation="manual_edit",
+                ):
+                    raise ManualIdempotencyConflict
+                applied = None
             if trip.accepted_generation_id is None:
                 raise SavedItineraryNotFound
-            if trip.version != request.base_version:
+            if applied is None and trip.version != request.base_version:
                 raise TripVersionConflict(trip.version)
             generation = get_generation(
                 db,
@@ -333,8 +376,11 @@ def persist_manual_itinerary(
                 raise TripStorageUnavailable
             days = _load_days(db, trip)
             saved = canonical_saved_itinerary(trip, generation.committed_version, days)
+            if applied is not None:
+                return ManualMutationResult(applied, replayed=True, itinerary=saved)
             rows = {stop.id: stop for day in days for stop in day.activities}
             before = _working_schedule(trip, saved, days, rows)
+            now = database_now(db)
             result = validate_manual_mutation(
                 before,
                 request,
@@ -349,7 +395,7 @@ def persist_manual_itinerary(
                 if any(row.origin == "reviewed" for row in rows.values())
                 else (),
                 routes=routes,
-                as_of=database_now(db),
+                as_of=now,
                 trusted_activity_id=uuid4(),
                 trusted_day_id=uuid4(),
             )
@@ -363,12 +409,35 @@ def persist_manual_itinerary(
             if result.acknowledgement_required is not None:
                 raise ManualAcknowledgementRequired(result.acknowledgement_required)
             _apply_schedule(db, trip, saved, days, rows, result)
+            db.add(
+                PlannerRun(
+                    trip_id=trip_id,
+                    owner_id=owner_id,
+                    operation_kind="manual_edit",
+                    idempotency_key=key,
+                    request_hash=digest,
+                    base_version=request.base_version,
+                    committed_version=trip.version,
+                    status="committed",
+                    created_at=now,
+                    completed_at=now,
+                    metrics={"command": request.operation.type},
+                )
+            )
             db.flush()
             edited = canonical_saved_itinerary(
                 trip, generation.committed_version, _load_days(db, trip)
             )
             if not isinstance(edited, EditedSavedItinerary):
                 raise TripStorageUnavailable
-            return edited
+            return ManualMutationResult(trip.version, replayed=False, itinerary=edited)
+    except IntegrityError as error:
+        # Different trips have different parent locks. The owner-wide unique
+        # constraint picks one winner; the loser's entire transaction rolls back.
+        if isinstance(error.orig, UniqueViolation) and (
+            error.orig.diag.constraint_name == "uq_planner_runs_owner_operation_key"
+        ):
+            raise ManualIdempotencyConflict from None
+        raise TripStorageUnavailable from None
     except (DatabaseConfigurationError, SQLAlchemyError, ValidationError):
         raise TripStorageUnavailable from None

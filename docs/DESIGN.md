@@ -1245,8 +1245,18 @@ budget totals come from relational costs, not the historical snapshot.
 The writer accepts only preloaded, server-owned facts cleared for planning and
 retention and scoped to the accepted generation's candidate IDs. It does not
 load a provider or promote legacy hours verdicts and unscoped durations to
-fresh evidence. Without applicable facts the current hours or leg stays
-unknown. Receipt lookup/replay and competing-write verification belong to M9.
+fresh evidence. Without applicable facts the current hours or leg stays unknown.
+
+M9 checks the manual-edit receipt under that same parent lock, before checking
+the base version. A UUID key is unique per owner and operation kind; its
+receipt and normalized request hash bind it to one trip and command. A
+successful retry returns the originally applied version and the latest
+canonical itinerary, even after a generated replacement. Receipts store no
+schedule snapshot and commit only with a successful edit. The unique
+constraint resolves cross-trip key races, where two requests hold different
+parent locks. Generation publication and acceptance already check the trip
+version under the parent lock, so an intervening manual commit fences both.
+The authenticated PATCH route and wire error mapping are M10.
 
 ## 9. Partial replanning design
 

@@ -4,6 +4,33 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M9 — 2026-12-29 · Developer 2 with Codex
+
+Started on clean `feat/itinerary-editing-and-locking` at M8 commit `e5c249e`.
+The [manual writer](../backend/app/services/manual_itinerary_persistence.py)
+checks owner-scoped receipts under the parent lock before checking the base
+version. It hashes the whole normalized request, including acknowledgement
+and final-removal confirmation. A successful attempt commits its receipt and
+canonical changes together. A retry returns the originally applied version and
+the current canonical itinerary (including a later generated replacement),
+without running validation again or storing a schedule snapshot in the receipt.
+The existing owner/operation/key unique constraint resolves cross-trip races.
+Existing generation completion and acceptance locks and version checks prevent
+older operations from overwriting manual changes.
+
+Python 3.12.16: **180 focused offline tests passed** (2.65s). Disposable
+PostgreSQL 17.0: **17 integration tests passed** (8.69s) across manual receipts,
+rollback and races, and generation/acceptance regressions, with one existing
+Starlette TestClient deprecation warning. Ruff formatting/lint passed on
+three Python files, strict mypy passed on 107 app files, and Git whitespace
+checks passed. The isolated cluster was stopped. No live calls, provider
+spend, development DB, schema migration, or frontend/HTTP changes.
+
+After review, **M10 only**: expose authenticated, CSRF-protected PATCH with the
+UUID key header, map internal failures to the existing error envelope and
+typed acknowledgement details, and verify the response/OpenAPI and offline
+owner-scoped HTTP flow.
+
 ## PR #20 M8 — 2026-12-29 · Developer 2 with Codex
 
 Started on clean `feat/itinerary-editing-and-locking` at M7 commit `af39733`.
