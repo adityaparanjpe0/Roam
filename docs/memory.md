@@ -4,6 +4,34 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M8 — 2026-12-29 · Developer 2 with Codex
+
+Started on clean `feat/itinerary-editing-and-locking` at M7 commit `af39733`.
+The [manual writer](../backend/app/services/manual_itinerary_persistence.py)
+locks the owner-scoped parent, checks the base version, and runs M7 before
+writing. It updates activities in place, retains old day IDs (including empty
+days), and commits rows, current findings, and the next version once. It uses
+the [shared canonical projector](../backend/app/services/itinerary_acceptance.py)
+after flush and before commit, so projection failure rolls back the entire edit.
+The accepted generation reference and ledger snapshots are unchanged. Current
+cost totals come from rows; active evidence comes only from applicable
+server-owned, retention-cleared facts, never legacy verdicts or unscoped times.
+
+Python 3.12.16: **156 focused offline tests passed** (2.03s). On a fresh
+loopback-only PostgreSQL 17.0 cluster using the repository's disposable
+Alembic-migrated fixtures, **41 integration tests passed** (40.27s): six M8 cases
+plus mixed-read, synthetic-acceptance and reviewed-acceptance regressions.
+The rollback case confirmed a newly inserted day, moved activity, metadata,
+and version were visible after flush and all reverted on failure. One existing
+Starlette TestClient deprecation warning. The test cluster was stopped; no
+development or production database was used. Ruff format/lint (three Python
+files), strict mypy (107 app files), and Git whitespace checks passed.
+
+No external calls, provider spend, migrations, frontend, or HTTP changes.
+After review, **M9 only**: add the receipt-first ordering under the parent lock,
+atomically save successful receipts, and prove retry, stale-tab and competing
+generation/acceptance behavior. Leave transport and UI to later checkpoints.
+
 ## PR #20 M7 — 2026-12-29 · Developer 2 with Codex
 
 Started from a clean `feat/itinerary-editing-and-locking` at approved M6

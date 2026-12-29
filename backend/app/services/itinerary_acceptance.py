@@ -1,5 +1,6 @@
 """Explicit acceptance and canonical reads; no planning or provider calls."""
 
+from collections.abc import Sequence
 from dataclasses import asdict
 from typing import Annotated, Literal
 from uuid import UUID, uuid5
@@ -381,9 +382,9 @@ def accept_itinerary(
         raise TripStorageUnavailable from None
 
 
-def _edited_budget(trip: Trip) -> dict[str, object]:
+def _edited_budget(trip: Trip, days: Sequence[TripDay]) -> dict[str, object]:
     confirmed = estimated = unknown = user = 0
-    for day in trip.days:
+    for day in days:
         for stop in day.activities:
             amount = stop.estimated_cost_minor
             if amount is None or stop.cost_basis is None:
@@ -444,127 +445,132 @@ def retrieve_saved_itinerary(
             if row is None:
                 raise TripNotFound
             trip, committed_version = row
-            if trip.accepted_generation_id is None:
-                raise SavedItineraryNotFound
-            if (
-                trip.itinerary_metadata is None
-                or committed_version is None
-                or committed_version > trip.version
-            ):
-                raise TripStorageUnavailable
-            metadata = dict(trip.itinerary_metadata)
-            edited = metadata.pop("manually_edited", False) is True
-            reviewed = metadata.get("data_mode") == "reviewed"
-            policy = (
-                FeasibilityPolicyInput.model_validate(metadata.get("policy"))
-                if edited
-                else None
-            )
-            history = (
-                _activity_history.validate_python(
-                    metadata.pop("activity_history", {} if edited else None)
-                )
-                if reviewed
-                else {}
-            )
-            days = []
-            for day in sorted(trip.days, key=lambda row: row.local_date):
-                if edited and not trip.start_date <= day.local_date <= trip.end_date:
-                    raise TripStorageUnavailable
-                activities = []
-                stops = sorted(
-                    day.activities,
-                    key=lambda row: (row.starts_at, row.sort_order, row.id),
-                )
-                for index, stop in enumerate(stops):
-                    if stop.origin != (
-                        "reviewed" if reviewed else "synthetic"
-                    ) and not (edited and stop.origin == "user_entered"):
-                        raise TripStorageUnavailable
-                    activity: dict[str, object] = {
-                        "id": stop.id,
-                        "title": stop.title,
-                        "category": stop.category,
-                        "location_label": stop.location_label,
-                        "starts_at": stop.starts_at,
-                        "ends_at": stop.ends_at,
-                        "estimated_cost_minor": stop.estimated_cost_minor,
-                        "cost_certainty": stop.cost_confidence,
-                        "cost_basis": stop.cost_basis,
-                        "travel_from_previous": {
-                            "status": "available",
-                            "mode": stop.travel_mode,
-                            "duration_seconds": stop.travel_seconds,
-                            "buffer_seconds": stop.travel_buffer_seconds,
-                        }
-                        if stop.travel_seconds is not None
-                        else None,
-                    }
-                    if edited:
-                        activity.update(
-                            origin=stop.origin,
-                            locked=stop.locked,
-                            hours_status="unknown",
-                            source=None,
-                        )
-                    if stop.origin == "reviewed":
-                        source = stop.reviewed_source
-                        dated = history.pop(stop.id, None)
-                        if source is None or dated is None:
-                            raise TripStorageUnavailable
-                        activity.update(
-                            source={
-                                "origin": source.get("origin"),
-                                "version": source.get("version"),
-                                "observed_at": dated.observed_at,
-                            },
-                            hours_status=dated.hours_status,
-                        )
-                        incoming = activity["travel_from_previous"]
-                        if isinstance(incoming, dict):
-                            incoming.update(
-                                classification=source.get("travel_classification"),
-                                source_version=source.get("travel_version"),
-                                observed_at=dated.travel_observed_at,
-                            )
-                        elif dated.travel_observed_at is not None:
-                            raise TripStorageUnavailable
-                    if edited and index and activity["travel_from_previous"] is None:
-                        assert policy is not None
-                        activity["travel_from_previous"] = {
-                            "status": "unavailable",
-                            "mode": policy.travel_mode,
-                            "duration_seconds": None,
-                            "buffer_seconds": policy.travel_buffer_seconds,
-                        }
-                    activities.append(activity)
-                days.append(
-                    {"id": day.id, "date": day.local_date, "activities": activities}
-                )
-            if history:
-                raise TripStorageUnavailable
-            canonical = {
-                "state": "saved",
-                "trip_id": trip.id,
-                "trip_version": trip.version,
-                "generation_id": trip.accepted_generation_id,
-                "timezone": trip.timezone,
-                "days": days,
-            }
-            if edited:
-                validation = metadata.pop("validation", None)
-                metadata.pop("budget", None)
-                metadata.pop("policy", None)
-                return EditedSavedItinerary.model_validate(
-                    canonical
-                    | {
-                        "data_mode": "manual",
-                        "historical_generation": metadata,
-                        "policy": policy,
-                        "validation": validation,
-                        "budget": _edited_budget(trip),
-                    }
-                )
-            return _saved_itinerary(metadata | canonical)
+            return canonical_saved_itinerary(trip, committed_version, trip.days)
     except (DatabaseConfigurationError, SQLAlchemyError, ValidationError):
         raise TripStorageUnavailable from None
+
+
+def canonical_saved_itinerary(
+    trip: Trip, committed_version: int | None, saved_days: Sequence[TripDay]
+) -> CanonicalSavedItineraryResponse:
+    """Build the same canonical representation for GET and a flushed mutation."""
+    if trip.accepted_generation_id is None:
+        raise SavedItineraryNotFound
+    if (
+        trip.itinerary_metadata is None
+        or committed_version is None
+        or committed_version > trip.version
+    ):
+        raise TripStorageUnavailable
+    metadata = dict(trip.itinerary_metadata)
+    edited = metadata.pop("manually_edited", False) is True
+    reviewed = metadata.get("data_mode") == "reviewed"
+    policy = (
+        FeasibilityPolicyInput.model_validate(metadata.get("policy"))
+        if edited
+        else None
+    )
+    history = (
+        _activity_history.validate_python(
+            metadata.pop("activity_history", {} if edited else None)
+        )
+        if reviewed
+        else {}
+    )
+    days = []
+    for day in sorted(saved_days, key=lambda row: row.local_date):
+        if edited and not trip.start_date <= day.local_date <= trip.end_date:
+            raise TripStorageUnavailable
+        activities = []
+        stops = sorted(
+            day.activities,
+            key=lambda row: (row.starts_at, row.sort_order, row.id),
+        )
+        for index, stop in enumerate(stops):
+            if stop.origin != ("reviewed" if reviewed else "synthetic") and not (
+                edited and stop.origin == "user_entered"
+            ):
+                raise TripStorageUnavailable
+            activity: dict[str, object] = {
+                "id": stop.id,
+                "title": stop.title,
+                "category": stop.category,
+                "location_label": stop.location_label,
+                "starts_at": stop.starts_at,
+                "ends_at": stop.ends_at,
+                "estimated_cost_minor": stop.estimated_cost_minor,
+                "cost_certainty": stop.cost_confidence,
+                "cost_basis": stop.cost_basis,
+                "travel_from_previous": {
+                    "status": "available",
+                    "mode": stop.travel_mode,
+                    "duration_seconds": stop.travel_seconds,
+                    "buffer_seconds": stop.travel_buffer_seconds,
+                }
+                if stop.travel_seconds is not None
+                else None,
+            }
+            if edited:
+                activity.update(
+                    origin=stop.origin,
+                    locked=stop.locked,
+                    hours_status="unknown",
+                    source=None,
+                )
+            if stop.origin == "reviewed":
+                source = stop.reviewed_source
+                dated = history.pop(stop.id, None)
+                if source is None or dated is None:
+                    raise TripStorageUnavailable
+                activity.update(
+                    source={
+                        "origin": source.get("origin"),
+                        "version": source.get("version"),
+                        "observed_at": dated.observed_at,
+                    },
+                    hours_status=dated.hours_status,
+                )
+                incoming = activity["travel_from_previous"]
+                if isinstance(incoming, dict):
+                    incoming.update(
+                        classification=source.get("travel_classification"),
+                        source_version=source.get("travel_version"),
+                        observed_at=dated.travel_observed_at,
+                    )
+                elif dated.travel_observed_at is not None:
+                    raise TripStorageUnavailable
+            if edited and index and activity["travel_from_previous"] is None:
+                assert policy is not None
+                activity["travel_from_previous"] = {
+                    "status": "unavailable",
+                    "mode": policy.travel_mode,
+                    "duration_seconds": None,
+                    "buffer_seconds": policy.travel_buffer_seconds,
+                }
+            activities.append(activity)
+        days.append({"id": day.id, "date": day.local_date, "activities": activities})
+    if history:
+        raise TripStorageUnavailable
+    canonical = {
+        "state": "saved",
+        "trip_id": trip.id,
+        "trip_version": trip.version,
+        "generation_id": trip.accepted_generation_id,
+        "timezone": trip.timezone,
+        "days": days,
+    }
+    if edited:
+        validation = metadata.pop("validation", None)
+        metadata.pop("budget", None)
+        metadata.pop("policy", None)
+        return EditedSavedItinerary.model_validate(
+            canonical
+            | {
+                "data_mode": "manual",
+                "historical_generation": metadata,
+                "policy": policy,
+                "validation": validation,
+                "budget": _edited_budget(trip, saved_days),
+            }
+        )
+    return _saved_itinerary(metadata | canonical)

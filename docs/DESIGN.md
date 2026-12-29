@@ -1234,6 +1234,20 @@ must account for uncertainty. Empty edited saves return 200; never-saved
 trips still return 404. Generated acceptance and replay keep their original
 response union.
 
+M8 adds an internal writer, not an endpoint. It locks the owner-scoped trip,
+checks the base version, and validates the detached edit before touching saved
+rows. It updates existing activity UUIDs in place, including across days, and
+keeps empty days. It flushes the rows, current findings, and version together,
+then validates the result with the same projector used for GET before committing.
+The accepted generation reference and ledger snapshot remain unchanged; current
+budget totals come from relational costs, not the historical snapshot.
+
+The writer accepts only preloaded, server-owned facts cleared for planning and
+retention and scoped to the accepted generation's candidate IDs. It does not
+load a provider or promote legacy hours verdicts and unscoped durations to
+fresh evidence. Without applicable facts the current hours or leg stays
+unknown. Receipt lookup/replay and competing-write verification belong to M9.
+
 ## 9. Partial replanning design
 
 ### Typed intent
