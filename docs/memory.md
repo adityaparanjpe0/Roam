@@ -1,8 +1,38 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-28
+> Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
+
+## PR #20 M7 — 2026-12-29 · Developer 2 with Codex
+
+Started from a clean `feat/itinerary-editing-and-locking` at approved M6
+commit `e8c6478`. The [manual evaluator](../backend/app/domain/manual_feasibility.py)
+uses the existing time, overlap, hours, travel-gap and budget rules on M6's
+reconciled evidence. It reports blocking conflicts without repair, preserves
+prior locks, and counts one effective cost per stop. User costs contribute to
+the fixed subtotal with a separate user subtotal; unknown amounts or missing
+bases never imply free activities.
+
+The [offline validation service](../backend/app/services/manual_itinerary_validation.py)
+compares the saved and proposed schedules at the same evidence clock. Only
+new or worsened travel/hours uncertainty requires acknowledgement. The token
+binds owner, trip, base version, command and recomputed findings without using
+provisional UUIDs. Known conflicts always block; generated acceptance retains
+its strict reviewed-walking-evidence policy.
+
+Existing Python 3.12.16 environment: **320 focused pytest cases passed** (4.43s)
+across manual feasibility, evidence, commands, mutation contracts, generated
+budget/travel/pipeline regressions and reviewed constraints. Ruff format and
+lint passed on all seven touched Python files; strict mypy passed on all 106
+app files; Git diff whitespace passed, including untracked additions.
+No external calls, provider spend, database, Docker, frontend, or HTTP changes.
+
+After review, **M8 only**: wire this validated proposal into the owner-scoped
+transaction and canonical writer; prove atomicity, rollback and correct
+canonical reads. Load only applicable authorized historical evidence, otherwise
+leave it unknown. Receipts and version/race handling remain M9; no later
+milestone has started.
 
 ## PR #20 M6 — 2026-12-28 · Developer with Codex
 

@@ -1200,7 +1200,13 @@ new tables, columns or data rewrites. M3 extends canonical GET only; the
 mutation route is not exposed.
 Known infeasibility blocks edits. Only relevant unknown/stale travel or hours
 findings can be acknowledged on manual writes, bound to the command and trip
-version. Generated acceptance stays strict. A cost-only override is user-provided
+version. M7 compares the saved and proposed schedules with the same authorized
+evidence and clock. New unknowns, tighter unverified legs, changed place
+identity, or newly uncovered visit time can require acknowledgement. Expired
+evidence is unverified; unchanged warnings stay visible without prompting.
+An unknown leg still needs at least the configured buffer. The offline
+validator never repairs a manual proposal and does not persist it.
+Generated acceptance stays strict. A cost-only override is user-provided
 without replacing the place or invalidating unrelated evidence. Storage uses
 the existing `user` cost confidence independently of activity origin.
 The generated reader still expects generated-only cost values, so overrides

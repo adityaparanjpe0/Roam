@@ -7,12 +7,13 @@ from typing import Literal
 
 from app.domain.feasibility import (
     FeasibilityIssue,
+    FeasibilityPolicy,
     FeasibilitySnapshot,
     IssueDetails,
     ReviewedTravel,
 )
 from app.domain.feasibility_schedule import chronological_activities, validate_schedule
-from app.domain.feasibility_temporal import TemporalValidation
+from app.domain.feasibility_temporal import ResolvedActivity, TemporalValidation
 from app.domain.routing import RouteEstimate, TravelMode
 
 TravelLegStatus = Literal[
@@ -40,6 +41,30 @@ class TravelValidation:
     issues: tuple[FeasibilityIssue, ...]
     # Missing resolved times make chronological adjacency unsafe for these days.
     unresolved_days: tuple[date, ...]
+
+
+def travel_gap_details(
+    origin: ResolvedActivity,
+    destination: ResolvedActivity,
+    policy: FeasibilityPolicy,
+    duration_seconds: int | None,
+) -> IssueDetails:
+    available = (destination.start_utc - origin.end_utc) // timedelta(seconds=1)
+    required = (
+        duration_seconds + policy.travel_buffer_seconds
+        if duration_seconds is not None
+        else None
+    )
+    return IssueDetails(
+        actual_seconds=available,
+        required_seconds=required,
+        shortfall_seconds=max(0, required - available)
+        if required is not None
+        else None,
+        route_duration_seconds=duration_seconds,
+        travel_buffer_seconds=policy.travel_buffer_seconds,
+        travel_mode=policy.travel_mode,
+    )
 
 
 def index_travel_evidence(
@@ -91,12 +116,7 @@ def validate_travel(
         if origin.day != destination.day or origin.day in unresolved_set:
             continue
         ids = (origin.candidate_id, destination.candidate_id)
-        available = (destination.start_utc - origin.end_utc) // timedelta(seconds=1)
-        details = IssueDetails(
-            actual_seconds=available,
-            travel_buffer_seconds=policy.travel_buffer_seconds,
-            travel_mode=policy.travel_mode,
-        )
+        details = travel_gap_details(origin, destination, policy, None)
         if any(candidate_id in overlapping_ids for candidate_id in ids):
             legs.append(TravelLeg(origin.day, ids, "skipped_overlap", details))
             continue
@@ -120,16 +140,10 @@ def validate_travel(
         else:
             # PR #14/M1 guarantee a strict integer for an available estimate.
             assert route.duration_seconds is not None
-            required = route.duration_seconds + policy.travel_buffer_seconds
-            shortfall = max(0, required - available)
-            details = IssueDetails(
-                actual_seconds=available,
-                required_seconds=required,
-                shortfall_seconds=shortfall,
-                route_duration_seconds=route.duration_seconds,
-                travel_buffer_seconds=policy.travel_buffer_seconds,
-                travel_mode=policy.travel_mode,
+            details = travel_gap_details(
+                origin, destination, policy, route.duration_seconds
             )
+            shortfall = details.shortfall_seconds
             status = "insufficient" if shortfall else "satisfied"
             if shortfall:
                 issues.append(

@@ -114,7 +114,8 @@ class ReconciledSchedule:
     evidence: tuple[ActivityEvidence, ...]
 
 
-def _identity(activity: ScheduledActivity) -> tuple[str | None, ...]:
+def activity_evidence_identity(activity: ScheduledActivity) -> tuple[str | None, ...]:
+    """Fields whose changes can invalidate evidence about the activity's place."""
     return (
         activity.origin,
         activity.candidate_id,
@@ -130,7 +131,7 @@ def _reconcile_identity(
     if (
         original is None
         or original.origin == "user_entered"
-        or _identity(original) == _identity(activity)
+        or activity_evidence_identity(original) == activity_evidence_identity(activity)
     ):
         return activity
     # Do not attribute replacement user text or an inherited provider cost
@@ -232,7 +233,8 @@ def reconcile_manual_evidence(
                 places.get(stop.id)
                 if original is not None
                 and original.origin != "user_entered"
-                and _identity(original) == _identity(current)
+                and activity_evidence_identity(original)
+                == activity_evidence_identity(current)
                 else None
             )
             incoming = None

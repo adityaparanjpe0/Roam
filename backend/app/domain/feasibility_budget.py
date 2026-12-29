@@ -5,6 +5,7 @@ from typing import Literal
 
 from app.domain.feasibility import (
     BudgetSummary,
+    CostBasis,
     CostFact,
     FeasibilityIssue,
     FeasibilitySnapshot,
@@ -32,19 +33,39 @@ class BudgetValidation:
     )
 
 
+def group_cost_minor(
+    amount_minor: int | None, basis: CostBasis | None, travelers: int
+) -> int | None:
+    if amount_minor is None or basis is None:
+        return None
+    return amount_minor * travelers if basis == "per_person" else amount_minor
+
+
+def budget_overrun(
+    summary: BudgetSummary,
+) -> tuple[Literal["BUDGET_EXCEEDED", "ESTIMATED_BUDGET_EXCEEDED"], int] | None:
+    budget = summary.group_budget_minor
+    if budget is None:
+        return None
+    if summary.confirmed_group_minor > budget:
+        return "BUDGET_EXCEEDED", summary.confirmed_group_minor - budget
+    if summary.known_group_minor > budget:
+        return "ESTIMATED_BUDGET_EXCEEDED", summary.known_group_minor - budget
+    return None
+
+
 def _charge(
     kind: Literal["activity", "shared_expense"],
     reference_id: str,
     cost: CostFact,
     travelers: int,
 ) -> BudgetCharge:
-    amount = cost.amount_minor
-    group_amount = (
-        amount * travelers
-        if amount is not None and cost.basis == "per_person"
-        else amount
+    return BudgetCharge(
+        kind,
+        reference_id,
+        cost,
+        group_cost_minor(cost.amount_minor, cost.basis, travelers),
     )
-    return BudgetCharge(kind, reference_id, cost, group_amount)
 
 
 def _issue(
@@ -122,8 +143,8 @@ def validate_budget(snapshot: FeasibilitySnapshot) -> BudgetValidation:
         len(unknown),
     )
     issues: list[FeasibilityIssue] = []
-    group_budget = summary.group_budget_minor
-    if group_budget is None:
+    overrun = budget_overrun(summary)
+    if summary.group_budget_minor is None:
         issues.append(
             _issue(
                 "BUDGET_UNKNOWN",
@@ -133,7 +154,7 @@ def validate_budget(snapshot: FeasibilitySnapshot) -> BudgetValidation:
                 summary,
             )
         )
-    elif confirmed_total > group_budget:
+    elif overrun is not None and overrun[0] == "BUDGET_EXCEEDED":
         issues.append(
             _issue(
                 "BUDGET_EXCEEDED",
@@ -147,10 +168,10 @@ def validate_budget(snapshot: FeasibilitySnapshot) -> BudgetValidation:
                     if c.group_amount_minor is not None and c.group_amount_minor > 0
                 ),
                 summary,
-                confirmed_total - group_budget,
+                overrun[1],
             )
         )
-    elif summary.known_group_minor > group_budget:
+    elif overrun is not None:
         issues.append(
             _issue(
                 "ESTIMATED_BUDGET_EXCEEDED",
@@ -162,7 +183,7 @@ def validate_budget(snapshot: FeasibilitySnapshot) -> BudgetValidation:
                     if c.group_amount_minor is not None and c.group_amount_minor > 0
                 ),
                 summary,
-                summary.known_group_minor - group_budget,
+                overrun[1],
             )
         )
     if unknown:
