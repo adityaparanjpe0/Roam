@@ -4,6 +4,29 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M12 — 2026-12-29 · Developer 2 with Codex
+
+Started clean on `feat/itinerary-editing-and-locking` at M11 commit `ea37fa0`.
+The [itinerary hook](../frontend/src/features/trip/useItinerary.ts) keeps the
+operation draft, warning review and retry state separate from the canonical
+saved itinerary. Manual writes share the existing request slot with reads,
+generation and acceptance. Only a confirmed canonical response updates saved
+data and the owning trip version; a late response cannot roll the version back.
+Trip/account teardown aborts pending requests under the existing keyed boundary.
+
+An ambiguous write retains the same payload and UUID for explicit retry. A
+version conflict preserves the draft and requires canonical reload and explicit
+reapplication. Warning review requires an explicit action and a new key, and
+changing the draft or its version invalidates the review. A successful receipt
+whose snapshot is old confirms the edit without inviting reapplication.
+No editor controls, backend changes, or provider/database/Docker calls.
+
+Node 24.22.3: **74 focused Vitest tests passed across four files** (5.52s).
+Strict TypeScript checking, ESLint, and Git whitespace checks passed. After
+review, **M13 only**: connect the editor and lock actions to these hook methods,
+including explicit acknowledgement and final-removal confirmation. Use the
+hook's reload/reapply path so recovery does not unmount and discard the draft.
+
 ## PR #20 M11 — 2026-12-29 · Developer 2 with Codex
 
 Started clean on `feat/itinerary-editing-and-locking` at M10 commit `dc79a9f`.

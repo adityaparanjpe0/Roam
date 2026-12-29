@@ -1,21 +1,34 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { acceptItinerary, generateItinerary, getItinerary, ItineraryApiError } from '../../api/itineraries'
-import type { AcceptItineraryRequest, GenerateItineraryRequest, ItineraryPreview, SavedItinerary } from '../../api/itineraries'
+import { acceptItinerary, generateItinerary, getItinerary, ItineraryApiError, mutateItinerary } from '../../api/itineraries'
+import type { AcceptItineraryRequest, GenerateItineraryRequest, ItineraryPreview, ManualAcknowledgementDetails, ManualItineraryMutationRequest, ManualOperation, SavedItinerary } from '../../api/itineraries'
+import { manualPayload } from '../../api/manualItinerary'
 
-type Mutation =
+type PlannerMutation =
   | { kind: 'generating'; key: string; payload: GenerateItineraryRequest }
   | { kind: 'accepting'; key: string; payload: AcceptItineraryRequest }
+type ManualMutation = { kind: 'editing'; key: string; payload: ManualItineraryMutationRequest }
+type Mutation = PlannerMutation | ManualMutation
 
 interface Scope {
   tripId: string
   active?: AbortController
   retry?: Mutation
-  acceptedVersion?: number
+  version: number
 }
 
 type SavedState = { status: 'loading' } | { status: 'empty' }
   | { status: 'saved'; itinerary: SavedItinerary } | { status: 'error'; error: ItineraryApiError }
 type Review = { status: 'reviewable' | 'expired'; itinerary: ItineraryPreview }
+
+type Draft = { operation: ManualOperation; baseVersion: number }
+type EditState = { status: 'idle' }
+  | { status: 'success'; appliedVersion: number; replayed: boolean }
+  | (Draft & (
+    { status: 'draft' | 'submitting' }
+    | { status: 'acknowledgement'; details: ManualAcknowledgementDetails }
+    | { status: 'failure' | 'ambiguous'; error: ItineraryApiError }
+    | { status: 'conflict'; error: ItineraryApiError; reloaded: boolean }
+  ))
 
 interface Lifecycle {
   tripId: string
@@ -25,10 +38,11 @@ interface Lifecycle {
   error: ItineraryApiError | null
   canRetry: boolean
   retryOperation: Mutation['kind'] | null
+  edit: EditState
 }
 
 function initial(tripId: string): Lifecycle {
-  return { tripId, saved: { status: 'loading' }, preview: null, activity: 'loading', error: null, canRetry: false, retryOperation: null }
+  return { tripId, saved: { status: 'loading' }, preview: null, activity: 'loading', error: null, canRetry: false, retryOperation: null, edit: { status: 'idle' } }
 }
 
 function retryWithSameKey(error: ItineraryApiError): boolean {
@@ -43,15 +57,36 @@ function expired(preview: ItineraryPreview): boolean {
   return Date.parse(preview.expires_at) <= Date.now()
 }
 
-function load(scope: Scope, update: (apply: (state: Lifecycle) => Lifecycle) => void) {
+function refreshedEdit(edit: EditState, version: number | undefined): EditState {
+  if (!('operation' in edit) || edit.status === 'ambiguous') return edit
+  const draft = { operation: edit.operation, baseVersion: edit.baseVersion }
+  if (edit.status === 'conflict' || version !== draft.baseVersion) {
+    return { ...draft, status: 'conflict', error: new ItineraryApiError('VERSION_CONFLICT'), reloaded: version !== undefined }
+  }
+  return { ...draft, status: 'draft' }
+}
+
+function load(scope: Scope, update: (apply: (state: Lifecycle) => Lifecycle) => void,
+  onCanonical?: (itinerary: SavedItinerary) => void) {
   const controller = new AbortController()
   scope.active = controller
   void getItinerary(scope.tripId, controller.signal).then((itinerary) => {
     if (controller.signal.aborted) return
+    if (itinerary && itinerary.trip_version < scope.version) {
+      const error = new ItineraryApiError('VERSION_CONFLICT')
+      update((state) => ({
+        ...state, activity: 'idle', error,
+        saved: state.saved.status === 'saved' ? state.saved : { status: 'error', error },
+      }))
+      return
+    }
+    if (itinerary) scope.version = itinerary.trip_version
     update((state) => ({
       ...state, activity: 'idle',
       saved: itinerary ? { status: 'saved', itinerary } : { status: 'empty' },
+      edit: refreshedEdit(state.edit, itinerary?.trip_version),
     }))
+    if (itinerary) onCanonical?.(itinerary)
   }).catch((failure: unknown) => {
     if (controller.signal.aborted) return
     const error = failure instanceof ItineraryApiError ? failure : new ItineraryApiError('NETWORK_ERROR')
@@ -63,6 +98,7 @@ function load(scope: Scope, update: (apply: (state: Lifecycle) => Lifecycle) => 
       preview: hide ? null : state.preview,
       canRetry: !hide && state.canRetry,
       retryOperation: hide ? null : state.retryOperation,
+      edit: hide ? { status: 'idle' } : state.edit,
     }))
   }).finally(() => { if (scope.active === controller) scope.active = undefined })
 }
@@ -71,14 +107,15 @@ function load(scope: Scope, update: (apply: (state: Lifecycle) => Lifecycle) => 
  * Mount within the same account-keyed boundary as useSavedTrip. Pass its
  * syncItineraryVersion callback to update the trip snapshot after a save.
  */
-export function useItinerary(tripId: string, tripVersion: number, onAccepted: (itinerary: SavedItinerary) => void) {
+export function useItinerary(tripId: string, tripVersion: number, onAccepted: (itinerary: SavedItinerary) => void,
+  onCanonical = onAccepted) {
   const [lifecycle, setLifecycle] = useState(() => initial(tripId))
   const scopeRef = useRef<Scope | null>(null)
   const state = lifecycle.tripId === tripId ? lifecycle : initial(tripId)
   if (lifecycle.tripId !== tripId) setLifecycle(state)
 
   useLayoutEffect(() => {
-    const scope: Scope = { tripId }
+    const scope: Scope = { tripId, version: 0 }
     scopeRef.current = scope
     load(scope, setLifecycle)
     return () => {
@@ -86,6 +123,21 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
       scope.active?.abort()
     }
   }, [tripId])
+
+  useLayoutEffect(() => {
+    const scope = scopeRef.current
+    if (!scope) return
+    scope.version = Math.max(scope.version, tripVersion)
+    setLifecycle((previous) => {
+      const edit = previous.edit
+      if (!('operation' in edit) || edit.status === 'ambiguous' || edit.status === 'submitting'
+        || edit.status === 'conflict' || edit.baseVersion === scope.version) return previous
+      return { ...previous, edit: {
+        status: 'conflict', operation: edit.operation, baseVersion: edit.baseVersion,
+        error: new ItineraryApiError('VERSION_CONFLICT'), reloaded: false,
+      } }
+    })
+  }, [tripId, tripVersion])
 
   const reviewed = state.preview
   useEffect(() => {
@@ -102,7 +154,7 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
     return scope?.tripId === tripId && !scope.active ? scope : null
   }
 
-  async function mutate(scope: Scope, operation: Mutation) {
+  async function mutate(scope: Scope, operation: PlannerMutation) {
     const controller = new AbortController()
     scope.active = controller
     scope.retry = undefined
@@ -115,10 +167,11 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
         const status = expired(itinerary) ? 'expired' : 'reviewable'
         setLifecycle((previous) => ({ ...previous, activity: 'idle', preview: { status, itinerary } }))
       } else {
-        accepted = await acceptItinerary(tripId, operation.payload, operation.key, controller.signal)
+        const itinerary = await acceptItinerary(tripId, operation.payload, operation.key, controller.signal)
         if (controller.signal.aborted || scopeRef.current !== scope) return
-        const itinerary = accepted
-        scope.acceptedVersion = itinerary.trip_version
+        if (itinerary.trip_version < scope.version) throw new ItineraryApiError('VERSION_CONFLICT')
+        accepted = itinerary
+        scope.version = itinerary.trip_version
         setLifecycle((previous) => ({
           ...previous, activity: 'idle', preview: null,
           saved: previous.saved.status === 'saved' && previous.saved.itinerary.trip_version > itinerary.trip_version
@@ -145,20 +198,21 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
 
   function generate(replaceExisting = false) {
     const scope = idleScope()
-    if (!scope || scope.retry?.kind === 'accepting' || state.saved.status === 'error'
+    if (!scope || 'operation' in state.edit || scope.retry?.kind === 'editing'
+      || scope.retry?.kind === 'accepting' || state.saved.status === 'error'
       || state.error?.code === 'VERSION_CONFLICT') return
     return mutate(scope, {
       kind: 'generating', key: crypto.randomUUID(),
-      payload: { base_version: Math.max(tripVersion, scope.acceptedVersion ?? 0), replace_existing: replaceExisting },
+      payload: { base_version: scope.version, replace_existing: replaceExisting },
     })
   }
 
   function accept(acknowledgeWarnings = false) {
     const scope = idleScope()
-    if (!scope || scope.retry || !reviewed || state.saved.status === 'error' || state.error?.code === 'VERSION_CONFLICT') return
+    if (!scope || 'operation' in state.edit || scope.retry || !reviewed || state.saved.status === 'error' || state.error?.code === 'VERSION_CONFLICT') return
     const preview = reviewed.itinerary
     const error = reviewed.status === 'expired' || expired(preview) ? new ItineraryApiError('PREVIEW_EXPIRED')
-      : preview.trip_version !== Math.max(tripVersion, scope.acceptedVersion ?? 0) ? new ItineraryApiError('VERSION_CONFLICT')
+      : preview.trip_version !== scope.version ? new ItineraryApiError('VERSION_CONFLICT')
       : !preview.validation.save_eligible ? new ItineraryApiError('PREVIEW_NOT_ELIGIBLE')
       : preview.validation.acknowledgement_required && !acknowledgeWarnings ? new ItineraryApiError('ACKNOWLEDGEMENT_REQUIRED')
       : null
@@ -176,14 +230,125 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
     const scope = idleScope()
     if (!scope) return
     setLifecycle((previous) => ({ ...previous, activity: 'loading', error: null }))
-    load(scope, setLifecycle)
+    load(scope, setLifecycle, state.edit.status !== 'idle' ? onCanonical : undefined)
   }
 
   function retry() {
     const scope = idleScope()
-    if (scope?.retry && state.error?.code !== 'AUTHENTICATION_REQUIRED') return mutate(scope, scope.retry)
+    if (scope?.retry && scope.retry.kind !== 'editing' && state.error?.code !== 'AUTHENTICATION_REQUIRED') return mutate(scope, scope.retry)
     if (scope && state.saved.status === 'error') reload()
   }
 
-  return { ...state, generate, accept, retry, reload }
+  function setEditDraft(operation: ManualOperation) {
+    const scope = idleScope()
+    if (!scope || scope.retry || state.saved.status !== 'saved') return
+    const original = state.edit
+    const baseVersion = 'operation' in original ? original.baseVersion : state.saved.itinerary.trip_version
+    // Snapshot the allowed wire fields; edits to caller-owned form objects
+    // cannot change a submitted operation or an ambiguous retry.
+    const draft = { operation: manualPayload({ base_version: baseVersion, operation }).operation, baseVersion }
+    setLifecycle((previous) => ({
+      ...previous,
+      edit: original.status === 'conflict' ? { ...original, ...draft }
+        : baseVersion !== scope.version ? {
+          ...draft, status: 'conflict', error: new ItineraryApiError('VERSION_CONFLICT'), reloaded: false,
+        } : { ...draft, status: 'draft' },
+    }))
+  }
+
+  function discardEdit() {
+    const scope = idleScope()
+    if (!scope) return
+    if (scope.retry?.kind === 'editing') scope.retry = undefined
+    setLifecycle((previous) => ({ ...previous, edit: { status: 'idle' } }))
+  }
+
+  async function sendEdit(scope: Scope, attempt: ManualMutation) {
+    const controller = new AbortController()
+    const { operation, base_version: baseVersion } = attempt.payload
+    const draft = { operation, baseVersion }
+    scope.active = controller
+    scope.retry = undefined
+    setLifecycle((previous) => ({ ...previous, activity: 'editing', error: null, edit: { ...draft, status: 'submitting' } }))
+    let canonical: SavedItinerary | undefined
+    try {
+      const { itinerary, replayed, applied_version } = await mutateItinerary(tripId, attempt.payload, attempt.key, controller.signal)
+      if (controller.signal.aborted || scopeRef.current !== scope) return
+      if (itinerary.trip_version < scope.version) {
+        // The receipt still confirms the command. Don't replace the snapshot
+        // or invite reapplication of a command that already committed.
+        setLifecycle((previous) => ({
+          ...previous, activity: 'idle', preview: null,
+          error: new ItineraryApiError('VERSION_CONFLICT'),
+          edit: { status: 'success', appliedVersion: applied_version, replayed },
+        }))
+        return
+      }
+      scope.version = itinerary.trip_version
+      canonical = itinerary
+      setLifecycle((previous) => ({
+        ...previous, activity: 'idle', preview: null,
+        saved: { status: 'saved', itinerary },
+        edit: { status: 'success', appliedVersion: applied_version, replayed },
+      }))
+    } catch (failure) {
+      if (controller.signal.aborted || scopeRef.current !== scope) return
+      const error = failure instanceof ItineraryApiError ? failure : new ItineraryApiError('NETWORK_ERROR')
+      let edit: EditState
+      if (retryWithSameKey(error)) {
+        scope.retry = attempt
+        edit = { ...draft, status: 'ambiguous', error }
+      } else if (error.code === 'VERSION_CONFLICT' || baseVersion !== scope.version) {
+        scope.version = Math.max(scope.version, error.currentVersion ?? 0)
+        edit = { ...draft, status: 'conflict', error, reloaded: false }
+      } else if (error.code === 'ACKNOWLEDGEMENT_REQUIRED' && error.acknowledgement) {
+        edit = { ...draft, status: 'acknowledgement', details: error.acknowledgement }
+      } else {
+        edit = { ...draft, status: 'failure', error }
+      }
+      const hide = error.code === 'AUTHENTICATION_REQUIRED'
+      setLifecycle((previous) => ({
+        ...previous, activity: 'idle',
+        error: hide ? error : previous.error,
+        saved: hide ? { status: 'error', error } : previous.saved,
+        preview: hide ? null : previous.preview,
+        edit: hide ? { status: 'idle' } : edit,
+      }))
+    } finally {
+      if (scope.active === controller) scope.active = undefined
+    }
+    if (canonical) onCanonical(canonical)
+  }
+
+  function submitEdit(acknowledge = false) {
+    const scope = idleScope()
+    const edit = state.edit
+    if (!scope || scope.retry || state.saved.status !== 'saved'
+      || (edit.status !== 'draft' && edit.status !== 'failure' && edit.status !== 'acknowledgement')
+      || edit.baseVersion !== scope.version || acknowledge !== (edit.status === 'acknowledgement')) return
+    return sendEdit(scope, {
+      kind: 'editing', key: crypto.randomUUID(),
+      payload: {
+        base_version: edit.baseVersion, operation: edit.operation,
+        acknowledgement_token: edit.status === 'acknowledgement' ? edit.details.acknowledgement_token : undefined,
+      },
+    })
+  }
+
+  function retryEdit() {
+    const scope = idleScope()
+    if (scope?.retry?.kind === 'editing') return sendEdit(scope, scope.retry)
+  }
+
+  function reapplyEdit() {
+    const scope = idleScope()
+    const edit = state.edit
+    if (!scope || scope.retry || edit.status !== 'conflict' || !edit.reloaded
+      || state.saved.status !== 'saved' || state.saved.itinerary.trip_version !== scope.version) return
+    setLifecycle((previous) => ({
+      ...previous, edit: { status: 'draft', operation: edit.operation, baseVersion: scope.version },
+    }))
+  }
+
+  return { ...state, generate, accept, retry, reload, setEditDraft, discardEdit, submitEdit, retryEdit, reapplyEdit }
 }

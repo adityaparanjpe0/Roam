@@ -1271,7 +1271,13 @@ timeout and cancellation helpers and never retries automatically. Callers
 retain the request and UUID key for ambiguous-outcome retries. Canonical
 GET/PATCH accept manual schedules, including empty saves; generation and
 acceptance still parse only generated variants. Editor state and controls
-are later milestones.
+are separate milestones. M12 adds editor state in the existing itinerary hook,
+without controls. Drafts and warning acknowledgement are separate from the
+saved snapshot, and manual writes share the generation/acceptance request slot.
+Ambiguous failures retain the original request and key for an explicit retry;
+version conflicts require a canonical reload and explicit reapplication.
+Successful results sync the trip to the canonical snapshot version, not the
+older applied version from a replay. M13 adds the controls.
 
 ## 9. Partial replanning design
 

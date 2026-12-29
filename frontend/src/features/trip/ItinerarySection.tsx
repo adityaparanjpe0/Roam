@@ -70,7 +70,7 @@ function PlanHeader({ headingRef, title, plan, expired, stale }: {
 
 export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onCheckAccount }: Props) {
   const [justSaved, setJustSaved] = useState(false)
-  const lifecycle = useItinerary(trip.id, trip.version, handleAccepted)
+  const lifecycle = useItinerary(trip.id, trip.version, handleAccepted, onAccepted)
   const { activity, error, preview, canRetry, retryOperation } = lifecycle
   const saved = lifecycle.saved.status === 'saved' ? lifecycle.saved.itinerary : null
   const [showSavedFor, setShowSavedFor] = useState<string | null>(null)
