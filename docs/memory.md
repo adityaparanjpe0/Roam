@@ -4,6 +4,28 @@
 > Last updated: 2026-12-28
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M5 — 2026-12-28 · Developer with Codex
+
+Based on approved M4 commit `eeb8be0`. The internal command adapter rejects
+direct edits, moves and removal of locked stops with `LOCKED_ACTIVITY`, even
+with final-removal confirmation. The independent
+[lock invariant](../backend/app/domain/manual_schedule.py) compares each prior
+locked UUID, day ID/date and complete activity record after the proposal.
+Only an explicit unlock may change that stop's flag; other fields and other
+locks stay protected. Position and neighboring activities are not compared.
+Repeated lock/unlock retains `NO_CHANGES`. Generated acceptance and HTTP are
+unchanged; owner authorization remains the future service/route's duty.
+
+109 focused lock, command and M1 contract tests passed. Targeted Ruff
+format/lint, strict mypy and diff whitespace checks passed. No DB, Docker,
+provider or full-suite run.
+
+After approval, **M6 only**: reconcile prior evidence against the proposed
+schedule, preserving applicable facts and invalidating changed directed
+adjacencies or unsupported hours. Keep cost-only user overrides separate from
+place identity and recheck locks after evidence transformations. Do not wire
+HTTP or persist until the later checkpoints.
+
 ## PR #20 M4 — 2026-12-28 · Developer with Codex
 
 Based on approved M3 commit `5eecfe4`. The internal

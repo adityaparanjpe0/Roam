@@ -21,6 +21,7 @@ from app.domain.itinerary_proposals import MAX_ACTIVITIES_PER_DAY
 
 MutationCode = Literal[
     "ACTIVITY_NOT_FOUND",
+    "LOCKED_ACTIVITY",
     "DUPLICATE_ACTIVITY_ID",
     "DUPLICATE_DAY_ID",
     "INVALID_DAY_ORDER",
@@ -131,6 +132,41 @@ class ManualSchedule:
                 if activity.id == activity_id:
                     return day, activity
         raise ManualScheduleError("ACTIVITY_NOT_FOUND")
+
+
+def ensure_locked_activities_preserved(
+    before: ManualSchedule,
+    proposed: ManualSchedule,
+    *,
+    explicitly_unlocked_id: UUID | None = None,
+) -> None:
+    """Protect all prior locks; only an authorized unlock can change its flag.
+
+    Pass the optional ID only for a dedicated unlock command. Even that
+    commitment must retain its identity, day and all other activity fields.
+    Ordering and evidence outside the activity record are deliberately ignored.
+    """
+    protected = {
+        activity.id: (
+            day.id,
+            day.date,
+            replace(activity, locked=False)
+            if activity.id == explicitly_unlocked_id
+            else activity,
+        )
+        for day in before.days
+        for activity in day.activities
+        if activity.locked
+    }
+    if not protected:
+        return
+    for day in proposed.days:
+        for activity in day.activities:
+            expected = protected.pop(activity.id, None)
+            if expected is not None and expected != (day.id, day.date, activity):
+                raise ManualScheduleError("LOCKED_ACTIVITY")
+    if protected:
+        raise ManualScheduleError("LOCKED_ACTIVITY")
 
 
 def _replace_days(schedule: ManualSchedule, *changed: ScheduleDay) -> ManualSchedule:

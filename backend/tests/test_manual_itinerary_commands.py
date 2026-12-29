@@ -13,6 +13,7 @@ from app.domain.manual_schedule import (
     ManualScheduleError,
     ScheduledActivity,
     ScheduleDay,
+    ensure_locked_activities_preserved,
 )
 from app.schemas.itinerary_mutations import ManualItineraryMutationRequest
 from app.services.generation_snapshot import SCHEDULING_POLICY_V1
@@ -272,3 +273,166 @@ def test_trusted_ids_required_and_unique(schedule):
             trusted_activity_id=NEW_STOP,
             trusted_day_id=UUID(int=1),
         )
+
+
+def lock_command(identifier: int, locked: bool):
+    return {
+        "type": "set_activity_lock",
+        "activity_id": UUID(int=identifier),
+        "locked": locked,
+    }
+
+
+@pytest.mark.parametrize(
+    "operation",
+    [
+        edit(title="Gallery"),
+        edit(category="food"),
+        edit(location_label=None),
+        edit(cost={"amount_minor": 0, "basis": "per_person"}),
+        edit(cost={"amount_minor": 1200, "basis": "group"}),
+        edit(cost={"amount_minor": 1200, "basis": "per_person"}),
+        edit(cost=None),
+        move(2, FIRST, "11:00", "12:00"),
+        move(2, SECOND, "10:00", "11:00"),
+        {"type": "remove_activity", "activity_id": UUID(int=2)},
+    ],
+)
+def test_locked_activity_rejects_manual_changes_without_mutation(schedule, operation):
+    locked = apply(schedule, lock_command(2, True))
+    original_days = locked.days
+    with pytest.raises(ManualScheduleError, match="^LOCKED_ACTIVITY$"):
+        apply(locked, operation)
+    assert locked.days is original_days
+    assert locked.find(UUID(int=2))[1] == replace(stop(2, 10), locked=True)
+
+
+def test_final_removal_confirmation_never_overrides_lock(schedule):
+    day = replace(schedule.days[0], activities=(replace(stop(2, 10), locked=True),))
+    locked = replace(schedule, days=(day, schedule.days[1]))
+    removal = {
+        "type": "remove_activity",
+        "activity_id": UUID(int=2),
+        "confirm_empty_itinerary": True,
+    }
+    with pytest.raises(ManualScheduleError, match="^LOCKED_ACTIVITY$"):
+        apply(locked, removal)
+    unlocked = apply(locked, lock_command(2, False))
+    assert apply(unlocked, removal).days[0].activities == ()
+    assert locked.days[0] is day and day.activities[0].locked
+
+
+@pytest.mark.parametrize("origin", ["synthetic", "reviewed", "user_entered"])
+def test_unlock_is_separate_from_edit_for_all_origins(schedule, origin):
+    before = replace(
+        stop(2, 10),
+        origin=origin,
+        candidate_id=None if origin == "user_entered" else "c_fixture123",
+        cost=ActivityCost(0, "group", "user"),
+    )
+    day = replace(schedule.days[0], activities=(before, stop(3, 15)))
+    unlocked = replace(schedule, days=(day, schedule.days[1]))
+    locked = apply(unlocked, lock_command(2, True))
+    with pytest.raises(ManualScheduleError, match="^NO_CHANGES$"):
+        apply(locked, lock_command(2, True))
+    with pytest.raises(ManualScheduleError, match="^LOCKED_ACTIVITY$"):
+        apply(locked, edit(title="Gallery"))
+    unlocked_again = apply(locked, lock_command(2, False))
+    with pytest.raises(ManualScheduleError, match="^NO_CHANGES$"):
+        apply(unlocked_again, lock_command(2, False))
+    assert apply(unlocked_again, edit(title="Gallery")).find(before.id)[1] == replace(
+        before, title="Gallery"
+    )
+
+
+@pytest.mark.parametrize(
+    ("operation", "expected_order"),
+    [
+        (add(FIRST, "09:00", "10:00"), (NEW_STOP, UUID(int=2), UUID(int=3))),
+        ({"type": "remove_activity", "activity_id": UUID(int=2)}, (UUID(int=3),)),
+        (move(2, SECOND, "12:00", "13:00"), (UUID(int=3),)),
+    ],
+)
+def test_neighbor_changes_can_change_locked_sort_position(
+    schedule, operation, expected_order
+):
+    before = apply(schedule, lock_command(3, True))
+    locked_stop = before.find(UUID(int=3))[1]
+    after = apply(before, operation)
+    assert tuple(stop.id for stop in after.days[0].activities) == expected_order
+    assert after.find(locked_stop.id)[1] is locked_stop
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"id": NEW_STOP},
+        {"starts_at": time_on(FIRST, 9)},
+        {"ends_at": time_on(FIRST, 12)},
+        {"title": "Gallery"},
+        {"category": "food"},
+        {"location_label": "Side entrance"},
+        {"cost": ActivityCost(0, "per_person", "confirmed")},
+        {"cost": ActivityCost(1200, "group", "confirmed")},
+        {"cost": ActivityCost(1200, "per_person", "user")},
+        {"notes": "Changed notes"},
+        {"origin": "synthetic"},
+        {"candidate_id": "c_other123"},
+        {"locked": False},
+    ],
+)
+def test_invariant_rejects_indirect_commitment_changes(schedule, changes):
+    before = apply(schedule, lock_command(2, True))
+    day = before.days[0]
+    changed = replace(day.activities[0], **changes)
+    proposed_day = replace(day, activities=(changed, day.activities[1]))
+    proposed = replace(before, days=(proposed_day, before.days[1]))
+    with pytest.raises(ManualScheduleError, match="^LOCKED_ACTIVITY$"):
+        ensure_locked_activities_preserved(before, proposed)
+
+
+@pytest.mark.parametrize("change", ["delete", "day_id", "calendar_date"])
+def test_invariant_detects_lost_commitment_or_day_assignment(schedule, change):
+    before = apply(schedule, lock_command(2, True))
+    day, other_day = before.days
+    if change == "delete":
+        proposed_days = (replace(day, activities=day.activities[1:]), other_day)
+    elif change == "day_id":
+        proposed_days = (replace(day, id=NEW_DAY), other_day)
+    else:
+        proposed_days = (
+            other_day,
+            replace(
+                day,
+                date=THIRD,
+                activities=tuple(
+                    replace(
+                        activity,
+                        starts_at=activity.starts_at + timedelta(days=2),
+                        ends_at=activity.ends_at + timedelta(days=2),
+                    )
+                    for activity in day.activities
+                ),
+            ),
+        )
+    with pytest.raises(ManualScheduleError, match="^LOCKED_ACTIVITY$"):
+        ensure_locked_activities_preserved(before, replace(before, days=proposed_days))
+
+
+def test_explicit_unlock_exempts_only_its_flag_and_preserves_other_locks(schedule):
+    before = apply(apply(schedule, lock_command(2, True)), lock_command(3, True))
+    proposed = apply(before, lock_command(2, False))
+    first, second = proposed.days[0].activities
+    assert not first.locked and second is before.days[0].activities[1]
+
+    for activities in (
+        (replace(first, notes="Changed along with unlock"), second),
+        (first, replace(second, locked=False)),
+    ):
+        tampered_day = replace(proposed.days[0], activities=activities)
+        with pytest.raises(ManualScheduleError, match="^LOCKED_ACTIVITY$"):
+            ensure_locked_activities_preserved(
+                before,
+                replace(proposed, days=(tampered_day, proposed.days[1])),
+                explicitly_unlocked_id=first.id,
+            )

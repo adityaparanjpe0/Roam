@@ -1,4 +1,4 @@
-"""Adapt M1 commands to a pure schedule proposal. Do not wire to HTTP in M4."""
+"""Adapt M1 commands to a protected, otherwise unvalidated schedule proposal."""
 
 from dataclasses import replace
 from typing import assert_never
@@ -9,6 +9,7 @@ from app.domain.manual_schedule import (
     ManualSchedule,
     ManualScheduleError,
     ScheduledActivity,
+    ensure_locked_activities_preserved,
     insert_activity,
     remove_activity,
     update_activity,
@@ -30,10 +31,31 @@ def apply_manual_operation(
     trusted_activity_id: UUID | None = None,
     trusted_day_id: UUID | None = None,
 ) -> ManualSchedule:
-    """Apply one validated command with caller-supplied identity for new rows.
+    """Apply one owner-authorized command without making an evidence verdict."""
+    proposed = _apply_operation(
+        schedule,
+        operation,
+        trusted_activity_id=trusted_activity_id,
+        trusted_day_id=trusted_day_id,
+    )
+    explicitly_unlocked_id = (
+        operation.activity_id
+        if isinstance(operation, SetActivityLock) and not operation.locked
+        else None
+    )
+    ensure_locked_activities_preserved(
+        schedule, proposed, explicitly_unlocked_id=explicitly_unlocked_id
+    )
+    return proposed
 
-    No lock enforcement, source/evidence decision or feasibility verdict yet.
-    """
+
+def _apply_operation(
+    schedule: ManualSchedule,
+    operation: ManualOperation,
+    *,
+    trusted_activity_id: UUID | None,
+    trusted_day_id: UUID | None,
+) -> ManualSchedule:
     if isinstance(operation, AddActivity):
         if trusted_activity_id is None:
             raise ManualScheduleError("MISSING_NEW_ID")
@@ -61,6 +83,8 @@ def apply_manual_operation(
         )
 
     source, before = schedule.find(operation.activity_id)
+    if before.locked and not isinstance(operation, SetActivityLock):
+        raise ManualScheduleError("LOCKED_ACTIVITY")
     if isinstance(operation, RemoveActivity):
         return remove_activity(
             schedule,
