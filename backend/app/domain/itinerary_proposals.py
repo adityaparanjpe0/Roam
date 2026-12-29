@@ -3,6 +3,8 @@
 from dataclasses import dataclass
 from datetime import date
 
+MAX_ACTIVITIES_PER_DAY = 4
+
 
 @dataclass(frozen=True)
 class ActivityProposal:

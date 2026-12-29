@@ -4,6 +4,29 @@
 > Last updated: 2026-12-28
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M4 — 2026-12-28 · Developer with Codex
+
+Based on approved M3 commit `5eecfe4`. The internal
+[manual command adapter](../backend/app/services/manual_itinerary_commands.py)
+applies one validated M1 command to an immutable
+[working schedule](../backend/app/domain/manual_schedule.py). New activity
+and missing-day UUIDs come from the caller. The proposal preserves unaffected
+records, keeps empty days, derives ordering from start time and UUID, and
+requires confirmation for the final removal. Time checks reuse the
+feasibility clock, daily window and duration rules. User cost overrides
+preserve the prior activity/candidate binding without claiming evidence is
+still applicable. The working schedule has no evidence or feasibility verdict;
+keep the pre-edit snapshot separately for later evidence projection.
+
+155 focused command, request and temporal tests passed; Ruff format/lint,
+strict mypy (103 app files), and diff whitespace checks passed. No DB, Docker,
+provider or full backend suite run.
+
+After approval, **M5 only**: enforce lock preservation around command
+application. Require explicit unlock before protected edits, moves or
+removals; distinguish protected fields from derived ordering. Keep the
+proposal internal pending M6 evidence projection and M7 feasibility.
+
 ## PR #20 M3 — 2026-12-28 · Developer with Codex
 
 Based on approved M2 commit `80b04f5`. Canonical GET uses the stored

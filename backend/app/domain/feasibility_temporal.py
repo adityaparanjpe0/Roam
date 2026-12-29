@@ -12,6 +12,7 @@ from zoneinfo import ZoneInfo
 
 from app.domain.feasibility import (
     FeasibilityIssue,
+    FeasibilityPolicy,
     FeasibilitySnapshot,
     IssueCode,
     IssueDetails,
@@ -46,6 +47,28 @@ class TemporalValidation:
 
 
 LocalTimeProblem = Literal["nonexistent", "ambiguous", "out_of_range"]
+DurationProblem = Literal["nonpositive", "too_short", "too_long"]
+
+
+def duration_problem(
+    seconds: float, policy: FeasibilityPolicy
+) -> DurationProblem | None:
+    if seconds <= 0:
+        return "nonpositive"
+    if seconds < policy.min_activity_seconds:
+        return "too_short"
+    if seconds > policy.max_activity_seconds:
+        return "too_long"
+    return None
+
+
+def within_daily_window(start: str, end: str, policy: FeasibilityPolicy) -> bool:
+    start_minute = int(start[:2]) * 60 + int(start[3:])
+    end_minute = int(end[:2]) * 60 + int(end[3:])
+    return (
+        policy.daily_start_minute <= start_minute
+        and end_minute <= policy.daily_end_minute
+    )
 
 
 def resolve_local_time(
@@ -121,15 +144,8 @@ def validate_temporal(snapshot: FeasibilitySnapshot) -> TemporalValidation:
             continue
         for activity in day.activities:
             ids = (activity.candidate_id,)
-            start_minute = int(activity.start_time[:2]) * 60 + int(
-                activity.start_time[3:]
-            )
-            end_minute = int(activity.end_time[:2]) * 60 + int(activity.end_time[3:])
             # Daily policy bounds are wall-clock predicates, not guessed instants.
-            if (
-                start_minute < policy.daily_start_minute
-                or end_minute > policy.daily_end_minute
-            ):
+            if not within_daily_window(activity.start_time, activity.end_time, policy):
                 issues.append(
                     _issue(
                         "OUTSIDE_DAILY_WINDOW",
@@ -163,7 +179,8 @@ def validate_temporal(snapshot: FeasibilitySnapshot) -> TemporalValidation:
                 continue
             interval = ResolvedActivity(activity.candidate_id, day.date, start, end)
             duration = interval.duration_seconds
-            if duration <= 0:
+            problem = duration_problem(duration, policy)
+            if problem == "nonpositive":
                 issues.append(
                     _issue(
                         "INVALID_TIME_RANGE",
@@ -175,7 +192,7 @@ def validate_temporal(snapshot: FeasibilitySnapshot) -> TemporalValidation:
                     )
                 )
                 continue
-            if duration < policy.min_activity_seconds:
+            if problem == "too_short":
                 issues.append(
                     _issue(
                         "INVALID_TIME_RANGE",
@@ -186,7 +203,7 @@ def validate_temporal(snapshot: FeasibilitySnapshot) -> TemporalValidation:
                         required_seconds=policy.min_activity_seconds,
                     )
                 )
-            elif duration > policy.max_activity_seconds:
+            elif problem == "too_long":
                 issues.append(
                     _issue(
                         "INVALID_TIME_RANGE",

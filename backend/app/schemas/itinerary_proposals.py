@@ -14,6 +14,9 @@ from pydantic import (
 )
 
 from app.domain.itinerary_proposals import (
+    MAX_ACTIVITIES_PER_DAY as MAX_ACTIVITIES_PER_DAY,
+)
+from app.domain.itinerary_proposals import (
     ActivityProposal,
     DayProposal,
     ItineraryProposal,
@@ -21,7 +24,6 @@ from app.domain.itinerary_proposals import (
 from app.schemas.trips import TripMetadata
 
 MAX_CANDIDATES = 56
-MAX_ACTIVITIES_PER_DAY = 4
 MAX_ACTIVITIES = 56
 MAX_CONTEXT_BYTES = 65_536
 CandidateID = Annotated[
