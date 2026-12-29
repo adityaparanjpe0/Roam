@@ -49,7 +49,7 @@ function Budget({ budget, synthetic }: { budget: ItineraryBudget; synthetic: boo
     <p className="itinerary-muted">Whole group · {budget.currency}</p>
     <dl>
       <div><dt>Budget</dt><dd>{money(budget.group_budget_minor)}</dd></div>
-      <div><dt>Confirmed costs</dt><dd>{money(budget.confirmed_group_minor)}</dd></div>
+      <div><dt>{'user_group_minor' in budget ? 'Confirmed and user-provided costs' : 'Confirmed costs'}</dt><dd>{money(budget.confirmed_group_minor)}</dd></div>
       <div><dt>Estimated costs</dt><dd>{money(budget.estimated_group_minor)}</dd></div>
       <div className="itinerary-budget-total"><dt>Known subtotal</dt><dd>{money(budget.known_group_minor)}</dd></div>
       {remaining !== null && <div><dt>Budget less known costs</dt><dd>{money(remaining)}</dd></div>}

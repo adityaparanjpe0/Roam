@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, Ref } from 'react'
 import type { ItineraryPreview, SavedItinerary } from '../../api/itineraries'
 import type { TripResponse } from '../../api/trips'
@@ -95,10 +95,20 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
   const planHeading = useRef<HTMLHeadingElement>(null)
   const errorMessage = useRef<HTMLParagraphElement>(null)
   const moveFocus = useRef(false)
+  const editTrigger = useRef<HTMLButtonElement | null>(null)
+  const lockDescriptionPrefix = useId()
 
   useLayoutEffect(() => {
-    if (edit.status === 'success') planHeading.current?.focus()
-  }, [edit.status])
+    if (sessionError && error) {
+      editTrigger.current = null
+      errorMessage.current?.focus()
+    } else if (!editing && editTrigger.current) {
+      const trigger = editTrigger.current
+      editTrigger.current = null
+      if (trigger.isConnected && !trigger.disabled) trigger.focus()
+      else (planHeading.current ?? mainHeading.current)?.focus()
+    }
+  }, [editing, error, sessionError])
 
   useLayoutEffect(() => {
     if (!moveFocus.current || busy) return
@@ -134,8 +144,9 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
     lifecycle.reload()
   }
 
-  function openForm(selection: EditFormSelection) {
+  function openForm(selection: EditFormSelection, trigger: HTMLButtonElement) {
     if (!saved || !canEdit) return
+    editTrigger.current = trigger
     lifecycle.discardEdit()
     setForm({ selection, version: saved.trip_version })
   }
@@ -143,7 +154,6 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
   function cancelEdit() {
     lifecycle.discardEdit()
     setForm(null)
-    planHeading.current?.focus()
   }
 
   const status = activity === 'loading' ? 'Loading itinerary…'
@@ -172,7 +182,7 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
       <div className="itinerary-buttons">
         {sessionError ? <button type="button" className="itinerary-button itinerary-secondary" onClick={onCheckAccount}>
           Recheck sign-in
-        </button> : versionConflict ? <button type="button" className="itinerary-button itinerary-secondary" onClick={onReloadTrip}>
+        </button> : versionConflict ? <button type="button" className="itinerary-button itinerary-secondary" onClick={reviewingEdit ? reload : onReloadTrip}>
           Reload trip and itinerary
         </button> : canRetry ? <button type="button" className="itinerary-button itinerary-secondary" disabled={busy} onClick={retry}>
           {retryingSave ? 'Retry saving the same preview' : 'Retry the same generation'}
@@ -193,7 +203,7 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
       {!showPreview && form && edit.status !== 'success' && <ItineraryEditForm
         selection={form.selection} active={!reviewingEdit} trip={trip} onCancel={cancelEdit}
         onReview={(operation) => lifecycle.setEditDraft(operation, form.version)} />}
-      {!showPreview && reviewingEdit && <ItineraryEditReview lifecycle={lifecycle} onCancel={cancelEdit}
+      {!showPreview && reviewingEdit && <ItineraryEditReview lifecycle={lifecycle} onCancel={cancelEdit} onCheckAccount={onCheckAccount}
         onChangeDetails={form ? () => {
           setForm({ ...form, version: edit.baseVersion })
           lifecycle.discardEdit()
@@ -201,19 +211,21 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
       <ItineraryPlan key={`plan-${shown.generation_id}`} plan={shown}
         dayActions={shown.state === 'saved' ? (date) => <div className="itinerary-edit-actions">
           <button type="button" className="itinerary-button itinerary-secondary" disabled={!canEdit}
-            onClick={() => openForm({ kind: 'add', date: date ?? trip.start_date })}>Add activity</button>
+            onClick={(event) => openForm({ kind: 'add', date: date ?? trip.start_date }, event.currentTarget)}>Add activity</button>
         </div> : undefined}
         activityActions={shown.state === 'saved' ? (stop, date) => {
           const locked = 'locked' in stop && stop.locked
+          const lockedDescription = locked ? `${lockDescriptionPrefix}-${stop.id}` : undefined
           return <>
-            {locked && <p className="itinerary-lock-note"><strong>Locked.</strong> Unlock to edit, move, or remove this activity.</p>}
+            {locked && <p id={lockedDescription} className="itinerary-lock-note"><strong>Locked.</strong> Unlock to edit, move, or remove this activity.</p>}
             <div className="itinerary-edit-actions">
               <button className="itinerary-button itinerary-secondary" type="button" disabled={!canEdit || locked}
-                aria-label={`Edit ${stop.title}`} onClick={() => openForm({ kind: 'edit', date, activity: stop })}>Edit</button>
+                aria-label={`Edit ${stop.title}`} onClick={(event) => openForm({ kind: 'edit', date, activity: stop }, event.currentTarget)}>Edit</button>
               <button className="itinerary-button itinerary-secondary" type="button" disabled={!canEdit || locked}
-                aria-label={`Move ${stop.title}`} onClick={() => openForm({ kind: 'move', date, activity: stop })}>Move</button>
+                aria-label={`Move ${stop.title}`} onClick={(event) => openForm({ kind: 'move', date, activity: stop }, event.currentTarget)}>Move</button>
               <button className="itinerary-button itinerary-secondary" type="button" disabled={!canEdit || locked}
-                aria-label={`Remove ${stop.title}`} onClick={() => {
+                aria-label={`Remove ${stop.title}`} onClick={(event) => {
+                  editTrigger.current = event.currentTarget
                   setForm(null)
                   lifecycle.setEditDraft({
                     type: 'remove_activity', activity_id: stop.id,
@@ -221,7 +233,8 @@ export default function ItinerarySection({ trip, onAccepted, onReloadTrip, onChe
                   })
                 }}>Remove</button>
               <button className="itinerary-button itinerary-secondary" type="button" disabled={!canEdit}
-                aria-label={`${locked ? 'Unlock' : 'Lock'} ${stop.title}`} onClick={() => {
+                aria-label={`${locked ? 'Unlock' : 'Lock'} ${stop.title}`} aria-describedby={lockedDescription} onClick={(event) => {
+                  editTrigger.current = event.currentTarget
                   setForm(null)
                   lifecycle.setEditDraft({ type: 'set_activity_lock', activity_id: stop.id, locked: !locked })
                 }}>{locked ? 'Unlock' : 'Lock'}</button>

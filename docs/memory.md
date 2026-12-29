@@ -4,6 +4,33 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M14 — 2026-12-29 · Returning developer with Codex
+
+Based on M13 commit `46d0aac`. Review shows before/proposed detail, local
+time and cost basis. Draft fields survive warning review and rejected writes;
+changing them discards the old acknowledgement. A stale edit reloads then
+requires explicit reapplication; unavailable or newly locked targets cannot be
+reapplied, and a removal that becomes final needs fresh confirmation. Ambiguous
+writes still retry only the original payload/key. Focus returns to the enabled
+trigger or saved-itinerary heading; expired sessions hide data and focus the
+sign-in error. Manual budget labels distinguish user-provided from provider-only
+costs without changing accounting.
+
+Pinned Node 24.22.3 in the cached, network-isolated image: **568 Vitest tests
+passed across 28 files**; typecheck, ESLint, production build and diff check
+passed. Offline Chromium mocked-HTTP fixture completed add/edit/move,
+lock/unlock, final removal, warning acknowledgement, stale reapplication and
+ambiguous same-key retry. Checked focus, Tab/Enter and layout at
+320/375/768/1280/1440 CSS px, including 200% browser zoom; date/time input
+values were set by the harness. Inspected
+[five fixture screenshots](screenshots/pr20-m14/). No manual screen-reader
+pass, live OAuth, backend/DB suite, providers or image rebuild.
+
+After approval, **M15 only**: verify the authenticated full-stack edit and
+reload on isolated PostgreSQL with offline providers, run final regression
+gates, and record the limits of the evidence and outstanding assistive
+technology review.
+
 ## PR #20 M13 — 2026-12-29 · Returning developer with Codex
 
 Based on M12 commit `a757dac`. The saved itinerary now exposes add, edit,

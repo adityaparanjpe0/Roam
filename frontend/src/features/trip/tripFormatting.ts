@@ -7,6 +7,13 @@ export function formatTripDate(value: string): string {
   return calendarFormatter.format(new Date(`${value}T00:00:00Z`))
 }
 
+/** Format a stored instant for a local-time input or an edit comparison. */
+export function formatTripLocalTime(instant: string, timezone: string): string {
+  return new Intl.DateTimeFormat('en-GB', {
+    timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).format(new Date(instant))
+}
+
 /** Inclusive calendar days; UTC arithmetic avoids daylight-saving transitions. */
 export function tripDurationDays(start: string, end: string): number {
   return (Date.parse(`${end}T00:00:00Z`) - Date.parse(`${start}T00:00:00Z`)) / 86_400_000 + 1

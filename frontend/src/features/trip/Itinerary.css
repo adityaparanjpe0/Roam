@@ -210,4 +210,22 @@
 }
 
 .itinerary-edit-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-block: var(--space-1); }
+.itinerary-edit-actions .itinerary-button { min-inline-size: min(100%, 2.75rem); }
 .itinerary-lock-note { color: var(--color-accent); font-size: .875rem; }
+
+.itinerary-edit-changes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: var(--space-1) var(--space-2);
+  margin-block: var(--space-2);
+}
+
+.itinerary-edit-changes > div {
+  min-inline-size: 0;
+  border-block-start: 1px solid var(--color-border);
+  padding-block-start: .375rem;
+}
+
+.itinerary-edit-changes dt { font-weight: 650; }
+.itinerary-edit-changes dd { margin: 0; }
+.itinerary-edit-changes dd span { color: var(--color-muted); }

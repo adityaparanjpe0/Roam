@@ -3,18 +3,13 @@ import type { FormEvent } from 'react'
 import type { ItineraryActivity } from '../../api/itineraries'
 import type { ManualOperation } from '../../api/manualItinerary'
 import type { TripResponse } from '../../api/trips'
+import { formatTripLocalTime } from './tripFormatting'
 
 export type EditFormSelection =
   | { kind: 'add'; date: string }
   | { kind: 'edit' | 'move'; date: string; activity: ItineraryActivity }
 
 const CATEGORIES = ['sightseeing', 'food', 'culture', 'outdoors', 'shopping', 'other'] as const
-
-function localTime(instant: string, timezone: string) {
-  return new Intl.DateTimeFormat('en-GB', {
-    timeZone: timezone, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
-  }).format(new Date(instant))
-}
 
 export default function ItineraryEditForm({ selection, trip, active, onReview, onCancel }: {
   selection: EditFormSelection
@@ -29,8 +24,10 @@ export default function ItineraryEditForm({ selection, trip, active, onReview, o
   const amount = stop?.estimated_cost_minor == null ? '' : (stop.estimated_cost_minor / 100).toFixed(2)
   const basis = stop?.cost_basis ?? (stop ? '' : 'per_person')
   const heading = useRef<HTMLHeadingElement>(null)
+  const errorMessage = useRef<HTMLParagraphElement>(null)
   const [error, setError] = useState('')
   useEffect(() => { if (active) heading.current?.focus() }, [active])
+  useEffect(() => { if (active && error) errorMessage.current?.focus() }, [active, error])
 
   function review(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -104,12 +101,12 @@ export default function ItineraryEditForm({ selection, trip, active, onReview, o
       </>}
       {scheduling && <>
         <label>Date<input type="date" name="date" required min={trip.start_date} max={trip.end_date} defaultValue={selection.date} /></label>
-        <label>Start time<input name="start" type="time" required defaultValue={stop ? localTime(stop.starts_at, trip.timezone) : ''} /></label>
-        <label>End time<input name="end" type="time" required defaultValue={stop ? localTime(stop.ends_at, trip.timezone) : ''} /></label>
+        <label>Start time<input name="start" type="time" required defaultValue={stop ? formatTripLocalTime(stop.starts_at, trip.timezone) : ''} /></label>
+        <label>End time<input name="end" type="time" required defaultValue={stop ? formatTripLocalTime(stop.ends_at, trip.timezone) : ''} /></label>
       </>}
     </div>
     {scheduling && <p className="itinerary-muted">Local time: {trip.timezone}</p>}
-    {error && <p role="alert" className="itinerary-review-note">{error}</p>}
+    {error && <p ref={errorMessage} tabIndex={-1} role="alert" className="itinerary-review-note">{error}</p>}
     <div className="itinerary-edit-actions">
       <button className="itinerary-button itinerary-primary" type="submit">Review change</button>
       <button className="itinerary-button itinerary-secondary" type="button" onClick={onCancel}>Cancel</button>

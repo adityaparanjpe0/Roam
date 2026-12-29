@@ -345,8 +345,14 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
     const edit = state.edit
     if (!scope || scope.retry || edit.status !== 'conflict' || !edit.reloaded
       || state.saved.status !== 'saved' || state.saved.itinerary.trip_version !== scope.version) return
+    const operation = edit.operation
+    const refreshedOperation = operation.type === 'remove_activity' ? {
+      ...operation,
+      // Reapply returns to review, so a newly final removal still needs a click.
+      confirm_empty_itinerary: state.saved.itinerary.days.reduce((count, day) => count + day.activities.length, 0) === 1,
+    } : operation
     setLifecycle((previous) => ({
-      ...previous, edit: { status: 'draft', operation: edit.operation, baseVersion: scope.version },
+      ...previous, edit: { status: 'draft', operation: refreshedOperation, baseVersion: scope.version },
     }))
   }
 
