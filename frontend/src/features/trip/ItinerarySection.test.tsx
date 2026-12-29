@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { deferred } from '../../test/deferred'
-import { CSRF, errorResponse, multiDayPreview, OTHER_TRIP_ID, previewFixture, reviewedFixture, savedFixture, TRIP_ID } from '../../test/itineraryFixtures'
+import { CSRF, errorResponse, GENERATION_ID, multiDayPreview, OTHER_TRIP_ID, previewFixture, REQUEST_KEY, reviewedFixture, savedFixture, TRIP_ID } from '../../test/itineraryFixtures'
 import { savedTrip } from '../../test/tripFixtures'
 import ItinerarySection from './ItinerarySection'
 
@@ -109,6 +109,7 @@ test('keeps a saved itinerary on generation failure and can switch away from a r
   expect(screen.getByRole('heading', { name: 'Synthetic lunch' })).toBeInTheDocument()
   fireEvent.click(screen.getByRole('button', { name: 'Retry the same generation' }))
   expect(await screen.findByRole('heading', { name: 'Unsaved preview' })).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Add activity' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Replace saved itinerary' })).toBeDisabled()
   fireEvent.click(screen.getByRole('button', { name: 'View saved itinerary' }))
   expect(screen.getByRole('heading', { name: 'Saved itinerary' })).toHaveFocus()
@@ -290,4 +291,183 @@ test('keeps a preview readable but removes its save control when the trip versio
   expect(screen.queryByRole('button', { name: 'Save itinerary' })).not.toBeInTheDocument()
   expect(screen.getByRole('button', { name: 'Generate a new preview' })).toBeEnabled()
   expect(fetchMock).toHaveBeenCalledTimes(2)
+})
+
+function manualSave(version: number, stops: { title: string; locked?: boolean; date?: string }[]) {
+  const base = previewFixture()
+  const date = stops[0]?.date ?? '2030-01-01'
+  const activities = stops.map((stop, index) => ({
+    ...base.days[0].activities[0], id: index ? GENERATION_ID : REQUEST_KEY,
+    title: stop.title, starts_at: `${date}T${15 + 2 * index}:00:00Z`,
+    ends_at: `${date}T${16 + 2 * index}:00:00Z`,
+    origin: 'user_entered', locked: stop.locked ?? false, source: null, hours_status: 'unknown',
+    estimated_cost_minor: 0, cost_basis: 'group', cost_certainty: 'user',
+    travel_from_previous: index ? { status: 'unavailable', mode: 'walking', duration_seconds: null, buffer_seconds: 900 } : null,
+  }))
+  const issues = activities.map((item) => ({
+    code: 'HOURS_UNKNOWN', severity: 'warning', activity_ids: [item.id], message: 'Opening hours unknown.',
+  }))
+  if (activities.length > 1) issues.push({
+    code: 'ROUTE_UNVERIFIED', severity: 'warning', activity_ids: [activities[1].id], message: 'Travel unknown.',
+  })
+  return {
+    ...base, trip_version: version, state: 'saved', data_mode: 'manual',
+    historical_generation: { data_mode: 'synthetic', model_mode: 'mock', saved_at: '2030-01-01T12:00:00Z' },
+    days: [{ ...base.days[0], date, activities }],
+    budget: { ...base.budget, unknown_cost_count: 0, user_group_minor: 0 },
+    validation: {
+      status: activities.length ? 'UNVERIFIED' : 'FEASIBLE', issues,
+      coverage: base.validation.coverage.map(({ category }) => ({
+        category, status: category === 'hours' && activities.length || category === 'travel' && activities.length > 1
+          ? 'unverified' : category === 'budget' || category === 'temporal' && activities.length || category === 'overlap' && activities.length > 1
+            ? 'passed' : 'not_applicable',
+      })),
+    },
+  }
+}
+
+function renderEditor() {
+  return render(<ItinerarySection trip={{ ...trip, timezone: 'America/New_York', start_date: '2030-01-01', end_date: '2030-01-02' }}
+    onAccepted={onAccepted} onReloadTrip={onReloadTrip} onCheckAccount={onCheckAccount} />)
+}
+
+function mutationResult(version: number, stops: Parameters<typeof manualSave>[1]) {
+  return Response.json({ applied_version: version, replayed: false, itinerary: manualSave(version, stops) })
+}
+
+function lastPayload() {
+  return JSON.parse(String(fetchMock.mock.lastCall?.[1]?.body))
+}
+
+function field(label: string | RegExp, value: string) {
+  fireEvent.change(screen.getByLabelText(label), { target: { value } })
+}
+
+test('adds a zero-cost activity to an empty saved day and waits for canonical confirmation', async () => {
+  const pending = deferred<Response>()
+  fetchMock.mockResolvedValueOnce(Response.json(manualSave(1, []))).mockReturnValueOnce(pending.promise)
+  renderEditor()
+  fireEvent.click(await screen.findByRole('button', { name: 'Add activity' }))
+  expect(screen.getByRole('heading', { name: 'Saved itinerary' })).toBeInTheDocument()
+  expect(screen.queryByText('No saved itinerary yet')).not.toBeInTheDocument()
+  field('Activity name', 'Market')
+  field('Start time', '10:00')
+  field('End time', '11:00')
+  field(/^Cost \(/, '0')
+  field('Cost basis', 'group')
+  fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
+  const save = screen.getByRole('button', { name: 'Save change' })
+  fireEvent.click(save)
+  fireEvent.click(save)
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  expect(lastPayload()).toMatchObject({
+    base_version: 1,
+    operation: {
+      type: 'add_activity', date: '2030-01-01', title: 'Market',
+      start_time: '10:00', end_time: '11:00', cost: { amount_minor: 0, basis: 'group' },
+    },
+  })
+  expect(screen.queryByRole('heading', { name: 'Market' })).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toHaveTextContent('Saving itinerary change')
+  await act(async () => { pending.resolve(mutationResult(2, [{ title: 'Market' }])) })
+  expect(await screen.findByRole('heading', { name: 'Market' })).toBeInTheDocument()
+  expect(screen.getByText(/USD 0.00 · user-provided · whole group/)).toBeInTheDocument()
+  expect(onAccepted).toHaveBeenCalledOnce()
+})
+
+test('submits detail and local-time changes separately, preserving the stable ID', async () => {
+  fetchMock.mockResolvedValueOnce(Response.json(manualSave(1, [{ title: 'Market' }])))
+    .mockResolvedValueOnce(mutationResult(2, [{ title: 'Gallery' }]))
+    .mockResolvedValueOnce(mutationResult(3, [{ title: 'Gallery', date: '2030-01-02' }]))
+  renderEditor()
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Market' }))
+  field('Activity name', 'Gallery')
+  fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save change' }))
+  expect(await screen.findByRole('heading', { name: 'Gallery' })).toBeInTheDocument()
+  expect(lastPayload().operation).toEqual({
+    type: 'edit_activity', activity_id: REQUEST_KEY, changes: { title: 'Gallery' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: 'Move Gallery' }))
+  expect(screen.getByLabelText('Start time')).toHaveValue('10:00')
+  field('Date', '2030-01-02')
+  fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save change' }))
+  expect(await screen.findByText('Jan 2, 2030')).toBeInTheDocument()
+  expect(lastPayload()).toEqual({
+    base_version: 2, operation: {
+      type: 'move_activity', activity_id: REQUEST_KEY, date: '2030-01-02', start_time: '10:00', end_time: '11:00',
+    },
+  })
+})
+
+test('locks separately, blocks activity edits, unlocks, then confirms final removal', async () => {
+  fetchMock.mockResolvedValueOnce(Response.json(manualSave(1, [{ title: 'Market' }])))
+    .mockResolvedValueOnce(mutationResult(2, [{ title: 'Market', locked: true }]))
+    .mockResolvedValueOnce(mutationResult(3, [{ title: 'Market' }]))
+    .mockResolvedValueOnce(mutationResult(4, []))
+  renderEditor()
+  fireEvent.click(await screen.findByRole('button', { name: 'Lock Market' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Lock activity' }))
+  const unlock = await screen.findByRole('button', { name: 'Unlock Market' })
+  expect(screen.getByText(/Unlock to edit, move, or remove/)).toBeInTheDocument()
+  for (const action of ['Edit', 'Move', 'Remove']) {
+    expect(screen.getByRole('button', { name: `${action} Market` })).toBeDisabled()
+  }
+  fireEvent.click(unlock)
+  fireEvent.click(screen.getByRole('button', { name: 'Unlock activity' }))
+  const remove = await screen.findByRole('button', { name: 'Remove Market' })
+  expect(remove).toBeEnabled()
+  expect(lastPayload().operation).toEqual({ type: 'set_activity_lock', activity_id: REQUEST_KEY, locked: false })
+  fireEvent.click(remove)
+  expect(screen.getByText(/removes the final activity/)).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Remove activity' }))
+  expect(await screen.findByText('No activities on this day.')).toBeInTheDocument()
+  expect(lastPayload().operation).toEqual({ type: 'remove_activity', activity_id: REQUEST_KEY, confirm_empty_itinerary: true })
+  expect(screen.getByRole('button', { name: 'Add activity' })).toBeEnabled()
+})
+
+test('requires warning acknowledgement and retries with a fresh idempotency key', async () => {
+  fetchMock.mockResolvedValueOnce(Response.json(manualSave(1, [{ title: 'Market' }])))
+    .mockResolvedValueOnce(errorResponse('ACKNOWLEDGEMENT_REQUIRED', 409, {
+      base_version: 1, acknowledgement_token: 'a'.repeat(64),
+      findings: [{ code: 'HOURS_UNKNOWN', date: '2030-01-01', activity_ids: [REQUEST_KEY], includes_new_activity: false }],
+    }))
+    .mockResolvedValueOnce(mutationResult(2, [{ title: 'Gallery' }]))
+  renderEditor()
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Market' }))
+  field('Activity name', 'Gallery')
+  fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save change' }))
+  const acknowledge = await screen.findByRole('button', { name: 'Acknowledge and save' })
+  expect(screen.getByRole('heading', { name: 'Market' })).toBeInTheDocument()
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+  fireEvent.click(acknowledge)
+  expect(await screen.findByRole('heading', { name: 'Gallery' })).toBeInTheDocument()
+  expect(lastPayload().acknowledgement_token).toBe('a'.repeat(64))
+  expect(new Headers(fetchMock.mock.calls[2][1]?.headers).get('Idempotency-Key'))
+    .not.toBe(new Headers(fetchMock.mock.calls[1][1]?.headers).get('Idempotency-Key'))
+})
+
+test('reloads a stale edit without losing it or automatically sending it again', async () => {
+  fetchMock.mockResolvedValueOnce(Response.json(manualSave(1, [{ title: 'Market' }])))
+    .mockResolvedValueOnce(errorResponse('VERSION_CONFLICT', 409, { current_version: 2 }))
+    .mockResolvedValueOnce(Response.json(manualSave(2, [{ title: 'Newer market' }])))
+    .mockResolvedValueOnce(mutationResult(3, [{ title: 'Gallery' }]))
+  renderEditor()
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit Market' }))
+  field('Activity name', 'Gallery')
+  fireEvent.click(screen.getByRole('button', { name: 'Review change' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Save change' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Reload saved itinerary' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Review change again' }))
+  expect(screen.getByRole('heading', { name: 'Newer market' })).toBeInTheDocument()
+  expect(onReloadTrip).not.toHaveBeenCalled()
+  expect(fetchMock).toHaveBeenCalledTimes(3)
+  fireEvent.click(screen.getByRole('button', { name: 'Save change' }))
+  expect(await screen.findByRole('heading', { name: 'Gallery' })).toBeInTheDocument()
+  expect(lastPayload()).toEqual({
+    base_version: 2, operation: { type: 'edit_activity', activity_id: REQUEST_KEY, changes: { title: 'Gallery' } },
+  })
 })

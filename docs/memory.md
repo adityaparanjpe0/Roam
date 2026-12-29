@@ -4,6 +4,25 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M13 — 2026-12-29 · Returning developer with Codex
+
+Based on M12 commit `a757dac`. The saved itinerary now exposes add, edit,
+move, remove and explicit lock/unlock controls. An inline form reviews one
+operation at a time; final removal requires confirmation and retains the
+empty saved itinerary. Drafts capture the version at form opening. The existing
+hook still owns network state, same-key retry, acknowledgement and canonical
+reload/reapply; edits do not unmount the trip editor or optimistically rewrite
+the timeline. Generated previews are read-only. Known amounts with unknown
+basis remain visible and historical reviewed attribution is labeled separately.
+
+Node 24.22.3: 71 focused Vitest tests passed across four files. Typecheck,
+ESLint and diff whitespace checks passed. Used a network-isolated cached image
+with no rebuild. No live browser visual check, backend/DB suite or provider call.
+
+After approval, **M14 only**: refine error recovery, keyboard/focus and screen
+reader behavior, and verify responsive layouts and zoom with offline fixtures.
+Leave full-stack qualification to M15.
+
 ## PR #20 M12 — 2026-12-29 · Developer 2 with Codex
 
 Started clean on `feat/itinerary-editing-and-locking` at M11 commit `ea37fa0`.

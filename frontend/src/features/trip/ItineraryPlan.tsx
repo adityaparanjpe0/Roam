@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import type { ReactNode } from 'react'
 import type { ItineraryActivity, ItineraryBudget, ItineraryPreview, ItineraryWarning, SavedItinerary } from '../../api/itineraries'
 import { formatTripBudget, formatTripDate } from './tripFormatting'
 
@@ -80,30 +81,40 @@ function Warnings({ plan }: { plan: Plan }) {
   </div>
 }
 
-export default function ItineraryPlan({ plan }: { plan: Plan }) {
+export default function ItineraryPlan({ plan, dayActions, activityActions }: {
+  plan: Plan
+  dayActions?: (date?: string) => ReactNode
+  activityActions?: (stop: ItineraryActivity, date: string) => ReactNode
+}) {
   const [dayId, setDayId] = useState(plan.days[0]?.id)
   const dayIndex = Math.max(0, plan.days.findIndex((day) => day.id === dayId))
   const day = plan.days[dayIndex]
   const clock = tripClock(plan.timezone)
   const zone = clock.resolvedOptions().timeZone
   const hoursChecked = plan.validation.coverage.some((check) => check.category === 'hours' && check.status === 'passed')
-  if (!day) return <p>No activities are saved in this itinerary.</p>
+  const provenance = plan.data_mode === 'manual' ? plan.historical_generation : plan
+  if (!day) return <>
+    <p>No activities are saved in this itinerary.</p>
+    {dayActions?.()}
+  </>
 
   return <>
-    {plan.data_mode === 'manual' ? null : plan.data_mode === 'reviewed' ? <div className="itinerary-sources">
-      <p><strong>Reviewed places.</strong> {plan.model_mode === 'mock'
-        ? 'This itinerary was proposed in demo mode, without live AI.'
-        : 'This itinerary was proposed using live AI (Groq).'}</p>
-      <p className="itinerary-muted">Attribution: {plan.attribution}</p>
+    {provenance.data_mode === 'reviewed' ? <div className="itinerary-sources">
+      <p><strong>{plan.data_mode === 'manual' ? 'Original plan used reviewed places.' : 'Reviewed places.'}</strong> {provenance.model_mode === 'mock'
+        ? 'The proposal was generated in demo mode, without live AI.'
+        : 'The proposal was generated using live AI (Groq).'}</p>
+      <p className="itinerary-muted">Attribution: {provenance.attribution}</p>
       <details>
         <summary>Evidence dates and limitations</summary>
         <dl>
-          <div><dt>Evidence reviewed</dt><dd><EvidenceTime value={plan.evidence_as_of} /></dd></div>
-          <div><dt>Evidence valid until</dt><dd><EvidenceTime value={plan.evidence_fresh_until} /></dd></div>
+          <div><dt>Evidence reviewed</dt><dd><EvidenceTime value={provenance.evidence_as_of} /></dd></div>
+          <div><dt>Evidence valid until</dt><dd><EvidenceTime value={provenance.evidence_fresh_until} /></dd></div>
         </dl>
         <p className="itinerary-muted">These are historical evidence dates, not a live check of hours, prices, or availability.</p>
       </details>
-    </div> : <p className="itinerary-sources"><strong>Synthetic demonstration.</strong> Stops, routes, and costs are fictional, not destination recommendations.</p>}
+    </div> : plan.data_mode === 'manual'
+      ? <p className="itinerary-sources">The original itinerary used fictional demo data.</p>
+      : <p className="itinerary-sources"><strong>Synthetic demonstration.</strong> Stops, routes, and costs are fictional, not destination recommendations.</p>}
     <div className="itinerary-plan-grid">
       <div className="itinerary-schedule">
         {plan.days.length > 1 && <nav className="itinerary-days" aria-label="Itinerary days">
@@ -117,6 +128,8 @@ export default function ItineraryPlan({ plan }: { plan: Plan }) {
           <h4>Day {dayIndex + 1} <span>· <time dateTime={day.date}>{formatTripDate(day.date)}</time></span></h4>
           <p className="itinerary-muted">Times shown in {zone === plan.timezone || zone !== 'UTC' ? plan.timezone : 'UTC'}</p>
         </div>
+        {dayActions?.(day.date)}
+        {!day.activities.length && <p className="itinerary-muted">No activities on this day.</p>}
         <ol className="itinerary-timeline" aria-label={`Day ${dayIndex + 1} activities`}>
           {day.activities.map((activity, index) => {
             const next = day.activities[index + 1]
@@ -139,8 +152,10 @@ export default function ItineraryPlan({ plan }: { plan: Plan }) {
                   <p className="itinerary-stop-facts">
                     <span>{duration((Date.parse(activity.ends_at) - Date.parse(activity.starts_at)) / 1000)}</span>
                     <span>{plan.data_mode === 'reviewed' ? reviewedCost(activity, plan.budget.currency)
-                      : activity.estimated_cost_minor === null || activity.cost_basis === null ? 'Cost unknown'
-                      : `${formatTripBudget(activity.estimated_cost_minor, plan.budget.currency)} · ${activity.cost_certainty} ${activity.cost_basis === 'group' ? 'group cost' : 'per person'}`}</span>
+                      : activity.estimated_cost_minor === null ? 'Cost unknown'
+                      : plan.data_mode === 'manual'
+                        ? `${formatTripBudget(activity.estimated_cost_minor, plan.budget.currency)} · ${activity.cost_certainty === 'user' ? 'user-provided' : activity.cost_certainty} · ${activity.cost_basis === null ? 'basis unknown' : activity.cost_basis === 'group' ? 'whole group' : 'per person'}`
+                        : `${formatTripBudget(activity.estimated_cost_minor, plan.budget.currency)} · ${activity.cost_certainty} ${activity.cost_basis === 'group' ? 'group cost' : 'per person'}`}</span>
                     {'hours_status' in activity
                       ? <span>{activity.hours_status === 'verified' ? 'Scheduled against reviewed hours' : 'Opening hours unknown'}</span>
                       : hoursChecked && <span>Demo hours checked</span>}
@@ -152,6 +167,7 @@ export default function ItineraryPlan({ plan }: { plan: Plan }) {
                   {warnings.length > 0 && <ul className="itinerary-stop-warnings">
                     {warnings.map((code) => <li key={code}>{WARNINGS[code]}</li>)}
                   </ul>}
+                  {activityActions?.(activity, day.date)}
                 </div>
               </article>
               {travel && <p className="itinerary-travel">

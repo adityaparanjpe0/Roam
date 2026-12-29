@@ -239,11 +239,11 @@ export function useItinerary(tripId: string, tripVersion: number, onAccepted: (i
     if (scope && state.saved.status === 'error') reload()
   }
 
-  function setEditDraft(operation: ManualOperation) {
+  function setEditDraft(operation: ManualOperation, openedVersion?: number) {
     const scope = idleScope()
     if (!scope || scope.retry || state.saved.status !== 'saved') return
     const original = state.edit
-    const baseVersion = 'operation' in original ? original.baseVersion : state.saved.itinerary.trip_version
+    const baseVersion = 'operation' in original ? original.baseVersion : openedVersion ?? state.saved.itinerary.trip_version
     // Snapshot the allowed wire fields; edits to caller-owned form objects
     // cannot change a submitted operation or an ambiguous retry.
     const draft = { operation: manualPayload({ base_version: baseVersion, operation }).operation, baseVersion }
