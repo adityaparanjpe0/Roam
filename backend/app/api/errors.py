@@ -8,7 +8,13 @@ from fastapi.exception_handlers import request_validation_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
-from app.schemas.errors import ErrorDetail, ErrorResponse
+from app.schemas.errors import (
+    ErrorDetail,
+    ErrorResponse,
+    ManualAcknowledgementErrorDetail,
+    ManualAcknowledgementErrorResponse,
+)
+from app.schemas.itinerary_mutations import ManualAcknowledgementDetails
 
 logger = logging.getLogger("roam.api")
 
@@ -19,7 +25,7 @@ class APIError(Exception):
         status: int,
         code: str,
         message: str,
-        details: dict[str, str | int] | None = None,
+        details: dict[str, str | int] | ManualAcknowledgementDetails | None = None,
     ) -> None:
         self.status = status
         self.code = code
@@ -36,16 +42,27 @@ def api_error_response(_request: Request, error: APIError) -> JSONResponse:
         error.status,
         request_id,
     )
-    body = ErrorResponse(
-        error=ErrorDetail(
-            code=error.code,
-            message=error.message,
-            request_id=request_id,
-            details=error.details,
+    body: ErrorResponse | ManualAcknowledgementErrorResponse
+    if isinstance(error.details, ManualAcknowledgementDetails):
+        body = ManualAcknowledgementErrorResponse(
+            error=ManualAcknowledgementErrorDetail(
+                code="ACKNOWLEDGEMENT_REQUIRED",
+                message=error.message,
+                request_id=request_id,
+                details=error.details,
+            )
         )
-    )
+    else:
+        body = ErrorResponse(
+            error=ErrorDetail(
+                code=error.code,
+                message=error.message,
+                request_id=request_id,
+                details=error.details,
+            )
+        )
     return JSONResponse(
-        body.model_dump(),
+        body.model_dump(mode="json"),
         status_code=error.status,
         headers={"Cache-Control": "no-store", "X-Request-ID": request_id},
     )
@@ -78,6 +95,8 @@ async def validation_error_response(
         "replace_existing",
         "generation_id",
         "acknowledge_warnings",
+        "operation",
+        "acknowledgement_token",
         "category",
         "keyword",
         "bounds",

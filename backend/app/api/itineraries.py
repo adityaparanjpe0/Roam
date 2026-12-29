@@ -9,15 +9,26 @@ from fastapi import APIRouter, Depends, Header, Request, Response
 
 from app.api.errors import APIError
 from app.api.trips import UserDependency
+from app.domain.manual_schedule import ManualScheduleError
 from app.schemas.edited_itineraries import CanonicalSavedItineraryResponse
-from app.schemas.errors import ErrorResponse
+from app.schemas.errors import ErrorResponse, ManualAcknowledgementErrorResponse
 from app.schemas.itineraries import (
     AcceptItineraryRequest,
     GenerateItineraryRequest,
     ItineraryPreviewResponse,
     SavedItineraryResponse,
 )
-from app.services import itinerary_acceptance, itinerary_generation
+from app.schemas.itinerary_mutations import (
+    ManualItineraryMutationRequest,
+    ManualItineraryMutationResponse,
+)
+from app.services import (
+    itinerary_acceptance,
+    itinerary_generation,
+)
+from app.services import (
+    manual_itinerary_persistence as manual,
+)
 from app.services.generation_admission import (
     GenerationInProgress,
     GenerationKeyConflict,
@@ -102,12 +113,52 @@ def _service_errors() -> Iterator[None]:
         ) from None
     except itinerary_acceptance.AcceptanceRejected as error:
         raise _conflict(error.code) from None
+    except manual.ManualIdempotencyConflict:
+        raise _conflict("IDEMPOTENCY_CONFLICT") from None
+    except manual.ManualAcknowledgementRequired as error:
+        raise APIError(
+            409,
+            "ACKNOWLEDGEMENT_REQUIRED",
+            _CONFLICT_MESSAGES["ACKNOWLEDGEMENT_REQUIRED"],
+            error.details,
+        ) from None
+    except manual.ManualItineraryInfeasible as error:
+        raise APIError(
+            422,
+            "ITINERARY_INFEASIBLE",
+            "The edit conflicts with itinerary constraints.",
+            {"conflict": error.conflicts[0].code} if error.conflicts else None,
+        ) from None
+    except ManualScheduleError as error:
+        raise _manual_schedule_error(error) from None
     except Exception:
         # Unexpected failures must not give Uvicorn a traceback containing
         # provider or database values. The standard handler logs a request ID.
         raise APIError(
             500, "INTERNAL_ERROR", "The itinerary operation failed."
         ) from None
+
+
+def _manual_schedule_error(error: ManualScheduleError) -> APIError:
+    code = error.code
+    if code == "ACTIVITY_NOT_FOUND":
+        return APIError(404, "RESOURCE_NOT_FOUND", "Activity not found.")
+    if code == "LOCKED_ACTIVITY":
+        return APIError(
+            409, code, "Unlock the activity before changing or removing it."
+        )
+    message = {
+        "INVALID_LOCAL_TIME": "Use an unambiguous local time in the trip time zone.",
+        "INVALID_TIME_RANGE": "Check the activity duration and time range.",
+        "OUTSIDE_DAILY_WINDOW": "Keep the activity within the daily scheduling window.",
+        "OUTSIDE_TRIP_DATES": "Choose a date within the trip.",
+        "TRIP_LIMIT_EXCEEDED": "This trip day cannot hold more activities.",
+        "FINAL_REMOVAL_CONFIRMATION_REQUIRED": "Confirm removal of the final activity.",
+        "NO_CHANGES": "The edit does not change the itinerary.",
+    }.get(code)
+    if message is not None:
+        return APIError(422, code, message)
+    return APIError(503, "DATABASE_UNAVAILABLE", "Itinerary storage is unavailable.")
 
 
 def _generation_error(result: itinerary_generation.GenerationResult) -> APIError:
@@ -204,3 +255,36 @@ def retrieve(
         result = itinerary_acceptance.retrieve_saved_itinerary(user.id, trip_id)
     response.headers["Cache-Control"] = "no-store"
     return result
+
+
+@router.patch(
+    "/itinerary",
+    response_model=ManualItineraryMutationResponse,
+    responses={
+        403: {"model": ErrorResponse},
+        409: {"model": ErrorResponse | ManualAcknowledgementErrorResponse},
+        500: {"model": ErrorResponse},
+    },
+)
+def mutate(
+    trip_id: UUID,
+    data: ManualItineraryMutationRequest,
+    user: UserDependency,
+    key: IdempotencyKey,
+    response: Response,
+) -> ManualItineraryMutationResponse:
+    """Apply an owned edit or replay its receipt with the current saved itinerary.
+
+    Requires a Roam session cookie, matching CSRF cookie and X-CSRF-Token header,
+    and a trusted Origin or Referer. An acknowledgement retry uses a new key.
+    """
+    with _service_errors():
+        result = manual.persist_manual_itinerary(
+            owner_id=user.id, trip_id=trip_id, key=key, request=data
+        )
+    response.headers["Cache-Control"] = "no-store"
+    return ManualItineraryMutationResponse(
+        applied_version=result.applied_version,
+        replayed=result.replayed,
+        itinerary=result.itinerary,
+    )

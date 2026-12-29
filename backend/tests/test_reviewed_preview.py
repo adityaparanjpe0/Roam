@@ -230,7 +230,12 @@ def test_openapi_lists_public_discriminated_variants() -> None:
         schema = response["content"]["application/json"]["schema"]
         discriminator = schema["discriminator"]
         assert discriminator["propertyName"] == "data_mode"
-        assert set(discriminator["mapping"]) == {"synthetic", "reviewed"}
+        modes = {"synthetic", "reviewed"}
+        if method == "get":
+            # M3 extended canonical reads, not generated previews or acceptance.
+            modes.add("manual")
+            assert discriminator["mapping"]["manual"].endswith("/EditedSavedItinerary")
+        assert set(discriminator["mapping"]) == modes
         assert discriminator["mapping"]["reviewed"].endswith("/" + reviewed)
     models = openapi["components"]["schemas"]
     assert "provider" not in models["ItineraryPreview"]["properties"]
@@ -243,3 +248,38 @@ def test_openapi_lists_public_discriminated_variants() -> None:
     } == {"mock", "groq"}
     amount = models["ReviewedItineraryActivity"]["properties"]["estimated_cost_minor"]
     assert {option["type"] for option in amount["anyOf"]} == {"integer", "null"}
+
+
+def test_manual_patch_openapi_contract() -> None:
+    spec = app.openapi()
+    patch = spec["paths"]["/api/v1/trips/{trip_id}/itinerary"]["patch"]
+    schemas = spec["components"]["schemas"]
+    (key,) = [
+        parameter for parameter in patch["parameters"] if parameter["in"] == "header"
+    ]
+    assert key["name"] == "Idempotency-Key" and key["required"]
+    assert key["schema"]["format"] == "uuid"
+    assert patch["requestBody"]["required"]
+    command = schemas["ManualItineraryMutationRequest"]["properties"]["operation"]
+    assert set(command["discriminator"]["mapping"]) == {
+        "add_activity",
+        "edit_activity",
+        "move_activity",
+        "remove_activity",
+        "set_activity_lock",
+    }
+    responses = patch["responses"]
+    assert {"200", "401", "403", "404", "409", "422", "500", "503"} <= responses.keys()
+    success = schemas["ManualItineraryMutationResponse"]["properties"]
+    assert set(success["itinerary"]["discriminator"]["mapping"]) == {
+        "manual",
+        "reviewed",
+        "synthetic",
+    }
+    conflict = responses["409"]["content"]["application/json"]["schema"]
+    assert {item["$ref"].rsplit("/", 1)[-1] for item in conflict["anyOf"]} == {
+        "ErrorResponse",
+        "ManualAcknowledgementErrorResponse",
+    }
+    details = schemas["ManualAcknowledgementErrorDetail"]["properties"]["details"]
+    assert details["$ref"].endswith("/ManualAcknowledgementDetails")

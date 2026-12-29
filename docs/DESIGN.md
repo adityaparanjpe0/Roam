@@ -1196,8 +1196,8 @@ single-operation PATCH contract, canonical mixed saved representation, owner-row
 locking, version and receipt behavior. M1 defines the request and
 acknowledgement-detail schemas. M2 adds revision
 [0005](../backend/migrations/versions/0005_manual_itinerary_storage.py) without
-new tables, columns or data rewrites. M3 extends canonical GET only; the
-mutation route is not exposed.
+new tables, columns or data rewrites. M3 extends canonical GET; M10 exposes
+`PATCH /api/v1/trips/{trip_id}/itinerary`.
 Known infeasibility blocks edits. Only relevant unknown/stale travel or hours
 findings can be acknowledged on manual writes, bound to the command and trip
 version. M7 compares the saved and proposed schedules with the same authorized
@@ -1256,7 +1256,15 @@ schedule snapshot and commit only with a successful edit. The unique
 constraint resolves cross-trip key races, where two requests hold different
 parent locks. Generation publication and acceptance already check the trip
 version under the parent lock, so an intervening manual commit fences both.
-The authenticated PATCH route and wire error mapping are M10.
+M10 uses the existing session, trusted Origin/Referer and CSRF cookie/header
+checks. PATCH requires one UUID `Idempotency-Key` and returns `applied_version`,
+`replayed` and the current canonical `itinerary`, with `Cache-Control: no-store`.
+The body is one discriminated operation and a positive `base_version`.
+Acknowledgement uses the existing error envelope with typed `details`
+(`base_version`, `acknowledgement_token`, `findings`) on 409; resend the same
+operation with the token and a new key. Known infeasibility returns 422, not
+an acknowledgement prompt. The HTTP route does not accept or fetch evidence;
+unavailable historical scope stays unknown under the existing writer policy.
 
 ## 9. Partial replanning design
 

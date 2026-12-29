@@ -17,6 +17,7 @@ from pydantic import (
 from typing_extensions import TypedDict
 
 from app.domain.feasibility import CostBasis
+from app.schemas.edited_itineraries import CanonicalSavedItineraryResponse
 from app.schemas.itineraries import ItineraryModel, TripVersion
 from app.schemas.itinerary_proposals import MinorUnits
 from app.schemas.trips import Destination, Title, TripMetadata
@@ -120,3 +121,9 @@ class ManualAcknowledgementDetails(ItineraryModel):
     base_version: TripVersion
     acknowledgement_token: AcknowledgementToken
     findings: Annotated[tuple[ManualEvidenceFinding, ...], Field(min_length=1)]
+
+
+class ManualItineraryMutationResponse(ItineraryModel):
+    applied_version: TripVersion
+    replayed: StrictBool
+    itinerary: CanonicalSavedItineraryResponse

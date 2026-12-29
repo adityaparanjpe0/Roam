@@ -4,6 +4,31 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M10 — 2026-12-29 · Developer 2 with Codex
+
+Started clean on `feat/itinerary-editing-and-locking` at M9 commit `ba08f70`.
+The [manual PATCH route](../backend/app/api/itineraries.py) reuses session,
+trusted-origin/CSRF and UUID idempotency-key handling. It delegates to M9 and
+returns the original applied version, replay flag and current canonical
+itinerary with no-store. Its typed acknowledgement 409 retains the existing
+error envelope; known conflicts cannot be acknowledged. No client evidence
+input, provider calls, migrations, development DB use, or frontend changes.
+
+Python 3.12.16: **2,069 offline tests passed, 333 database tests skipped**
+(34.98s). The fictional reviewed evaluator exited 0. Full Ruff format/lint
+passed (230 files), strict mypy passed (107 app files), and Git whitespace
+checks passed. Updated the obsolete OpenAPI assertion to require the M3 manual
+variant on GET only, while keeping generation and acceptance discriminators strict.
+The full disposable PostgreSQL 17.0 suite, with SCRAM password authentication,
+passed **333 tests** (278.03s), including the new PATCH lifecycle, authorization
+and failure-preservation cases. Both full runs emitted the existing Starlette
+TestClient deprecation warning. Both disposable clusters were stopped; the
+early trust-mode run's wrong-password check passed on the SCRAM rerun.
+
+After review, **M11 only**: consume the PATCH OpenAPI contract in the typed
+frontend client. Validate headers, the canonical itinerary/replay envelope and
+typed failures; leave editor state and UI to later checkpoints.
+
 ## PR #20 M9 — 2026-12-29 · Developer 2 with Codex
 
 Started on clean `feat/itinerary-editing-and-locking` at M8 commit `e5c249e`.
