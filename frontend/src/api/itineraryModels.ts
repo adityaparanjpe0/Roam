@@ -74,32 +74,43 @@ function travelLeg(value: unknown) {
   }
 }
 
-function activity(value: unknown) {
+const CATEGORIES = ['sightseeing', 'food', 'culture', 'outdoors', 'shopping', 'other'] as const
+const COST_BASES = ['per_person', 'group'] as const
+
+function activityFields(value: unknown) {
   const item = required(value, record)
   const starts_at = required(item.starts_at, timestamp)
   const ends_at = required(item.ends_at, timestamp)
-  const cost_certainty = oneOf(item.cost_certainty, ['confirmed', 'estimated', 'unknown'])
   const estimated_cost_minor = item.estimated_cost_minor === null ? null : amount(item.estimated_cost_minor, 0, 100_000_000)
-  if (Date.parse(starts_at) >= Date.parse(ends_at)
-    || (cost_certainty === 'unknown') !== (estimated_cost_minor === null)) throw new InvalidItinerary()
+  if (reviewedInstant(starts_at) >= reviewedInstant(ends_at)) throw new InvalidItinerary()
   return {
     id: required(item.id, isUuid),
     title: label(item.title, 120),
-    category: oneOf(item.category, ['sightseeing', 'food', 'culture', 'outdoors', 'shopping', 'other']),
+    category: oneOf(item.category, CATEGORIES),
     starts_at, ends_at,
     location_label: item.location_label === null ? null : label(item.location_label, 200),
-    estimated_cost_minor, cost_certainty,
-    cost_basis: oneOf(item.cost_basis, ['per_person', 'group']),
+    estimated_cost_minor,
+  }
+}
+
+function activity(value: unknown) {
+  const item = required(value, record)
+  const fields = activityFields(item)
+  const cost_certainty = oneOf(item.cost_certainty, ['confirmed', 'estimated', 'unknown'])
+  if ((cost_certainty === 'unknown') !== (fields.estimated_cost_minor === null)) throw new InvalidItinerary()
+  return {
+    ...fields, cost_certainty,
+    cost_basis: oneOf(item.cost_basis, COST_BASES),
     travel_from_previous: item.travel_from_previous === null ? null : travelLeg(item.travel_from_previous),
   }
 }
 
-function day<T>(value: unknown, readActivity: (value: unknown) => T) {
+function day<T>(value: unknown, readActivity: (value: unknown) => T, minimum = 1) {
   const item = required(value, record)
   return {
     id: required(item.id, isUuid),
     date: required(item.date, calendarDate),
-    activities: arrayOf(item.activities, readActivity, 1, 4),
+    activities: arrayOf(item.activities, readActivity, minimum, 4),
   }
 }
 
@@ -134,15 +145,22 @@ function coverage(value: unknown) {
   }
 }
 
-function validation(value: unknown) {
+function findings(value: unknown) {
   const item = required(value, record)
   return {
     status: oneOf(item.status, ['FEASIBLE', 'UNVERIFIED']),
+    coverage: arrayOf(item.coverage, coverage, 6, 6),
+    issues: arrayOf(item.issues, warning, 0, 116),
+  }
+}
+
+function validation(value: unknown) {
+  const item = required(value, record)
+  return {
+    ...findings(item),
     repair_outcome: oneOf(item.repair_outcome, ['ALREADY_FEASIBLE', 'REPAIRED', 'UNVERIFIED']),
     save_eligible: boolean(item.save_eligible),
     acknowledgement_required: boolean(item.acknowledgement_required),
-    coverage: arrayOf(item.coverage, coverage, 6, 6),
-    issues: arrayOf(item.issues, warning, 0, 116),
   }
 }
 
@@ -172,16 +190,20 @@ function reviewedTravelLeg(value: unknown) {
   }
 }
 
+function reviewedSource(value: unknown) {
+  const source = required(value, record)
+  return {
+    origin: oneOf(source.origin, ['wikidata', 'original_observation']),
+    version: sourceToken(source.version, SOURCE_VERSION),
+    observed_at: required(source.observed_at, timestamp),
+  }
+}
+
 function reviewedActivity(value: unknown) {
   const item = required(value, record)
-  const source = required(item.source, record)
   return {
     ...activity(item),
-    source: {
-      origin: oneOf(source.origin, ['wikidata', 'original_observation']),
-      version: sourceToken(source.version, SOURCE_VERSION),
-      observed_at: required(source.observed_at, timestamp),
-    },
+    source: reviewedSource(item.source),
     hours_status: oneOf(item.hours_status, ['verified', 'unknown']),
     travel_from_previous: item.travel_from_previous === null ? null : reviewedTravelLeg(item.travel_from_previous),
   }
@@ -258,19 +280,22 @@ function reviewedFields(
   }
 }
 
-function itinerary(item: Record<string, unknown>, tripId: string) {
+function scheduleFields(item: Record<string, unknown>, tripId: string) {
   const trip_id = required(item.trip_id, isUuid)
   if (trip_id.toLowerCase() !== tripId.toLowerCase()) throw new InvalidItinerary()
   // Copy only documented fields. This is wire validation, not feasibility revalidation.
-  const schedule = {
+  return {
     trip_id,
     trip_version: amount(item.trip_version, 1, 2_147_483_647),
     generation_id: required(item.generation_id, isUuid),
     timezone: label(item.timezone, 64),
     policy: policy(item.policy),
-    validation: validation(item.validation),
     budget: budget(item.budget),
   }
+}
+
+function itinerary(item: Record<string, unknown>, tripId: string) {
+  const schedule = { ...scheduleFields(item, tripId), validation: validation(item.validation) }
   const data_mode = oneOf(item.data_mode, ['synthetic', 'reviewed'])
   if (data_mode === 'synthetic') {
     if (item.provider !== undefined || item.model !== undefined) throw new InvalidItinerary()
@@ -306,11 +331,111 @@ export function readSaved(value: unknown, tripId: string) {
   return { ...plan, state: oneOf(item.state, ['saved']), saved_at }
 }
 
-export type ItineraryActivity = ItineraryDay['activities'][number]
+function editedActivity(value: unknown) {
+  const item = required(value, record)
+  const fields = activityFields(item)
+  const origin = oneOf(item.origin, ['synthetic', 'reviewed', 'user_entered'])
+  const locked = boolean(item.locked)
+  const source = item.source === null ? null : reviewedSource(item.source)
+  const hours_status = oneOf(item.hours_status, ['unknown', 'verified'])
+  const cost_certainty = oneOf(item.cost_certainty, ['confirmed', 'estimated', 'unknown', 'user'])
+  const cost_basis = item.cost_basis === null ? null : oneOf(item.cost_basis, COST_BASES)
+  const rawLeg = item.travel_from_previous
+  const leg = rawLeg === null ? null : travelLeg(rawLeg)
+  const sourcedLeg = record(rawLeg) && (
+    'classification' in rawLeg || 'source_version' in rawLeg || 'observed_at' in rawLeg
+  )
+  if ((origin === 'reviewed') !== (source !== null)
+    || (source === null && hours_status !== 'unknown')
+    || (cost_certainty === 'unknown') !== (fields.estimated_cost_minor === null)
+    || (origin !== 'user_entered' && cost_basis === null)
+    || (origin === 'user_entered' && (leg?.status === 'available'
+      || (cost_certainty !== 'user' && cost_certainty !== 'unknown')
+      || (cost_certainty === 'unknown' && cost_basis !== null)))
+    || (leg?.status === 'available' && sourcedLeg !== (origin === 'reviewed'))) {
+    throw new InvalidItinerary()
+  }
+  return {
+    ...fields, origin, locked, source, hours_status, cost_certainty, cost_basis,
+    travel_from_previous: sourcedLeg ? reviewedTravelLeg(rawLeg) : leg,
+  }
+}
+
+function generationHistory(value: unknown) {
+  const item = required(value, record)
+  const data_mode = oneOf(item.data_mode, ['synthetic', 'reviewed'])
+  const saved_at = required(item.saved_at, timestamp)
+  if (data_mode === 'synthetic') {
+    if (item.model !== undefined && item.model !== null) throw new InvalidItinerary()
+    const provider = item.provider == null ? item.provider : oneOf(item.provider, ['mock'])
+    return { data_mode, saved_at, model_mode: oneOf(item.model_mode, ['mock']), provider, model: item.model }
+  }
+  const evidence_as_of = required(item.evidence_as_of, timestamp)
+  const evidence_fresh_until = required(item.evidence_fresh_until, timestamp)
+  if (reviewedInstant(saved_at) < reviewedInstant(evidence_as_of)
+    || reviewedInstant(saved_at) >= reviewedInstant(evidence_fresh_until)) throw new InvalidItinerary()
+  return {
+    data_mode, saved_at, ...reviewedInference(item),
+    destination_id: sourceToken(item.destination_id, /^[a-z0-9]+(?:[-_][a-z0-9]+)*$/),
+    catalog_version: sourceToken(item.catalog_version, SOURCE_VERSION),
+    attribution: label(item.attribution, 4096),
+    evidence_as_of, evidence_fresh_until,
+  }
+}
+
+function readEdited(item: Record<string, unknown>, tripId: string) {
+  const schedule = scheduleFields(item, tripId)
+  const historical_generation = generationHistory(item.historical_generation)
+  const days = arrayOf(item.days, (value) => day(value, editedActivity, 0), 0, 14)
+  const validation = findings(item.validation)
+  const user_group_minor = amount(required(item.budget, record).user_group_minor)
+  const stops = days.flatMap((day) => day.activities)
+  const activityIds = new Set(stops.map((stop) => stop.id.toLowerCase()))
+  const unknownCosts = stops.filter((stop) => stop.estimated_cost_minor === null || stop.cost_basis === null)
+  if (new Set(days.map((item) => item.id.toLowerCase())).size !== days.length
+    || activityIds.size !== stops.length
+    || validation.issues.some((issue) => issue.activity_ids.some((id) => !activityIds.has(id.toLowerCase())))
+    || unknownCosts.length !== schedule.budget.unknown_cost_count
+    || days.some((item, index) => index > 0 && days[index - 1].date >= item.date)
+    || user_group_minor > schedule.budget.confirmed_group_minor
+    || schedule.budget.known_group_minor !== schedule.budget.confirmed_group_minor + schedule.budget.estimated_group_minor
+    || (historical_generation.data_mode === 'reviewed' && schedule.policy.travel_mode !== 'walking')) {
+    throw new InvalidItinerary()
+  }
+  const reviewedAt = historical_generation.data_mode === 'reviewed'
+    ? reviewedInstant(historical_generation.evidence_as_of) : null
+  for (const { activities } of days) {
+    for (const [index, stop] of activities.entries()) {
+      const leg = stop.travel_from_previous
+      if ((stop.origin !== 'user_entered' && stop.origin !== historical_generation.data_mode)
+        || (reviewedAt !== null && stop.source && reviewedInstant(stop.source.observed_at) > reviewedAt)
+        || (reviewedAt !== null && leg && 'observed_at' in leg && typeof leg.observed_at === 'string'
+          && reviewedInstant(leg.observed_at) > reviewedAt)
+        || (index === 0) !== (leg === null)
+        || (leg && (leg.mode !== schedule.policy.travel_mode || leg.buffer_seconds !== schedule.policy.travel_buffer_seconds))
+        || (index > 0 && reviewedInstant(activities[index - 1].ends_at) > reviewedInstant(stop.starts_at))) {
+        throw new InvalidItinerary()
+      }
+    }
+  }
+  return {
+    ...schedule, days, historical_generation, validation,
+    budget: { ...schedule.budget, user_group_minor },
+    data_mode: oneOf(item.data_mode, ['manual']), state: oneOf(item.state, ['saved']),
+  }
+}
+
+export function readCanonicalSaved(value: unknown, tripId: string) {
+  const item = required(value, record)
+  return item.data_mode === 'manual' ? readEdited(item, tripId) : readSaved(item, tripId)
+}
+
+export type ItineraryActivity = ItineraryDay['activities'][number] | ReturnType<typeof editedActivity>
 export type ItineraryDay = ItineraryPreview['days'][number]
 export type ItineraryBudget = ReturnType<typeof budget>
 export type ItineraryValidation = ReturnType<typeof validation>
 export type ItineraryWarning = ReturnType<typeof warning>
 export type ItineraryTravelLeg = NonNullable<ItineraryActivity['travel_from_previous']>
 export type ItineraryPreview = ReturnType<typeof readPreview>
-export type SavedItinerary = ReturnType<typeof readSaved>
+export type SavedItinerary = ReturnType<typeof readCanonicalSaved>
+export type EditedSavedItinerary = Extract<SavedItinerary, { data_mode: 'manual' }>

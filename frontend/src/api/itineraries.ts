@@ -1,12 +1,15 @@
 import { AuthError, csrfCookie } from './auth'
 import { integer, readJson, record, request, RequestTimeout } from './http'
-import { isUuid, readPreview, readSaved } from './itineraryModels'
+import { isUuid, readCanonicalSaved, readPreview, readSaved } from './itineraryModels'
 import type { AcceptItineraryRequest, GenerateItineraryRequest } from './itineraryModels'
+import { manualPayload, readAcknowledgement, readMutation } from './manualItinerary'
+import type { ManualAcknowledgementDetails, ManualItineraryMutationRequest } from './manualItinerary'
 
 export type {
-  AcceptItineraryRequest, GenerateItineraryRequest, ItineraryActivity, ItineraryBudget,
+  AcceptItineraryRequest, EditedSavedItinerary, GenerateItineraryRequest, ItineraryActivity, ItineraryBudget,
   ItineraryDay, ItineraryPreview, ItineraryTravelLeg, ItineraryValidation, ItineraryWarning, SavedItinerary,
 } from './itineraryModels'
+export type { ManualAcknowledgementDetails, ManualItineraryMutationRequest, ManualItineraryMutationResponse, ManualOperation } from './manualItinerary'
 
 const GENERATION_TIMEOUT_MS = 85_000
 const REJECTED_PROPOSALS = [
@@ -20,7 +23,19 @@ const CONFLICTS = [
   'PREVIEW_NOT_READY', 'PREVIEW_NOT_ELIGIBLE', 'ACKNOWLEDGEMENT_REQUIRED', 'REPLACEMENT_REQUIRED',
   'LOCKED_ACTIVITY',
 ] as const
+const MANUAL_VALIDATION_CODES = [
+  'INVALID_LOCAL_TIME', 'INVALID_TIME_RANGE', 'OUTSIDE_DAILY_WINDOW', 'OUTSIDE_TRIP_DATES',
+  'TRIP_LIMIT_EXCEEDED', 'FINAL_REMOVAL_CONFIRMATION_REQUIRED', 'NO_CHANGES', 'ITINERARY_INFEASIBLE',
+] as const
 const MESSAGES = {
+  INVALID_LOCAL_TIME: 'Choose an unambiguous local time.',
+  INVALID_TIME_RANGE: 'Check the activity duration and time range.',
+  OUTSIDE_DAILY_WINDOW: 'Choose a time within the daily scheduling window.',
+  OUTSIDE_TRIP_DATES: 'Choose a date within the trip.',
+  TRIP_LIMIT_EXCEEDED: 'This day cannot hold more activities.',
+  FINAL_REMOVAL_CONFIRMATION_REQUIRED: 'Confirm removal of the final activity.',
+  NO_CHANGES: 'This edit does not change the itinerary.',
+  ITINERARY_INFEASIBLE: 'The edit conflicts with itinerary constraints.',
   BUDGET_EXCEEDED: 'Confirmed costs exceed the trip budget. Review your budget or trip details before generating again.',
   ESTIMATED_BUDGET_EXCEEDED: 'Estimated costs exceed the trip budget. Review your budget or trip details before generating again.',
   DESTINATION_INVALID: 'Enter a valid destination.',
@@ -80,14 +95,19 @@ export class ItineraryApiError extends Error {
   readonly status?: number
   readonly requestId?: string
   readonly currentVersion?: number
+  readonly acknowledgement?: ManualAcknowledgementDetails
+  readonly feasibilityConflict?: string
 
-  constructor(code: ItineraryErrorCode, status?: number, requestId?: string, currentVersion?: number) {
-    super(hasMessage(code) ? MESSAGES[code] : 'No feasible preview could be generated.')
+  constructor(code: ItineraryErrorCode, status?: number, requestId?: string, currentVersion?: number,
+    manual?: { acknowledgement?: ManualAcknowledgementDetails; feasibilityConflict?: string; message?: string }) {
+    super(manual?.message ?? (hasMessage(code) ? MESSAGES[code] : 'No feasible preview could be generated.'))
     this.name = 'ItineraryApiError'
     this.code = code
     this.status = status
     this.requestId = requestId
     this.currentVersion = currentVersion
+    this.acknowledgement = manual?.acknowledgement
+    this.feasibilityConflict = manual?.feasibilityConflict
   }
 }
 
@@ -99,17 +119,18 @@ const REVIEWED_ERRORS: Partial<Record<number, readonly ItineraryErrorCode[]>> = 
   504: ['PROVIDER_TIMEOUT'],
 }
 
-async function failure(response: Response, write: boolean): Promise<ItineraryApiError> {
+async function failure(response: Response, method?: string): Promise<ItineraryApiError> {
   let body: unknown
   try { body = await readJson(response) } catch { body = null }
   const error = record(body) && record(body.error) ? body.error : null
   const status = response.status
   const reported = error?.code
+  const manual = method === 'PATCH'
   let code: ItineraryErrorCode
   switch (status) {
     case 401: code = 'AUTHENTICATION_REQUIRED'; break
-    case 403: code = write ? 'CSRF_FAILED' : 'FORBIDDEN'; break
-    case 404: code = !write && reported === 'ITINERARY_NOT_FOUND' ? reported : 'RESOURCE_NOT_FOUND'; break
+    case 403: code = method === 'POST' || manual ? 'CSRF_FAILED' : 'FORBIDDEN'; break
+    case 404: code = method !== 'POST' && reported === 'ITINERARY_NOT_FOUND' ? reported : 'RESOURCE_NOT_FOUND'; break
     case 409: code = CONFLICTS.find((item) => item === reported) ?? 'HTTP_ERROR'; break
     case 422: code = REJECTED_PROPOSALS.find((item) => item === reported) ?? 'VALIDATION_FAILED'; break
     case 500: code = reported === 'INTERNAL_ERROR' ? reported : 'UNAVAILABLE'; break
@@ -122,10 +143,23 @@ async function failure(response: Response, write: boolean): Promise<ItineraryApi
     default: code = status >= 500 ? 'UNAVAILABLE' : 'HTTP_ERROR'
   }
   code = REVIEWED_ERRORS[status]?.find((known) => known === reported) ?? code
+  if (manual && status === 422) code = MANUAL_VALIDATION_CODES.find((known) => known === reported) ?? 'VALIDATION_FAILED'
   const requestId = code === reported && isUuid(error?.request_id) ? error.request_id : undefined
-  const version = code === 'VERSION_CONFLICT' && record(error?.details) ? error.details.current_version : undefined
+  const details = record(error?.details) ? error.details : undefined
+  const version = code === 'VERSION_CONFLICT' ? details?.current_version : undefined
+  let acknowledgement: ManualAcknowledgementDetails | undefined
+  if (manual && code === 'ACKNOWLEDGEMENT_REQUIRED') {
+    try { acknowledgement = readAcknowledgement(details) } catch {
+      return new ItineraryApiError('INVALID_RESPONSE', status, requestId)
+    }
+  }
+  const feasibilityConflict = manual && code === 'ITINERARY_INFEASIBLE'
+    && typeof details?.conflict === 'string' && /^[A-Z_]{1,64}$/.test(details.conflict) ? details.conflict : undefined
   return new ItineraryApiError(code, status, requestId,
-    integer(version, 1) && version <= 2_147_483_647 ? version : undefined)
+    integer(version, 1) && version <= 2_147_483_647 ? version : undefined, manual ? {
+      acknowledgement, feasibilityConflict,
+      message: code === 'LOCKED_ACTIVITY' ? 'Unlock the activity before changing or removing it.' : undefined,
+    } : undefined)
 }
 
 function tripPath(tripId: string): string {
@@ -133,7 +167,7 @@ function tripPath(tripId: string): string {
   return `/api/v1/trips/${tripId}`
 }
 
-function post(payload: GenerateItineraryRequest | AcceptItineraryRequest, key: string): RequestInit {
+function writeJson(method: 'POST' | 'PATCH', payload: GenerateItineraryRequest | AcceptItineraryRequest | ManualItineraryMutationRequest, key: string): RequestInit {
   if (!isUuid(key)) throw new ItineraryApiError('VALIDATION_FAILED')
   let csrf: string
   try { csrf = csrfCookie() } catch (error) {
@@ -141,7 +175,7 @@ function post(payload: GenerateItineraryRequest | AcceptItineraryRequest, key: s
     throw error
   }
   return {
-    method: 'POST', body: JSON.stringify(payload),
+    method, body: JSON.stringify(payload),
     headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, 'Idempotency-Key': key },
   }
 }
@@ -151,7 +185,7 @@ async function itineraryRequest<T>(
 ): Promise<T> {
   try {
     return await request(path, options, async (response) => {
-      if (response.status !== 200) throw await failure(response, options.method === 'POST')
+      if (response.status !== 200) throw await failure(response, options.method)
       let value: unknown
       try { value = await readJson(response) } catch (error) {
         if (error instanceof SyntaxError) throw new ItineraryApiError('INVALID_RESPONSE', response.status)
@@ -170,7 +204,7 @@ async function itineraryRequest<T>(
 export async function generateItinerary(tripId: string, data: GenerateItineraryRequest, key: string, signal?: AbortSignal) {
   signal?.throwIfAborted()
   const payload = { base_version: data.base_version, replace_existing: data.replace_existing }
-  return itineraryRequest(`${tripPath(tripId)}/generate`, post(payload, key),
+  return itineraryRequest(`${tripPath(tripId)}/generate`, writeJson('POST', payload, key),
     (value) => readPreview(value, tripId, payload.base_version), signal, GENERATION_TIMEOUT_MS)
 }
 
@@ -179,7 +213,7 @@ export async function acceptItinerary(tripId: string, data: AcceptItineraryReque
   const payload = {
     base_version: data.base_version, generation_id: data.generation_id, acknowledge_warnings: data.acknowledge_warnings,
   }
-  return itineraryRequest(`${tripPath(tripId)}/itinerary/accept`, post(payload, key), (value) => {
+  return itineraryRequest(`${tripPath(tripId)}/itinerary/accept`, writeJson('POST', payload, key), (value) => {
     const saved = readSaved(value, tripId)
     if (saved.generation_id.toLowerCase() !== payload.generation_id.toLowerCase()
       || saved.trip_version !== payload.base_version + 1) throw new Error('Unexpected acceptance result')
@@ -187,11 +221,26 @@ export async function acceptItinerary(tripId: string, data: AcceptItineraryReque
   }, signal)
 }
 
+export async function mutateItinerary(tripId: string, data: ManualItineraryMutationRequest, key: string, signal?: AbortSignal) {
+  signal?.throwIfAborted()
+  const payload = manualPayload(data)
+  try {
+    return await itineraryRequest(`${tripPath(tripId)}/itinerary`, writeJson('PATCH', payload, key),
+      (value) => readMutation(value, tripId, payload.base_version), signal)
+  } catch (error) {
+    if (error instanceof ItineraryApiError && error.acknowledgement
+      && error.acknowledgement.base_version !== payload.base_version) {
+      throw new ItineraryApiError('INVALID_RESPONSE', error.status, error.requestId)
+    }
+    throw error
+  }
+}
+
 export async function getItinerary(tripId: string, signal?: AbortSignal) {
   try {
     return await itineraryRequest(`${tripPath(tripId)}/itinerary`, {
       method: 'GET', headers: { Accept: 'application/json' },
-    }, (value) => readSaved(value, tripId), signal)
+    }, (value) => readCanonicalSaved(value, tripId), signal)
   } catch (error) {
     if (error instanceof ItineraryApiError && error.code === 'ITINERARY_NOT_FOUND') return null
     throw error

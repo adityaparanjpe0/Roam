@@ -4,6 +4,29 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M11 — 2026-12-29 · Developer 2 with Codex
+
+Started clean on `feat/itinerary-editing-and-locking` at M10 commit `dc79a9f`.
+The [itinerary client](../frontend/src/api/itineraries.ts) now sends a typed
+PATCH for all five operations through the existing same-origin, CSRF, timeout
+and cancellation helpers. It projects documented request fields, preserves
+omission versus explicit null, and never retries automatically. The caller
+owns the key and payload. It reads typed acknowledgement, version and
+feasibility details without displaying arbitrary upstream messages.
+
+The [canonical parser](../frontend/src/api/itineraryModels.ts) handles mixed
+origins, historical generation provenance, locked UUIDs, user cost overrides
+and empty saves. POST generation/acceptance retain their generated-only parsers.
+The existing read-only view tolerates manual and empty saves without adding
+editing controls. No backend, provider, database, Docker, or environment changes.
+
+Node 24.22.3: **66 focused Vitest tests passed in four files** (4.79s), including
+request serialization, replay, typed errors, cancellation and legacy read
+regressions. Strict TypeScript checking, ESLint and Git diff whitespace passed.
+After review, **M12 only**: add React mutation orchestration for pending state,
+server-confirmed state, version synchronization and explicit same-key retries.
+Leave editor controls and acknowledgement UI for M13.
+
 ## PR #20 M10 — 2026-12-29 · Developer 2 with Codex
 
 Started clean on `feat/itinerary-editing-and-locking` at M9 commit `ba08f70`.

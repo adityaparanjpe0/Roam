@@ -70,25 +70,27 @@ function reviewedCost(activity: ItineraryActivity, currency: string) {
 
 function Warnings({ plan }: { plan: Plan }) {
   const { validation } = plan
+  const repaired = 'repair_outcome' in validation && validation.repair_outcome === 'REPAIRED'
   const codes = [...new Set(validation.issues.map((issue) => issue.code))]
-  if (!codes.length && validation.repair_outcome !== 'REPAIRED') return null
+  if (!codes.length && !repaired) return null
   return <div className="itinerary-evidence">
     <h4>Planning notes</h4>
-    {validation.repair_outcome === 'REPAIRED' && <p>Roam adjusted the schedule and checked it again against the available {plan.data_mode === 'synthetic' ? 'demo evidence' : 'reviewed evidence'}.</p>}
+    {repaired && <p>Roam adjusted the schedule and checked it again against the available {plan.data_mode === 'synthetic' ? 'demo evidence' : 'reviewed evidence'}.</p>}
     {codes.length > 0 && <ul>{codes.map((code) => <li key={code}>{WARNINGS[code]}</li>)}</ul>}
   </div>
 }
 
 export default function ItineraryPlan({ plan }: { plan: Plan }) {
-  const [dayId, setDayId] = useState(plan.days[0].id)
+  const [dayId, setDayId] = useState(plan.days[0]?.id)
   const dayIndex = Math.max(0, plan.days.findIndex((day) => day.id === dayId))
   const day = plan.days[dayIndex]
   const clock = tripClock(plan.timezone)
   const zone = clock.resolvedOptions().timeZone
   const hoursChecked = plan.validation.coverage.some((check) => check.category === 'hours' && check.status === 'passed')
+  if (!day) return <p>No activities are saved in this itinerary.</p>
 
   return <>
-    {plan.data_mode === 'reviewed' ? <div className="itinerary-sources">
+    {plan.data_mode === 'manual' ? null : plan.data_mode === 'reviewed' ? <div className="itinerary-sources">
       <p><strong>Reviewed places.</strong> {plan.model_mode === 'mock'
         ? 'This itinerary was proposed in demo mode, without live AI.'
         : 'This itinerary was proposed using live AI (Groq).'}</p>
@@ -137,13 +139,13 @@ export default function ItineraryPlan({ plan }: { plan: Plan }) {
                   <p className="itinerary-stop-facts">
                     <span>{duration((Date.parse(activity.ends_at) - Date.parse(activity.starts_at)) / 1000)}</span>
                     <span>{plan.data_mode === 'reviewed' ? reviewedCost(activity, plan.budget.currency)
-                      : activity.estimated_cost_minor === null ? 'Cost unknown'
+                      : activity.estimated_cost_minor === null || activity.cost_basis === null ? 'Cost unknown'
                       : `${formatTripBudget(activity.estimated_cost_minor, plan.budget.currency)} · ${activity.cost_certainty} ${activity.cost_basis === 'group' ? 'group cost' : 'per person'}`}</span>
                     {'hours_status' in activity
                       ? <span>{activity.hours_status === 'verified' ? 'Scheduled against reviewed hours' : 'Opening hours unknown'}</span>
                       : hoursChecked && <span>Demo hours checked</span>}
                   </p>
-                  {'source' in activity && <p className="itinerary-muted">
+                  {'source' in activity && activity.source && <p className="itinerary-muted">
                     {activity.source.origin === 'wikidata' ? 'Wikidata' : 'Original observation'}
                     {' · Recorded '}<EvidenceTime value={activity.source.observed_at} />
                   </p>}

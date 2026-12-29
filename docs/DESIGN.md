@@ -1266,6 +1266,13 @@ operation with the token and a new key. Known infeasibility returns 422, not
 an acknowledgement prompt. The HTTP route does not accept or fetch evidence;
 unavailable historical scope stays unknown under the existing writer policy.
 
+M11 adds the typed browser client. It uses the existing same-origin, CSRF,
+timeout and cancellation helpers and never retries automatically. Callers
+retain the request and UUID key for ambiguous-outcome retries. Canonical
+GET/PATCH accept manual schedules, including empty saves; generation and
+acceptance still parse only generated variants. Editor state and controls
+are later milestones.
+
 ## 9. Partial replanning design
 
 ### Typed intent

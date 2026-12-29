@@ -60,7 +60,7 @@ function PlanHeader({ headingRef, title, plan, expired, stale }: {
     <h3 ref={headingRef} tabIndex={-1}>{title}</h3>
     <p className="itinerary-verdict">
       {expired ? 'Preview expired · ' : stale ? 'Trip changed · ' : ''}
-      {!plan.validation.save_eligible ? 'Cannot be saved'
+      {plan.state === 'preview' && !plan.validation.save_eligible ? 'Cannot be saved'
         : plan.validation.status === 'FEASIBLE'
           ? (plan.data_mode === 'synthetic' ? 'All applicable demo checks passed' : 'Planning checks passed')
           : 'Partially verified'}
