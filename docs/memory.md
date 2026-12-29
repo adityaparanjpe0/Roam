@@ -4,6 +4,30 @@
 > Last updated: 2026-12-28
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M6 — 2026-12-28 · Developer with Codex
+
+Based on approved M5 commit `4698c03`.
+[Manual evidence reconciliation](../backend/app/domain/manual_evidence.py)
+projects a proposal against trusted historical facts and an explicit clock.
+It retains directed legs only for matching place bindings, mode, date and
+departure scope within authorized freshness; missing non-first legs have
+null duration. It retains dated hours and overnight anchors for M7 instead
+of copying a prior verdict. Identity changes convert generated rows to
+user-entered, dropping the candidate binding and incompatible provider
+costs; a cost-only override retains place evidence. Original records and
+generation history are untouched, and M5 locks are rechecked afterward.
+
+89 focused evidence, M4/M5 command and M3 schema tests passed. Targeted Ruff
+format/lint, strict mypy and diff whitespace checks passed. No providers,
+database, Docker, HTTP wiring, persistence or full feasibility evaluation.
+Legacy saved hours verdicts and unscoped durations alone cannot establish
+current applicability: the future storage adapter must supply authorized
+dated hours and route scope, or leave evidence unknown.
+
+After approval, **M7 only**: evaluate the reconciled proposal with the
+existing deterministic rules. Keep known conflicts blocking, distinguish
+unknown facts, and implement mutation-scoped acknowledgement without repair.
+
 ## PR #20 M5 — 2026-12-28 · Developer with Codex
 
 Based on approved M4 commit `eeb8be0`. The internal command adapter rejects
