@@ -1,8 +1,17 @@
 # Roam durable project memory
 
 > Purpose: preserve verified context across developers and AI sessions  
-> Last updated: 2026-12-29
+> Last updated: 2026-12-30
 > Rule: this file records decisions and evidence; it must not turn plans into facts
+
+## PR #20 acceptance investigation — 2026-12-30 · Codex
+
+[Follow-up evidence](pr20-final-review.md#acceptance-503-follow-up) on
+`65e4ff7`: original 503 remains unexplained. Controlled lock and pool failures
+recovered without partial saves. Added server-only acceptance diagnostics and
+redaction coverage; no contract, timeout, schema or retry decision superseded.
+2,069 offline + 334 PostgreSQL 17.0 + 568 frontend tests passed. Repeated
+78-case matrix and five additional process restart pairs passed. No paid calls.
 
 ## PR #20 M15 — 2026-12-29 · Returning developer with Codex
 

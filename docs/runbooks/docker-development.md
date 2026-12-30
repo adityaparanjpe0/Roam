@@ -160,6 +160,32 @@ reload, then use **Check again** in the UI. Revert only your probe edits.
 
 ## Troubleshooting
 
+### Acceptance 503
+
+For `POST /api/v1/trips/{trip_id}/itinerary/accept`, record UTC time, duration,
+status, error code and `X-Request-ID` only. Do not copy headers, cookies,
+payloads, SQL or raw exceptions. Match the ID to the backend log:
+
+- `auth_failure`: check session configuration (`AUTH_NOT_CONFIGURED`) or
+  session DB access (`DATABASE_UNAVAILABLE`). Acceptance has not run.
+- `api_failure` with `diagnostic=ACCEPT_…`: `CONFIGURATION` means DB settings;
+  `POOL_TIMEOUT` means checkout timed out; `LOCK`, `DEADLOCK` and
+  `SERIALIZATION` identify PostgreSQL contention. Check pool use, transaction
+  ages and blocking sessions at that time. `INTEGRITY` means a non-replay
+  integrity failure; `DATABASE` covers other SQLAlchemy errors, including
+  possible disconnects. `SNAPSHOT` means a stored-data invariant or model
+  validation failed, not necessarily a DB outage. Check migration and server
+  versions and reproduce with a fictional fixture before changing data.
+- No matching ID: check proxy and process restart events and DB readiness.
+  A green `/health` tests liveness only. Do not infer rollback or a provider outage.
+
+Read the canonical itinerary. For an ambiguous save, retry only the original
+body and key via the existing retry action; a replay can return a historical
+result. Reload to see current state. Do not regenerate or rotate the key to
+recover an uncertain write. See the [offline investigation](../pr20-final-review.md#acceptance-503-follow-up).
+
+### Local stack issues
+
 - If Docker reports a daemon connection error, start Docker Desktop and wait
   for `docker info` to succeed. No host PostgreSQL service is required.
 - Port conflict: stop only your own conflicting listener. If 5432 is occupied,

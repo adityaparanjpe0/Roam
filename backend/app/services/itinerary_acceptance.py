@@ -2,14 +2,21 @@
 
 from collections.abc import Sequence
 from dataclasses import asdict
+from enum import Enum, auto
 from typing import Annotated, Literal
 from uuid import UUID, uuid5
 from zoneinfo import ZoneInfo
 
-from psycopg.errors import UniqueViolation
+from psycopg.errors import (
+    DeadlockDetected,
+    LockNotAvailable,
+    SerializationFailure,
+    UniqueViolation,
+)
 from pydantic import Field, RootModel, TypeAdapter, ValidationError
 from sqlalchemy import and_, delete, select
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import DBAPIError, IntegrityError, SQLAlchemyError
+from sqlalchemy.exc import TimeoutError as PoolTimeout
 from sqlalchemy.orm import Session, joinedload
 
 from app.core.config import DatabaseConfigurationError
@@ -50,6 +57,24 @@ from app.services.trips import (
     TripStorageUnavailable,
     TripVersionConflict,
 )
+
+
+class AcceptanceDiagnostic(Enum):
+    """Fixed log labels only; never include SQL, driver text or snapshot values."""
+
+    ACCEPT_CONFIGURATION = auto()
+    ACCEPT_POOL_TIMEOUT = auto()
+    ACCEPT_LOCK = auto()
+    ACCEPT_DEADLOCK = auto()
+    ACCEPT_SERIALIZATION = auto()
+    ACCEPT_INTEGRITY = auto()
+    ACCEPT_DATABASE = auto()
+    ACCEPT_SNAPSHOT = auto()
+
+
+class AcceptanceUnavailable(TripStorageUnavailable):
+    def __init__(self, diagnostic: AcceptanceDiagnostic) -> None:
+        self.diagnostic = diagnostic
 
 
 class SavedItineraryNotFound(ValueError):
@@ -377,9 +402,23 @@ def accept_itinerary(
             error.orig.diag.constraint_name == "uq_planner_runs_owner_operation_key"
         ):
             raise AcceptanceRejected("IDEMPOTENCY_CONFLICT") from None
-        raise TripStorageUnavailable from None
-    except (DatabaseConfigurationError, SQLAlchemyError, ValidationError):
-        raise TripStorageUnavailable from None
+        raise AcceptanceUnavailable(AcceptanceDiagnostic.ACCEPT_INTEGRITY) from None
+    except (ValidationError, TripStorageUnavailable):
+        raise AcceptanceUnavailable(AcceptanceDiagnostic.ACCEPT_SNAPSHOT) from None
+    except DatabaseConfigurationError:
+        raise AcceptanceUnavailable(AcceptanceDiagnostic.ACCEPT_CONFIGURATION) from None
+    except PoolTimeout:
+        raise AcceptanceUnavailable(AcceptanceDiagnostic.ACCEPT_POOL_TIMEOUT) from None
+    except SQLAlchemyError as error:
+        reason = AcceptanceDiagnostic.ACCEPT_DATABASE
+        if isinstance(error, DBAPIError):
+            if isinstance(error.orig, LockNotAvailable):
+                reason = AcceptanceDiagnostic.ACCEPT_LOCK
+            elif isinstance(error.orig, DeadlockDetected):
+                reason = AcceptanceDiagnostic.ACCEPT_DEADLOCK
+            elif isinstance(error.orig, SerializationFailure):
+                reason = AcceptanceDiagnostic.ACCEPT_SERIALIZATION
+        raise AcceptanceUnavailable(reason) from None
 
 
 def _edited_budget(trip: Trip, days: Sequence[TripDay]) -> dict[str, object]:

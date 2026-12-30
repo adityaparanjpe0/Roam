@@ -93,9 +93,14 @@ def _service_errors() -> Iterator[None]:
         raise APIError(
             404, "ITINERARY_NOT_FOUND", "This trip has no saved itinerary."
         ) from None
-    except TripStorageUnavailable:
+    except TripStorageUnavailable as error:
         raise APIError(
-            503, "DATABASE_UNAVAILABLE", "Itinerary storage is unavailable."
+            503,
+            "DATABASE_UNAVAILABLE",
+            "Itinerary storage is unavailable.",
+            diagnostic=error.diagnostic
+            if isinstance(error, itinerary_acceptance.AcceptanceUnavailable)
+            else None,
         ) from None
     except TripVersionConflict as error:
         raise _conflict(

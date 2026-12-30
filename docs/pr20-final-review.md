@@ -125,6 +125,89 @@ reviewed HTTP accepts passed. The cause was not reproduced. A two-day synthetic
 input was rejected in an exploratory run; only the successful one-day synthetic
 fixture and the two-day fictional reviewed fixture are claimed here.
 
+### Acceptance 503 follow-up
+
+2026-12-30, base `65e4ff7`. **E — inconclusive.** The earlier report retained
+no correlated request ID, sanitized error body, timing or database trace.
+There was no spontaneous 503 in this investigation. Two controlled failures
+explain why status alone cannot identify the original event. The only runtime
+change is a fixed, server-only diagnostic on the existing request-ID log.
+See [triage](runbooks/docker-development.md#acceptance-503).
+
+**Trace (line numbers at follow-up).** Under `frontend/src/`,
+`features/trip/ItinerarySection.tsx:32` gates acknowledgement;
+`features/trip/useItinerary.ts:152,170,210,236` reserves one active operation,
+ignores cancelled/stale responses, reconciles the accepted version and retains
+the original operation for explicit retry. `api/itineraries.ts:211` posts
+base version, generation UUID and acknowledgement with one key and checks
+identity/version. No mount effect accepts. Vite's generic API proxy has a
+15 s timeout (`frontend/vite.config.ts:49`); the same-origin browser run
+bypassed it. A transport failure is not evidence of an application 503.
+
+Under `backend/app/`:
+
+1. `main.py:27` starts without DB access; `api/health.py:10` is liveness.
+   The callback-redaction middleware and registered handlers do not convert
+   arbitrary failures to 503. `api/sessions.py:103` and `services/sessions.py:17`
+   check configuration, session, origin and CSRF in a separate short session
+   transaction. Configuration and session storage can independently return 503.
+2. `api/itineraries.py:63,234` and `schemas/itineraries.py:59` validate key and
+   body. `services/itinerary_acceptance.py:268` locks the owned parent
+   (`db/trip_repository.py:14`), checks owner-scoped receipt/hash before
+   version, then generation ownership, version, readiness, expiry, persistence,
+   schedule, acknowledgement and replacement locks. Foreign resources are
+   404; stale or incompatible operations are 409. There is no collaborator
+   role or provider dependency on this path.
+3. Lines 344–399 build the saved model, flush the receipt, replace days and
+   activities (line 227), update metadata/version and mark generation committed
+   in one transaction. Exceptions unwind before translation. Context exit
+   commits before FastAPI serializes the response; losing it can hide success.
+   Lines 400–421 distinguish key collisions from DB/configuration, snapshot
+   and validation failures. `db/session.py:15` uses pre-ping, five connections,
+   no overflow, 5 s checkout/connect and 3 s lock/10 s statement limits.
+   Pre-ping cannot prevent a mid-transaction disconnect.
+4. `api/itineraries.py:85,139` maps storage failures to 503 and unexpected
+   service errors to 500. Provider 503s at line 169 belong to generation only.
+   `api/errors.py:40` logs the request ID and optional label, not exception
+   text. Response validation failures are not mapped to storage errors.
+
+**Offline reproduction.** Use the commands below or, from the backend with
+an explicit disposable loopback `TEST_DATABASE_ADMIN_URL` targeting `postgres`
+and UTC sessions, run `python -m pytest --run-db-tests -m database -q
+tests/integration/test_reviewed_acceptance.py`. The tests create and drop
+their own scratch databases. For the one-off stress run, use that module's
+real-session fixtures, mock profile with two days/six candidates and March
+1–2, 2027 fictional trips. Start each case with a fresh migrated DB. Generate,
+check missing GET, accept with acknowledgement, replay, try a new key and
+foreign session, then compare GET, version, activity IDs and receipt count.
+Repeat the existing event-coordinated race ten times per mode. No live access.
+
+| Probe | Before | After |
+|---|---|---|
+| Independent accepts / identical replays | 50 / 50 HTTP 200 | 50 / 50 HTTP 200 |
+| New key stale / foreign | 50 × 409 / 50 × 404 | same |
+| Same key / competing previews | 10 × 200+200 / 10 × 200+409 | same |
+| Fresh ASGI lifespan and disposed pool immediately after health, profile removed | 5 × 200 | 5 × 200 |
+| Hold owned row FOR UPDATE through accept | 503 at 3.082 s | 503 at 3.124 s, ACCEPT_LOCK |
+| Hold all five checkouts through authentication | 503 at 5.004 s | 503 at 5.021 s, session storage |
+| Chrome double-click, discard first committed response, explicit retry, reload | 200 then 200, one receipt | same |
+| Fresh Uvicorn process after health, restart then replay without profile | not run | 5 × 200+200 |
+
+Sequential initial POST ranges: 21.92–225.36 ms before, 21.30–74.79 ms after;
+not a performance comparison. Both induced failures left version 1, preview
+ready, no receipt or saved itinerary. Releasing the resource and submitting
+the same request succeeded once. No duplicate or missing stops observed.
+The browser used the built bundle, loopback Uvicorn and real PostgreSQL;
+Playwright fetched the actual first response before aborting delivery.
+Temporary probes are not part of CI. The checked-in tests separately cover
+rollback after delete, recovery, and snapshot error redaction.
+
+Local PostgreSQL 17.0, not the earlier Compose 18.7. Initial non-UTC run
+stopped at a model UTC assertion (144 passed, 1 failed); with `PGTZ=UTC`,
+334 DB tests passed. Offline backend 2,069 passed, 334 skipped; frontend
+568 passed. One new DB case brings the distinct total to 2,971. No Docker
+CLI, hosted CI, real OAuth, live providers or historical process logs.
+
 ### Screenshots
 
 [M14 desktop editor](screenshots/pr20-m14/desktop-edit.png) ·

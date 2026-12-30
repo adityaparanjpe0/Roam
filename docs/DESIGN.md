@@ -1189,6 +1189,13 @@ Warnings are visible in API, UI, and PDF when relevant. The product must not sum
 
 Roam is **route-aware**, not an exact route optimizer. It retrieves travel estimates for consecutive activities and lets the LLM/heuristic prefer geographic grouping. It does not claim to solve the traveling-salesperson problem or compute a globally optimal schedule. A later optimization algorithm requires a measurable objective, baseline comparison, and tests.
 
+### Acceptance diagnostics
+
+Acceptance storage failures keep the public `503 DATABASE_UNAVAILABLE` envelope.
+Only the server log includes a fixed diagnostic label alongside the request ID,
+never snapshot data, SQL, driver messages or user identifiers. A missing response
+does not prove rollback. See the [triage procedure](runbooks/docker-development.md#acceptance-503).
+
 ### Manual itinerary mutations (PR #20)
 
 [ADR 0024](adr/0024-manual-itinerary-mutations.md) defines the approved

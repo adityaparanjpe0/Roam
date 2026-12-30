@@ -1,6 +1,7 @@
 """Safe business API errors without request bodies, SQL, or exception logging."""
 
 import logging
+from enum import Enum
 from uuid import uuid4
 
 from fastapi import Request
@@ -26,21 +27,25 @@ class APIError(Exception):
         code: str,
         message: str,
         details: dict[str, str | int] | ManualAcknowledgementDetails | None = None,
+        *,
+        diagnostic: Enum | None = None,
     ) -> None:
         self.status = status
         self.code = code
         self.message = message
         self.details = details or {}
+        self.diagnostic = diagnostic
 
 
 def api_error_response(_request: Request, error: APIError) -> JSONResponse:
     request_id = str(uuid4())
     logger.log(
         logging.WARNING if error.status >= 500 else logging.INFO,
-        "api_failure code=%s status=%s request_id=%s",
+        "api_failure code=%s status=%s request_id=%s%s",
         error.code,
         error.status,
         request_id,
+        f" diagnostic={error.diagnostic.name}" if error.diagnostic else "",
     )
     body: ErrorResponse | ManualAcknowledgementErrorResponse
     if isinstance(error.details, ManualAcknowledgementDetails):

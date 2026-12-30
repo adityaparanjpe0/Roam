@@ -306,6 +306,7 @@ def test_reviewed_replacement_rolls_back_after_delete(
     browsers: tuple[TestClient, TestClient],
     auth_database: Engine,
     reviewed: ReviewedProfile,
+    caplog: pytest.LogCaptureFixture,
 ) -> None:
     alice, _ = browsers
     url = create(alice)
@@ -334,9 +335,14 @@ def test_reviewed_replacement_rolls_back_after_delete(
 
     event.listen(Session, "before_flush", fail_insert)
     try:
-        expect_error(
-            accept(alice, url, second_key, second), 503, "DATABASE_UNAVAILABLE"
+        failure = accept(alice, url, second_key, second)
+        expect_error(failure, 503, "DATABASE_UNAVAILABLE")
+        assert (
+            f"request_id={failure.headers['x-request-id']} diagnostic=ACCEPT_DATABASE"
+            in caplog.text
         )
+        assert "fixture failure" not in caplog.text + failure.text
+        assert "ACCEPT_DATABASE" not in failure.text
     finally:
         event.remove(Session, "before_flush", fail_insert)
     assert seen_delete and alice.get(url + "/itinerary").json() == before.json()
@@ -353,3 +359,32 @@ def test_reviewed_replacement_rolls_back_after_delete(
     assert after.status_code == 200 and after.json()["trip_version"] == 3
     assert alice.get(url + "/itinerary").json() == after.json()
     assert accept(alice, url, first_key, first).json() == before.json()
+
+
+def test_reviewed_acceptance_invalid_snapshot_is_distinguishable_in_logs(
+    browsers: tuple[TestClient, TestClient],
+    auth_database: Engine,
+    reviewed: ReviewedProfile,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    alice, _ = browsers
+    url = create(alice)
+    preview = generate(alice, url)
+    with Session(auth_database) as db, db.begin():
+        run = db.get_one(PlannerRun, preview.generation_id)
+        run.result_snapshot = run.result_snapshot | {"timezone": "private-fixture"}
+
+    failure = accept(alice, url, key_header(), preview)
+    expect_error(failure, 503, "DATABASE_UNAVAILABLE")
+    assert (
+        f"request_id={failure.headers['x-request-id']} diagnostic=ACCEPT_SNAPSHOT"
+        in caplog.text
+    )
+    assert "private-fixture" not in caplog.text + failure.text
+    assert "ACCEPT_SNAPSHOT" not in failure.text
+    with Session(auth_database) as db:
+        assert db.get_one(Trip, preview.trip_id).version == 1
+        assert db.get_one(PlannerRun, preview.generation_id).status == "preview_ready"
+        assert not db.scalar(
+            select(PlannerRun.id).where(PlannerRun.operation_kind == "accept")
+        )
