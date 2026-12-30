@@ -19,7 +19,9 @@ from app.core.routing_config import load_routing_settings
 from app.db.models import PlannerRun
 from app.db.session import get_engine
 from app.domain.identity import VerifiedIdentity
+from app.schemas.edited_itineraries import EditedSavedItinerary
 from app.schemas.itineraries import ItineraryPreview, SavedItinerary
+from app.schemas.itinerary_mutations import ManualItineraryMutationResponse
 from app.services.auth import create_login_session
 from scripts.compose_dev import ALEMBIC_INI, compose_database_settings
 from tests.trip_fixtures import trip_payload
@@ -162,24 +164,58 @@ def check_stack(phase: str) -> None:
         assert len(items) == 1, "Expected exactly one persisted trip"
         trip_id = UUID(items[0]["id"])
         trip_path = f"{trips}/{trip_id}"
-        accepted = create_itinerary(client, trip_path) if phase == "create" else None
+        edited = edit_itinerary(client, trip_path) if phase == "create" else None
         trip = client.get(trip_path).raise_for_status().json()
         assert trip["destination_label"] == payload["destination_label"]
-        saved = SavedItinerary.model_validate(
+        saved = EditedSavedItinerary.model_validate(
             client.get(f"{trip_path}/itinerary").raise_for_status().json()
         )
-        assert saved.trip_id == trip_id and saved.trip_version == trip["version"] == 2
-        if accepted is not None:
-            assert saved == accepted
+        assert saved.trip_id == trip_id and saved.trip_version == trip["version"] == 3
+        if edited is not None:
+            assert saved == edited
         assert client.post("/api/auth/logout").status_code == 204
         assert client.get("/api/auth/me").status_code == 401
     print(
-        f"Smoke {phase}: schema, proxy, session, CSRF and saved itinerary OK.",
+        f"Smoke {phase}: schema, proxy, session, CSRF and edited itinerary OK.",
         file=sys.stderr,
     )
     # Compare the entire typed canonical response across stack lifetimes,
     # without printing trip data or requiring another write.
     print(sha256(saved.model_dump_json().encode()).hexdigest())
+
+
+def edit_itinerary(client: httpx.Client, trip_path: str) -> EditedSavedItinerary:
+    accepted = create_itinerary(client, trip_path)
+    stop = accepted.days[0].activities[0]
+    path = f"{trip_path}/itinerary"
+    payload = {
+        "base_version": accepted.trip_version,
+        "operation": {
+            "type": "edit_activity",
+            "activity_id": str(stop.id),
+            "changes": {"cost": {"amount_minor": 0, "basis": "group"}},
+        },
+    }
+    headers = {"Idempotency-Key": str(uuid4())}
+    result = ManualItineraryMutationResponse.model_validate(
+        client.patch(path, json=payload, headers=headers).raise_for_status().json()
+    )
+    assert result.applied_version == accepted.trip_version + 1 and not result.replayed
+    edited = result.itinerary
+    assert isinstance(edited, EditedSavedItinerary)
+    edited_stop = edited.days[0].activities[0]
+    assert edited.generation_id == accepted.generation_id
+    assert edited_stop.id == stop.id and edited_stop.title == stop.title
+    assert (
+        edited_stop.estimated_cost_minor == 0 and edited_stop.cost_certainty == "user"
+    )
+    assert edited_stop.cost_basis == "group" and edited_stop.origin == "synthetic"
+    replay = ManualItineraryMutationResponse.model_validate(
+        client.patch(path, json=payload, headers=headers).raise_for_status().json()
+    )
+    assert replay.applied_version == result.applied_version and replay.replayed
+    assert replay.itinerary == edited
+    return edited
 
 
 if __name__ == "__main__":

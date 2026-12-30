@@ -1,18 +1,20 @@
 """Manual itinerary HTTP contract on real sessions and disposable PostgreSQL."""
 
+from datetime import timedelta
 from uuid import uuid4
 
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
+from app.core import session_security
 from app.main import app
 from app.schemas.itinerary_mutations import ManualItineraryMutationResponse
 from app.services import itinerary_acceptance, manual_itinerary_persistence
 from tests.integration.test_edited_itinerary_read import persisted, seed
 from tests.integration.test_itinerary_api import expect_error, key_header
 from tests.integration.test_reviewed_generation import create
-from tests.integration.test_trip_crud_api import ORIGIN
+from tests.integration.test_trip_crud_api import NOW, ORIGIN
 from tests.integration.test_trip_crud_api import auth_database as auth_database
 from tests.integration.test_trip_crud_api import browsers as browsers
 
@@ -120,7 +122,9 @@ def test_all_operations_and_replay_current_itinerary(browsers, saved_trip):
     )
 
 
-def test_auth_csrf_origin_and_owner_scope(browsers, saved_trip):
+def test_auth_csrf_origin_and_owner_scope(
+    browsers, saved_trip, auth_database, monkeypatch
+):
     alice, bob = browsers
     url, _, locked_id = saved_trip
     data = {
@@ -147,7 +151,24 @@ def test_auth_csrf_origin_and_owner_scope(browsers, saved_trip):
     for extra_headers in ({"Origin": "https://other.invalid"}, {"X-CSRF-Token": "bad"}):
         denied = alice.patch(url, headers=key_header() | extra_headers, json=data)
         expect_error(denied, 403, "CSRF_FAILED")
+    foreign_trip = create(bob)
+    with Session(auth_database) as db, db.begin():
+        _, foreign_stops = seed(db, foreign_trip)
+        foreign_id = str(foreign_stops[0].id)
+    for activity_id in (foreign_id, str(uuid4())):
+        foreign_target = alice.patch(
+            url,
+            headers=key_header(),
+            json=data | {"operation": data["operation"] | {"activity_id": activity_id}},
+        )
+        expect_error(foreign_target, 404, "RESOURCE_NOT_FOUND")
     assert alice.get(url).json()["trip_version"] == 3
+    monkeypatch.setattr(session_security, "utc_now", lambda: NOW + timedelta(days=8))
+    expect_error(
+        alice.patch(url, headers=key_header(), json=data),
+        401,
+        "AUTHENTICATION_REQUIRED",
+    )
 
 
 def test_rejected_requests_leave_rows_and_receipts_unchanged(

@@ -133,7 +133,9 @@ file or local overrides. Do not run the overlays manually against your project.
   exercises real sessions, CSRF, trip creation, typed generation, required
   warning acknowledgement, explicit acceptance and same-key replay through
   Vite. It tests stale regeneration and verifies the saved itinerary stays
-  unchanged. The runner checks frontend settings and logs without printing
+  unchanged. It then applies and replays a zero-cost, whole-group manual edit
+  and verifies the original activity and generation IDs still match. The
+  runner checks frontend settings and logs without printing
   credentials or OAuth callback query values. It recreates the full stack
   on the same isolated PostgreSQL volume and compares the typed canonical
   itinerary fingerprint, including stable activity IDs, cost certainty and

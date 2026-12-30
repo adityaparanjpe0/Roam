@@ -4,6 +4,29 @@
 > Last updated: 2026-12-29
 > Rule: this file records decisions and evidence; it must not turn plans into facts
 
+## PR #20 M15 — 2026-12-29 · Returning developer with Codex
+
+Based on M14 `bdaa537`. [Final review packet](pr20-final-review.md) records
+local qualification. Extended disposable Compose smoke with edited canonical
+fingerprint and replay, and PATCH tests with expired-session and foreign-stop
+coverage. No production behavior change. Alembic head `0005`.
+
+2,069 offline backend tests passed (333 DB opt-in skips); PostgreSQL 18.7
+333 passed (2,069 non-DB deselected); Node 24.22.3 568 frontend tests passed.
+Ruff, strict mypy, TypeScript, ESLint, build and Git diff checks passed.
+Compose fingerprint matched after container recreation. Real authenticated
+Chrome over FastAPI/PostgreSQL passed synthetic/reviewed save and refresh,
+add/edit/move, lock protection and unlock, empty refresh/re-add, and a
+dropped committed PATCH response recovered by same-key replay.
+[Browser screenshots](screenshots/pr20-m15/) use fictional fixture data.
+An earlier reviewed accept 503 did not reproduce on the final browser run
+or 12 additional offline HTTP accepts. No live OAuth/providers or manual
+screen-reader pass. Disposable DB/container resources cleaned up.
+
+Ready for human review; verify hosted CI and current remote base and walk
+through schema/authorization/locking with the teammate before merging.
+No commit, deployment or follow-on PR work.
+
 ## PR #20 M14 — 2026-12-29 · Returning developer with Codex
 
 Based on M13 commit `46d0aac`. Review shows before/proposed detail, local
